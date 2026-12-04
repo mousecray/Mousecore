@@ -13,6 +13,7 @@ import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.lang.reflect.Array;
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -56,6 +57,32 @@ public final class MouseCollections {
 
         List<D> result = new ArrayList<>();
         for (T val : input) if (!removeNulls || val != null) result.add(mapper.apply(val));
+        return result;
+    }
+
+    @Fast
+    public static <T, D, R> Map<T, R> map(@Nullable BiFunction<T, D, R> mapper, boolean removeNulls, @Nullable Map<T, D> input) {
+        if (input == null || mapper == null) return new HashMap<>();
+
+        Map<T, R> result = new HashMap<>();
+        for (Map.Entry<T, D> entry : input.entrySet()) {
+            T k = entry.getKey();
+            D v = entry.getValue();
+            if (!removeNulls || v != null) result.put(k, mapper.apply(k, v));
+        }
+        return result;
+    }
+
+    @Fast
+    public static <T extends Enum<T>, D, R> Map<T, R> mapEnum(@Nullable BiFunction<T, D, R> mapper, boolean removeNulls, @Nullable Map<T, D> input, Class<T> clazz) {
+        if (input == null || mapper == null) return new EnumMap<>(clazz);
+
+        EnumMap<T, R> result = new EnumMap<>(clazz);
+        for (Map.Entry<T, D> entry : input.entrySet()) {
+            T k = entry.getKey();
+            D v = entry.getValue();
+            if (!removeNulls || v != null) result.put(k, mapper.apply(k, v));
+        }
         return result;
     }
 

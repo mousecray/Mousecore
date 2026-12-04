@@ -9,6 +9,7 @@ package ru.mousecray.mousecore.core.config.val.number;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.lang3.tuple.Triple;
+import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.VariableValue;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
@@ -35,8 +36,8 @@ public class ConfigValDecimalImpl extends ConfigValNumberImpl<DecimalType> imple
             DecimalType defaultValue, DecimalType disabledValue,
             @Nullable RangeContainer<DecimalType> range,
             boolean enableThresholdConfig, boolean enableStandardConfig,
-            @Nullable List<Pair<String, String>> additionalThreshold,
-            @Nullable List<Triple<String, String, String>> additionalStandard,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
+            @Nullable List<Triple<DisplayName, DisplayName, DisplayName>> additionalStandard,
             @Nullable Function<CustomArithmetic<DecimalType>, DecimalType> actionIfNotEqualConstraint,
             @Nullable Constraint<? extends CustomType<?>>[] constraints,
             @Nullable PredefinedValue<DecimalType>... configureValues
@@ -55,23 +56,22 @@ public class ConfigValDecimalImpl extends ConfigValNumberImpl<DecimalType> imple
 
     private static PredefinedValue<DecimalType>[] genValues(
             boolean tv, boolean sv, DecimalType def, DecimalType min, DecimalType max,
-            @Nullable List<Pair<String, String>> additionalThreshold,
-            @Nullable List<Triple<String, String, String>> additionalStandard,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
+            @Nullable List<Triple<DisplayName, DisplayName, DisplayName>> additionalStandard,
             @Nullable PredefinedValue<DecimalType>... predefinedValues
     ) {
         predefinedValues = MouseCollections.map(
-                val -> val.getValue() != null ? val : new PredefinedValueImpl<>(val.getDisplayName(), DecimalType.NULL),
+                val -> val.getValue() != null ? val : new PredefinedValueImpl<>(val.getName(), DecimalType.NULL),
                 true, predefinedValues
         );
 
         ArrayList<PredefinedValue<DecimalType>> list = new ArrayList<>();
         if (tv) {
-            list.add(new PredefinedValueImpl<>("+", def));
-            list.add(new PredefinedValueImpl<>("-", min));
-
+            list.add(new PredefinedValueImpl<>(new DisplayName("+", "+"), def));
+            list.add(new PredefinedValueImpl<>(new DisplayName("-", "-"), min));
         }
         if (additionalThreshold != null) {
-            for (Pair<String, String> pair : additionalThreshold) {
+            for (Pair<DisplayName, DisplayName> pair : additionalThreshold) {
                 list.add(new PredefinedValueImpl<>(pair.getLeft(), def));
                 list.add(new PredefinedValueImpl<>(pair.getRight(), min));
             }
@@ -80,13 +80,12 @@ public class ConfigValDecimalImpl extends ConfigValNumberImpl<DecimalType> imple
         DecimalType low    = DecimalType.calcLow(min, max);
         DecimalType high   = DecimalType.calcHigh(min, max);
         if (sv) {
-            list.add(new PredefinedValueImpl<>("*", low));
-            list.add(new PredefinedValueImpl<>("**", medium));
-            list.add(new PredefinedValueImpl<>("***", high));
-
+            list.add(new PredefinedValueImpl<>(new DisplayName("*", "*"), low));
+            list.add(new PredefinedValueImpl<>(new DisplayName("**", "**"), medium));
+            list.add(new PredefinedValueImpl<>(new DisplayName("***", "***"), high));
         }
         if (additionalStandard != null) {
-            for (Triple<String, String, String> pair : additionalStandard) {
+            for (Triple<DisplayName, DisplayName, DisplayName> pair : additionalStandard) {
                 list.add(new PredefinedValueImpl<>(pair.getLeft(), low));
                 list.add(new PredefinedValueImpl<>(pair.getMiddle(), medium));
                 list.add(new PredefinedValueImpl<>(pair.getRight(), high));

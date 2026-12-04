@@ -43,6 +43,7 @@ import ru.mousecray.mousecore.core.config.sect.ConfigSectBaseImpl;
 import ru.mousecray.mousecore.core.config.sect.ConfigSectImpl;
 import ru.mousecray.mousecore.core.config.sync.ConfigSyncManager;
 import ru.mousecray.mousecore.core.config.sync.ConfigSyncSnapshot;
+import ru.mousecray.mousecore.core.config.utils.ConfigDictionaryImpl;
 import ru.mousecray.mousecore.core.config.utils.ConfigListenerDispatcher;
 import ru.mousecray.mousecore.core.config.val.ConfigValImpl;
 import ru.mousecray.mousecore.core.config.val.container.*;
@@ -77,8 +78,7 @@ public class MouseConfigImpl implements MouseConfig {
     protected final          ImmutableDisplayNameMap.Mutable<ConfigSectImpl> sections      = new ImmutableDisplayNameMap.Mutable<>();
     public final             ConfigParser                                    parser;
     @Nullable public         MouseLogger                                     logger;
-    @Nonnull protected final ConfigDictionary                                dictionary;
-    protected final          boolean                                         dynamicLanguage;
+    @Nonnull protected final ConfigDictionaryImpl                            dictionary;
     protected final          int                                             syncSecInterval;
     protected final          int                                             saveSecInterval;
     protected                LocalTime                                       lastSaveTime;
@@ -103,31 +103,30 @@ public class MouseConfigImpl implements MouseConfig {
 
     protected final String modId;
 
-    public MouseConfigImpl(String modId, String folderName, String name, ConfigDictionary dictionary) {
+    public MouseConfigImpl(String modId, String folderName, String name, ConfigDictionaryImpl dictionary) {
         this(modId, folderName, name, null, dictionary, 0, 0);
     }
 
     public MouseConfigImpl(
-            String modId, String folderName, String name, @Nullable MouseLogger logger, ConfigDictionary dictionary,
+            String modId, String folderName, String name, @Nullable MouseLogger logger, ConfigDictionaryImpl dictionary,
             int autoSyncSecInterval, int autoSaveSecInterval
     ) {
         this(modId, folderName, name, logger, dictionary, autoSyncSecInterval, autoSaveSecInterval, ConfigSide.COMMON);
     }
 
     public MouseConfigImpl(
-            String modId, String folderName, String name, @Nullable MouseLogger logger, ConfigDictionary dictionary,
+            String modId, String folderName, String name, @Nullable MouseLogger logger, ConfigDictionaryImpl dictionary,
             int autoSyncSecInterval, int autoSaveSecInterval, ConfigSide defaultSide
     ) {
         this(
                 modId, folderName, name, logger, dictionary, autoSyncSecInterval, autoSaveSecInterval, defaultSide,
-                false, false, 1, new ConfigMigrator()
+                false, 1, new ConfigMigrator()
         );
     }
 
     public MouseConfigImpl(
-            String modId, String folderName, String name, @Nullable MouseLogger logger, ConfigDictionary dictionary,
+            String modId, String folderName, String name, @Nullable MouseLogger logger, ConfigDictionaryImpl dictionary,
             int autoSyncSecInterval, int autoSaveSecInterval, ConfigSide defaultSide, boolean threadSafe,
-            boolean dynamicLanguage,
             int schemaVersion, ConfigMigrator migrator
     ) {
         this.modId = modId;
@@ -138,7 +137,6 @@ public class MouseConfigImpl implements MouseConfig {
         this.dictionary = Objects.requireNonNull(dictionary);
         this.defaultSide = Objects.requireNonNull(defaultSide);
         this.threadSafe = threadSafe;
-        this.dynamicLanguage = dynamicLanguage;
         this.schemaVersion = Math.max(1, schemaVersion);
         this.migrator = Objects.requireNonNull(migrator);
         if (threadSafe) syncLock = new ReentrantReadWriteLock();
@@ -196,11 +194,11 @@ public class MouseConfigImpl implements MouseConfig {
         if (prev != null) {
             if (logger != null) {
                 logger.atDebug().log("ConfigSectBaseImpl '{0}' was overwritten by ConfigSectBaseImpl '{1}'",
-                        prev.getValue().getFullInternalName(), section.getName().getInternalName());
+                        prev.value().getFullInternalName(), section.getName().getInternalName());
             }
             if (built) {
                 ArrayList<ConfigSectBase> list = new ArrayList<>();
-                list.add(prev.getValue());
+                list.add(prev.value());
                 List<ConfigParBase<? extends CustomType<?>>> children = getChildrenRecursivelyInternal(list)
                         .stream()
                         .filter(val -> val instanceof ConfigParBaseImpl)
@@ -247,7 +245,7 @@ public class MouseConfigImpl implements MouseConfig {
         ImmutableDisplayNameMap.Entry<ConfigSectImpl> remove = sections.remove(Objects.requireNonNull(name));
         if (remove != null && built) {
             ArrayList<ConfigSectBase> list = new ArrayList<>();
-            list.add(remove.getValue());
+            list.add(remove.value());
             List<ConfigParBase<? extends CustomType<?>>> children = getChildrenRecursivelyInternal(list)
                     .stream()
                     .filter(val -> val instanceof ConfigParBaseImpl)
@@ -630,7 +628,7 @@ public class MouseConfigImpl implements MouseConfig {
     }
 
     public void update(long sec) {
-        if (dynamicLanguage && sec % 10 == 0) refreshLanguage();
+        if (dictionary.isDynamicLanguage() && sec % 10 == 0) refreshLanguage();
         if (isEnableAutoSync() && (sec - lastSyncSec) % syncSecInterval == 0) ConfigIOThread.getInstance().addLoadAction(this);
         if (isEnableAutoSave() && (sec - lastSaveSec) % saveSecInterval == 0) ConfigIOThread.getInstance().addSaveAction(this);
     }
@@ -692,8 +690,9 @@ public class MouseConfigImpl implements MouseConfig {
         } else return false;
     }
 
-    @Nonnull @Override public ConfigLang getLanguage() { return dictionary.getActiveLanguage(); }
-    @Override public boolean isDynamicLanguage()       { return dynamicLanguage; }
+    public void updateSectionKey(DisplayName updatedName) { sections.updateKey(updatedName); }
+
+    @Nonnull @Override public ConfigLang getLanguage()    { return dictionary.getActiveLanguage(); }
 
     @Override
     public void setLanguage(ConfigLang language) {
@@ -712,7 +711,7 @@ public class MouseConfigImpl implements MouseConfig {
 
     @Override
     public boolean refreshLanguage() {
-        if (!dynamicLanguage) return false;
+        if (!dictionary.isDynamicLanguage()) return false;
         ConfigLang gameLang = PlatformHelper.getInstance().getGameLanguage();
         if (gameLang != getLanguage()) {
             setLanguage(gameLang);

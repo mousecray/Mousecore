@@ -9,6 +9,7 @@ package ru.mousecray.mousecore.core.config.par;
 
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.config.par.ConfigParDisabler;
+import ru.mousecray.mousecore.api.config.utils.ConfigDictionary;
 import ru.mousecray.mousecore.api.config.utils.ConfigLocaleType;
 import ru.mousecray.mousecore.api.config.utils.ValueParseResult;
 import ru.mousecray.mousecore.api.customtype.values.logic.PlusMinusType;
@@ -26,6 +27,18 @@ public class ConfigParDisablerImpl extends ConfigParImpl<PlusMinusType> implemen
         super(name, true, value, comment);
         this.useDefaultName = useDefaultName;
         isDisabled = value.isDisabled();
+    }
+
+    @Override
+    protected void refreshActiveDisplayName() {
+        if (useDefaultName && config != null) {
+            ConfigDictionary dict = config.getDictionary();
+            updateName(current -> new DisplayName(
+                    current.getInternalName(),
+                    ConfigLocaleType.DISABLE_PAR.getDisplayName(),
+                    dict.getAllLocalesForLocale(ConfigLocaleType.DISABLE_PAR)
+            ).forLanguage(dict.getActiveLanguage(), dict.getFallbackLanguage()));
+        } else super.refreshActiveDisplayName();
     }
 
     @SuppressWarnings("DataFlowIssue") @Nonnull @Override

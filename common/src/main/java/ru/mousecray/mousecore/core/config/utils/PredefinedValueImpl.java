@@ -5,40 +5,50 @@
 
 package ru.mousecray.mousecore.core.config.utils;
 
+import ru.mousecray.mousecore.api.DisplayName;
+import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
-import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nonnull;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReferenceFieldUpdater;
+import java.util.function.UnaryOperator;
 
 @ParametersAreNonnullByDefault
 public final class PredefinedValueImpl<T> implements PredefinedValue<T> {
-    private final String displayName;
-    private final T      value;
+    @SuppressWarnings("rawtypes")
+    private static final AtomicReferenceFieldUpdater<PredefinedValueImpl, DisplayName> NAME_UPDATER =
+            AtomicReferenceFieldUpdater.newUpdater(PredefinedValueImpl.class, DisplayName.class, "name");
 
-    @SuppressWarnings("DataFlowIssue")
-    public PredefinedValueImpl(String displayName, T value) {
-        Objects.requireNonNull(displayName);
-        displayName = MouseStrings.trimWith(displayName, true, '\t');
-        if (displayName.isEmpty()) throw new IllegalArgumentException("displayName cannot be empty");
-        if (displayName.contains("\t")) throw new IllegalArgumentException("displayName cannot contains tabs");
-        this.displayName = displayName;
+    @Nonnull private volatile DisplayName name;
+    private final             T           value;
+
+    public PredefinedValueImpl(DisplayName name, T value) {
+        this.name = Objects.requireNonNull(name);
         this.value = value;
     }
 
-    @Override @Nonnull
-    public String toString() { return "PredefinedValueImpl{displayName='" + displayName + '\'' + ", value=" + value + '}'; }
-    @Override public int hashCode() { return Objects.hash(displayName, value); }
+    @Override @Nonnull public DisplayName getName() { return name; }
+    @Override public T getValue()                   { return value; }
+
+    @SuppressWarnings("UnusedReturnValue")
+    public DisplayName updateName(UnaryOperator<DisplayName> updater) {
+        return NAME_UPDATER.updateAndGet(this, updater);
+    }
+
+    public void refreshLanguage(ConfigLang active, ConfigLang fallback) {
+        NAME_UPDATER.updateAndGet(this, current -> current.forLanguage(active, fallback));
+    }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        PredefinedValueImpl<?> that = (PredefinedValueImpl<?>) o;
-        return displayName.equals(that.displayName) && Objects.equals(value, that.value);
+        if (!(o instanceof PredefinedValue<?> that)) return false;
+        return name.equals(that.getName()) && Objects.equals(value, that.getValue());
     }
 
-    @Override public String getDisplayName() { return displayName; }
-    @Override public T getValue()            { return value; }
+    @Override public int hashCode()             { return Objects.hash(name, value); }
+
+    @Override @Nonnull public String toString() { return "PredefinedValueImpl{name=" + name + ", value=" + value + '}'; }
 }

@@ -8,6 +8,7 @@
 package ru.mousecray.mousecore.core.config.val.logic;
 
 import org.apache.commons.lang3.tuple.Pair;
+import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
 import ru.mousecray.mousecore.api.config.val.logic.ConfigValDisabler;
@@ -21,7 +22,7 @@ public class ConfigValDisablerImpl extends ConfigValPlusMinusImpl implements Con
     @SafeVarargs
     public ConfigValDisablerImpl(
             PlusMinusType defaultValue, PlusMinusType disabledValue,
-            @Nullable List<Pair<String, String>> additionalThreshold,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
             @Nullable Constraint<? extends CustomType<?>>[] constraints,
             @Nullable PredefinedValue<PlusMinusType>... configureValues
     ) {

@@ -7,13 +7,22 @@
 
 package ru.mousecray.mousecore.api.config.utils;
 
+import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.platform.ConfigTypeFactory;
 
+import javax.annotation.Nonnull;
+
 public interface PredefinedValue<T> {
-    String getDisplayName();
+    @Nonnull
+    DisplayName getName();
+
     T getValue();
 
-    static <T> PredefinedValue<T> create(String displayName, T value) {
-        return ConfigTypeFactory.getInstance().PREDEFINED_VALUE(displayName, value);
+    static <T> PredefinedValue<T> create(DisplayName name, T value) {
+        return ConfigTypeFactory.getInstance().PREDEFINED_VALUE(name, value);
+    }
+
+    static <T> PredefinedValue<T> create(String internalName, String displayName, T value) {
+        return create(new DisplayName(internalName, displayName), value);
     }
 }

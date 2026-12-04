@@ -752,7 +752,7 @@ public final class ConfigParser {
                                     }
 
                                     for (ImmutableDisplayNameMap.Entry<ConfigVal<? extends ru.mousecray.mousecore.api.customtype.CustomType<?>>> entry : parGroup.values) {
-                                        ConfigValImpl configVal      = entry.getValue();
+                                        ConfigValImpl configVal      = entry.value();
                                         boolean       hasSecondGroup = false;
 
                                         if (configVal.saveType()) { //Type
@@ -902,7 +902,7 @@ public final class ConfigParser {
                                         fileWriter.write(bordersTab + delimiter);
                                         for (String s : MouseStrings.splitWordsBaseOnLength(MouseStrings.format(
                                                 "{0} {1} {2} {3}", subParIcon,
-                                                entry.getKey().getDisplayName(), parEqual, configVal.toString()
+                                                entry.key().getDisplayName(), parEqual, configVal.toString()
                                         ), delimiter, 120)) {
                                             fileWriter.write(MouseStrings.format("{0}", s));
                                             fileWriter.newLine();

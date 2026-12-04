@@ -10,6 +10,7 @@ package ru.mousecray.mousecore.core.config.sect;
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.config.par.ConfigParBase;
 import ru.mousecray.mousecore.api.config.sect.ConfigSectBase;
+import ru.mousecray.mousecore.api.config.utils.ConfigDictionary;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ConfigSide;
 import ru.mousecray.mousecore.api.config.utils.ConfigState;
@@ -19,6 +20,7 @@ import ru.mousecray.mousecore.api.log.MouseLogger;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
 import ru.mousecray.mousecore.core.config.MouseConfigImpl;
 import ru.mousecray.mousecore.core.config.par.ConfigParBaseImpl;
+import ru.mousecray.mousecore.core.config.par.ConfigParDisablerImpl;
 import ru.mousecray.mousecore.core.config.sync.ConfigSyncSnapshot;
 import ru.mousecray.mousecore.core.config.utils.ConfigEnvironmentController;
 import ru.mousecray.mousecore.core.config.utils.ConfigListenerDispatcher;
@@ -27,28 +29,29 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReferenceFieldUpdater;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 @ParametersAreNonnullByDefault
 public abstract class ConfigSectBaseImpl implements ConfigSectBase {
-    @Nonnull protected final  DisplayName                                         name;
-    @Nullable protected       ConfigSectBaseImpl                                  parent;
-    @Nullable protected final String                                              comment;
-    protected                 ImmutableDisplayNameMap.Mutable<ConfigSectBaseImpl> children;
-    protected final           boolean                                             canBeDisabled;
-    protected                 boolean                                             canBeDisabledByParent;
-    protected                 int                                                 deep;
-    protected                 MouseConfigImpl                                     config;
+    @Nonnull protected volatile DisplayName                                         name;
+    @Nullable protected         ConfigSectBaseImpl                                  parent;
+    @Nullable protected final   String                                              comment;
+    protected                   ImmutableDisplayNameMap.Mutable<ConfigSectBaseImpl> children;
+    protected final             boolean                                             canBeDisabled;
+    protected                   boolean                                             canBeDisabledByParent;
+    protected                   int                                                 deep;
+    protected                   MouseConfigImpl                                     config;
 
     @Nullable protected ConfigSide           explicitSide;
     protected final     EnumSet<ConfigState> manualStates = EnumSet.noneOf(ConfigState.class);
     protected volatile  boolean              isNewState;
 
-    protected final Map<ConfigLang, String> localizedComments     = new EnumMap<>(ConfigLang.class);
-    protected final Map<ConfigLang, String> localizedDisplayNames = new EnumMap<>(ConfigLang.class);
+    protected final Map<ConfigLang, String> localizedComments = new EnumMap<>(ConfigLang.class);
 
     protected volatile boolean setByConfig;
     protected volatile boolean isDisabled;
@@ -59,6 +62,9 @@ public abstract class ConfigSectBaseImpl implements ConfigSectBase {
     private volatile           boolean                effectiveThreadSafe;
     @Nullable private volatile ReentrantReadWriteLock standaloneLock;
 
+    private static final AtomicReferenceFieldUpdater<ConfigSectBaseImpl, DisplayName> NAME_UPDATER =
+            AtomicReferenceFieldUpdater.newUpdater(ConfigSectBaseImpl.class, DisplayName.class, "name");
+
     public ConfigSectBaseImpl(DisplayName name, boolean canBeDisabled, @Nullable String comment) {
         this.name = Objects.requireNonNull(name);
         this.canBeDisabled = canBeDisabled;
@@ -68,14 +74,46 @@ public abstract class ConfigSectBaseImpl implements ConfigSectBase {
         this.comment = comment;
     }
 
+    @SuppressWarnings("UnusedReturnValue")
+    protected final DisplayName updateName(UnaryOperator<DisplayName> updater) {
+        DisplayName prev    = name;
+        DisplayName updated = NAME_UPDATER.updateAndGet(this, updater);
+        if (updated != prev) syncUpdatedNameToParent(updated);
+        return updated;
+    }
+
     public void setLocalizedComments(@Nullable Map<ConfigLang, String> comments) {
         localizedComments.clear();
         if (comments != null) localizedComments.putAll(comments);
     }
 
     public void setLocalizedDisplayNames(@Nullable Map<ConfigLang, String> displayNames) {
-        localizedDisplayNames.clear();
-        if (displayNames != null) localizedDisplayNames.putAll(displayNames);
+        if (displayNames == null || displayNames.isEmpty()) return;
+        updateName(current -> {
+            DisplayName withLoc = current.withLocalizations(displayNames);
+            if (config != null) {
+                ConfigDictionary dict = config.getDictionary();
+                return withLoc.forLanguage(dict.getActiveLanguage(), dict.getFallbackLanguage());
+            }
+            return withLoc;
+        });
+    }
+
+    protected void refreshActiveDisplayName() {
+        if (config != null) {
+            ConfigDictionary dict     = config.getDictionary();
+            ConfigLang       active   = dict.getActiveLanguage();
+            ConfigLang       fallback = dict.getFallbackLanguage();
+            updateName(current -> current.forLanguage(active, fallback));
+        }
+    }
+
+    private void syncUpdatedNameToParent(DisplayName updated) {
+        if (parent != null && parent.children != null && !(this instanceof ConfigParDisablerImpl)) {
+            parent.children.updateKey(updated);
+        } else if (parent == null && config != null && this instanceof ConfigSectImpl) {
+            config.updateSectionKey(updated);
+        }
     }
 
     public void addManualStates(@Nullable Collection<ConfigState> states) {
@@ -120,7 +158,7 @@ public abstract class ConfigSectBaseImpl implements ConfigSectBase {
         refreshThreadSafeFlag();
     }
 
-    protected void setThreadSafeByParent(boolean value) {
+    public void setThreadSafeByParent(boolean value) {
         threadSafeByParent = value;
         refreshThreadSafeFlag();
     }
@@ -177,30 +215,17 @@ public abstract class ConfigSectBaseImpl implements ConfigSectBase {
     public boolean hasChildByDisplayName(String name) {
         Objects.requireNonNull(name);
         if (checkChildren()) return false;
-        for (ConfigSectBaseImpl child : children.values()) {
-            if (child.matchesName(name)) return true;
-        }
-        return false;
+        return children.containsByDisplayName(name);
     }
 
     @Nullable @Override
     public ConfigSectBaseImpl getChildByDisplayName(String name) {
         Objects.requireNonNull(name);
         if (checkChildren()) return null;
-        for (ConfigSectBaseImpl child : children.values()) {
-            if (child.matchesName(name)) return child;
-        }
-        return null;
+        return children.getByDisplayName(name);
     }
 
-    @SuppressWarnings("ConstantValue") @Override
-    public boolean matchesName(String inputName) {
-        if (inputName == null) return false;
-        if (name.getInternalName().equalsIgnoreCase(inputName)) return true;
-        if (name.getDisplayName().equalsIgnoreCase(inputName)) return true;
-        for (String loc : localizedDisplayNames.values()) if (loc != null && loc.equalsIgnoreCase(inputName)) return true;
-        return false;
-    }
+    @Override public boolean matchesName(@Nullable String inputName) { return name.matches(inputName); }
 
     @Override
     public boolean hasChild(String name) {
@@ -226,7 +251,7 @@ public abstract class ConfigSectBaseImpl implements ConfigSectBase {
         if (prev != null && hasLogger()) {
             assert getLogger() != null;
             getLogger().atDebug().log("ConfigSectBaseImpl '{0}' was overwritten by ConfigSectBaseImpl '{1}'",
-                    prev.getValue().getFullInternalName(), section.getName().getInternalName());
+                    prev.value().getFullInternalName(), section.getName().getInternalName());
         }
         sectionImpl.parent = this;
         sectionImpl.setDeep(deep + 1);
@@ -254,6 +279,7 @@ public abstract class ConfigSectBaseImpl implements ConfigSectBase {
 
     public void setConfig(@Nullable MouseConfigImpl config) {
         this.config = config;
+        refreshActiveDisplayName();
         refreshThreadSafeFlag();
         if (hasChildren()) children.values().forEach(c -> c.setConfig(config));
     }
@@ -268,8 +294,8 @@ public abstract class ConfigSectBaseImpl implements ConfigSectBase {
         Objects.requireNonNull(name);
         if (!checkChildren()) {
             ImmutableDisplayNameMap.Entry<ConfigSectBaseImpl> remove = children.remove(name);
-            if (remove != null && remove.getValue() != null) {
-                ConfigSectBaseImpl value = remove.getValue();
+            if (remove != null && remove.value() != null) {
+                ConfigSectBaseImpl value = remove.value();
                 value.parent = null;
                 value.setCanBeDisabledByParent(false);
                 if (config != null && config.isBuilt()) {
@@ -344,6 +370,7 @@ public abstract class ConfigSectBaseImpl implements ConfigSectBase {
     }
 
     public void onReloadCache() {
+        refreshActiveDisplayName();
         if (hasChildren()) children.forEach((key, value) -> value.onReloadCache());
     }
 
@@ -363,19 +390,12 @@ public abstract class ConfigSectBaseImpl implements ConfigSectBase {
         if (hasChildren()) children.forEach((key, value) -> value.onCollectSyncedValues(out));
     }
 
-    @Nonnull @Override
-    public DisplayName getName() {
-        ConfigLang lang = config != null ? config.getLanguage() : ConfigLang.EN_US;
-        return getName(lang);
-    }
+    @Nonnull @Override public DisplayName getName() { return name; }
 
     @Nonnull @Override
     public DisplayName getName(ConfigLang lang) {
-        String localized = localizedDisplayNames.get(lang);
-        if (localized != null) return new DisplayName(name.getInternalName(), localized);
-        localized = localizedDisplayNames.get(ConfigLang.EN_US);
-        if (localized != null) return new DisplayName(name.getInternalName(), localized);
-        return name;
+        ConfigLang fallback = config != null ? config.getDictionary().getFallbackLanguage() : ConfigLang.EN_US;
+        return name.forLanguage(lang, fallback);
     }
 
     @Nullable @Override public ConfigSectBase getParent() { return parent; }

@@ -6,6 +6,7 @@
 package ru.mousecray.mousecore.api.container;
 
 import ru.mousecray.mousecore.api.DisplayName;
+import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -17,136 +18,179 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
-//TODO: Replace array iteration by iterator like HashMap
 @SuppressWarnings({ "ClassEscapesDefinedScope" })
 @ParametersAreNonnullByDefault
 public class ImmutableDisplayNameMap<V> implements Iterable<ImmutableDisplayNameMap.Entry<V>> {
-    static final        int  DEFAULT_INITIAL_CAPACITY = 16;
-    @Nullable protected Node head, tail;
-    protected           Node[]                   table;
+    static final int   DEFAULT_INITIAL_CAPACITY = 4;
+    static final int   MAXIMUM_CAPACITY         = 1 << 30;
+    static final float DEFAULT_LOAD_FACTOR      = 0.75f;
+
+    @Nullable protected Node<V> head, tail;
+    @Nullable protected Node<V>[]                table;
     protected           int                      size;
-    protected           int                      emptyCount;
+    protected           int                      threshold;
+    protected final     int                      initialCapacity;
     @Nullable protected DisplayNameCollection<V> values;
 
-    @SuppressWarnings("CopyConstructorMissesField")
-    public ImmutableDisplayNameMap(ImmutableDisplayNameMap<V> values) {
-        head = values.head;
-        tail = values.tail;
-        size = values.size;
-        emptyCount = values.emptyCount;
-        table = new Node[values.table.length];
-        System.arraycopy(values.table, 0, table, 0, table.length);
+    @SuppressWarnings({ "unchecked", "CopyConstructorMissesField" })
+    public ImmutableDisplayNameMap(ImmutableDisplayNameMap<V> other) {
+        initialCapacity = other.initialCapacity;
+        if (other.size > 0 && other.table != null) {
+            int cap = other.table.length;
+            table = (Node<V>[]) new Node[cap];
+            threshold = other.threshold;
+            int mask = cap - 1;
+
+            for (Node<V> e = other.head; e != null; e = e.next) {
+                Node<V> copy = new Node<>(e.hash, e.key, e.value);
+                linkLast(copy);
+                int idx = e.hash & mask;
+                copy.bucketNext = table[idx];
+                table[idx] = copy;
+                ++size;
+            }
+        }
     }
 
     public ImmutableDisplayNameMap(DisplayName name, V value) {
-        this(1);
+        this(DEFAULT_INITIAL_CAPACITY);
         put(name, value);
     }
 
-    public ImmutableDisplayNameMap(int initialCapacity) { table = new Node[initialCapacity]; }
-    public ImmutableDisplayNameMap()                    { this(DEFAULT_INITIAL_CAPACITY); }
+    public ImmutableDisplayNameMap(int initialCapacity) {
+        this.initialCapacity = initialCapacity > 0 ? tableSizeFor(initialCapacity) : DEFAULT_INITIAL_CAPACITY;
+    }
 
-    public boolean isEmpty()                            { return size <= 0; }
-    protected boolean equalsInternalName(Node node, DisplayName name) {
+    public ImmutableDisplayNameMap() {
+        initialCapacity = DEFAULT_INITIAL_CAPACITY;
+    }
+
+    protected static int hashInternalName(String internalName) {
+        int h = internalName.hashCode();
+        return h ^ (h >>> 16);
+    }
+
+    protected static int tableSizeFor(int cap) {
+        int n = -1 >>> Integer.numberOfLeadingZeros(cap - 1);
+        return (n < 0) ? 1 : (n >= MAXIMUM_CAPACITY) ? MAXIMUM_CAPACITY : n + 1;
+    }
+
+    protected void linkLast(Node<V> node) {
+        Node<V> t = tail;
+        node.prev = t;
+        tail = node;
+        if (t == null) head = node;
+        else t.next = node;
+    }
+
+    protected void unlink(Node<V> node) {
+        Node<V> p = node.prev;
+        Node<V> n = node.next;
+        if (p == null) head = n;
+        else {
+            p.next = n;
+            node.prev = null;
+        }
+        if (n == null) tail = p;
+        else {
+            n.prev = p;
+            node.next = null;
+        }
+    }
+
+    public boolean isEmpty() { return size <= 0; }
+
+    protected boolean equalsInternalName(Node<V> node, DisplayName name) {
         return node.key.getInternalName().equals(name.getInternalName());
     }
-    protected boolean equalsDisplayName(Node node, DisplayName name) {
-        return node.key.getDisplayName().equalsIgnoreCase(name.getDisplayName());
+
+    protected boolean equalsDisplayName(Node<V> node, DisplayName name) {
+        return node.key.matchesDisplayName(name.getDisplayName())
+                || node.key.matchesDisplayName(name.getDefaultDisplayName());
     }
-    @Nullable @SuppressWarnings("unchecked") public V getFirst() { return head != null ? (V) head.value : null; }
-    @Nullable @SuppressWarnings("unchecked") public V getLast()  { return tail != null ? (V) tail.value : null; }
 
-    private static final class Node<NodeV> {
-        private @Nullable Node prev, next;
-        private @Nonnull DisplayName key;
-        private          NodeV       value;
+    @Nullable public V getFirst() { return head != null ? head.value : null; }
+    @Nullable public V getLast()  { return tail != null ? tail.value : null; }
 
-        public Node(DisplayName key, NodeV value) {
+    protected static final class Node<NodeV> {
+        int hash;
+        @Nullable Node<NodeV> prev, next;
+        @Nullable Node<NodeV> bucketNext;
+        @Nonnull  DisplayName key;
+        NodeV value;
+
+        public Node(int hash, DisplayName key, NodeV value) {
+            this.hash = hash;
             this.key = key;
             this.value = value;
         }
     }
 
-    public static final class Entry<EntryV> {
-        private final @Nonnull DisplayName key;
-        private final          EntryV      value;
+    public record Entry<EntryV>(DisplayName key, EntryV value) { }
 
-        public Entry(DisplayName key, EntryV value) {
-            this.key = key;
-            this.value = value;
+    @Nullable @SuppressWarnings({ "UnusedReturnValue" })
+    public Entry<V> put(DisplayName key, V value) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Nullable @SuppressWarnings({ "UnusedReturnValue" })
+    public Entry<V> remove(DisplayName key) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Nullable
+    protected Node<V> getNodeByInternalName(String internalName) {
+        if (size == 0 || table == null) return null;
+        int hash = hashInternalName(internalName);
+        int idx  = (table.length - 1) & hash;
+        for (Node<V> e = table[idx]; e != null; e = e.bucketNext) {
+            if (e.hash == hash && e.key.getInternalName().equals(internalName)) {
+                return e;
+            }
         }
-
-        @Nonnull public DisplayName getKey() { return key; }
-        public EntryV getValue()             { return value; }
+        return null;
     }
 
-    @Nullable @SuppressWarnings({ "UnusedReturnValue" })
-    public Entry<V> put(@Nonnull DisplayName key, V value) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Nullable @SuppressWarnings({ "UnusedReturnValue" })
-    public Entry<V> remove(@Nonnull DisplayName key) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Nullable @SuppressWarnings({ "unchecked", "ForLoopReplaceableByForEach" })
+    @Nullable
     public V get(DisplayName name) {
-        for (int i = 0, tableLength = table.length; i < tableLength; ++i) {
-            Node<V> node = table[i];
-            if (node != null && node.key.equals(name)) return node.value;
+        Node<V> node = getNodeByInternalName(name.getInternalName());
+        if (node != null) return node.value;
+        for (Node<V> e = head; e != null; e = e.next) {
+            if (e.key.equals(name)) return e.value;
         }
-
         return null;
     }
 
-    @Nullable @SuppressWarnings({ "unchecked", "ForLoopReplaceableByForEach" })
+    @Nullable
     public V getByInternalName(String name) {
-        for (int i = 0, tableLength = table.length; i < tableLength; ++i) {
-            Node<V> node = table[i];
-            if (node != null && node.key.getInternalName().equals(name)) return node.value;
-        }
-
-        return null;
+        Node<V> node = getNodeByInternalName(name);
+        return node != null ? node.value : null;
     }
 
-    @Nullable @SuppressWarnings({ "unchecked", "ForLoopReplaceableByForEach" })
+    @Nullable
     public V getByDisplayName(String name) {
-        for (int i = 0, tableLength = table.length; i < tableLength; ++i) {
-            Node<V> node = table[i];
-            if (node != null && node.key.getDisplayName().equalsIgnoreCase(name)) return node.value;
+        for (Node<V> e = head; e != null; e = e.next) {
+            if (e.key.matchesDisplayName(name)) return e.value;
         }
-
         return null;
     }
 
-    @SuppressWarnings({ "unchecked", "ForLoopReplaceableByForEach" })
     public boolean contains(DisplayName name) {
-        for (int i = 0, tableLength = table.length; i < tableLength; ++i) {
-            Node<V> node = table[i];
-            if (node != null && node.key.equals(name)) return true;
+        if (getNodeByInternalName(name.getInternalName()) != null) return true;
+        for (Node<V> e = head; e != null; e = e.next) {
+            if (e.key.equals(name)) return true;
         }
-
         return false;
     }
 
-    @SuppressWarnings({ "unchecked", "ForLoopReplaceableByForEach" })
     public boolean containsByInternalName(String name) {
-        for (int i = 0, tableLength = table.length; i < tableLength; ++i) {
-            Node<V> node = table[i];
-            if (node != null && node.key.getInternalName().equals(name)) return true;
-        }
-
-        return false;
+        return getNodeByInternalName(name) != null;
     }
 
-    @SuppressWarnings({ "unchecked", "ForLoopReplaceableByForEach" })
     public boolean containsByDisplayName(String name) {
-        for (int i = 0, tableLength = table.length; i < tableLength; ++i) {
-            Node<V> node = table[i];
-            if (node != null && node.key.getDisplayName().equalsIgnoreCase(name)) return true;
+        for (Node<V> e = head; e != null; e = e.next) {
+            if (e.key.matchesDisplayName(name)) return true;
         }
-
         return false;
     }
 
@@ -167,16 +211,16 @@ public class ImmutableDisplayNameMap<V> implements Iterable<ImmutableDisplayName
         return Spliterators.spliterator(iterator(), size, Spliterator.SIZED | Spliterator.ORDERED | Spliterator.DISTINCT);
     }
 
-    @Override @SuppressWarnings({ "unchecked", "ConstantConditions" })
-    public void forEach(@Nonnull Consumer<? super Entry<V>> action) {
+    @Override @SuppressWarnings({ "ConstantConditions" })
+    public void forEach(Consumer<? super Entry<V>> action) {
         if (action == null) throw new NullPointerException();
         int mc = size;
         for (Node<V> e = head; e != null; e = e.next) action.accept(new Entry<>(e.key, e.value));
         if (size != mc) throw new ConcurrentModificationException();
     }
 
-    @SuppressWarnings({ "unchecked", "ConstantConditions" })
-    public void forEach(@Nonnull BiConsumer<DisplayName, ? super V> action) {
+    @SuppressWarnings({ "ConstantConditions" })
+    public void forEach(BiConsumer<DisplayName, ? super V> action) {
         if (action == null) throw new NullPointerException();
         int mc = size;
         for (Node<V> e = head; e != null; e = e.next) action.accept(e.key, e.value);
@@ -185,9 +229,8 @@ public class ImmutableDisplayNameMap<V> implements Iterable<ImmutableDisplayName
 
     public int getSize() { return size; }
 
-    @SuppressWarnings("unchecked")
     abstract class ImmutableMapIterator {
-        Node<V> next;
+        @Nullable Node<V> next;
         @Nullable Node<V> current;
         int expectedSize;
 
@@ -218,7 +261,7 @@ public class ImmutableDisplayNameMap<V> implements Iterable<ImmutableDisplayName
     }
 
     class ImmutableValueIterator extends ImmutableMapIterator implements Iterator<V> {
-        @Override @Nonnull public V next() { return nextNode().getValue(); }
+        @Override @Nonnull public V next() { return nextNode().value(); }
     }
 
     final class EntryIterator extends ImmutableEntryIterator {
@@ -269,7 +312,7 @@ public class ImmutableDisplayNameMap<V> implements Iterable<ImmutableDisplayName
         @Override public final int size()                      { return size; }
         @Override @Nonnull public final Iterator<V> iterator() { return new ImmutableValueIterator(); }
 
-        @Override @SuppressWarnings({ "ConstantConditions", "unchecked" })
+        @Override @SuppressWarnings({ "ConstantConditions" })
         public final void forEach(Consumer<? super V> action) {
             if (action == null) throw new NullPointerException();
             int mc = size;
@@ -277,7 +320,7 @@ public class ImmutableDisplayNameMap<V> implements Iterable<ImmutableDisplayName
             if (size != mc) throw new ConcurrentModificationException();
         }
 
-        @Override @SuppressWarnings({ "ConstantConditions", "unchecked" }) @Nullable
+        @Override @SuppressWarnings({ "ConstantConditions" }) @Nullable
         public final V findAny(@Nullable Predicate<? super V> action) {
             int mc = size;
             for (Node<V> e = head; e != null; e = e.next) {
@@ -289,8 +332,8 @@ public class ImmutableDisplayNameMap<V> implements Iterable<ImmutableDisplayName
 
         @Override @SuppressWarnings("unchecked")
         public <O> ArrayList<O> toList() {
-            ArrayList<O> list = new ArrayList<>();
-            for (V v : this) list.add((O) v);
+            ArrayList<O> list = new ArrayList<>(size);
+            for (Node<V> e = head; e != null; e = e.next) list.add((O) e.value);
             return list;
         }
     }
@@ -299,7 +342,7 @@ public class ImmutableDisplayNameMap<V> implements Iterable<ImmutableDisplayName
         @Override public final int size()                      { return size; }
         @Override @Nonnull public final Iterator<V> iterator() { return new ValueIterator(); }
 
-        @Override @SuppressWarnings({ "ConstantConditions", "unchecked" })
+        @Override @SuppressWarnings({ "ConstantConditions" })
         public final void forEach(Consumer<? super V> action) {
             if (action == null) throw new NullPointerException();
             int mc = size;
@@ -307,7 +350,7 @@ public class ImmutableDisplayNameMap<V> implements Iterable<ImmutableDisplayName
             if (size != mc) throw new ConcurrentModificationException();
         }
 
-        @Override @SuppressWarnings({ "ConstantConditions", "unchecked" }) @Nullable
+        @Override @SuppressWarnings({ "ConstantConditions" }) @Nullable
         public final V findAny(@Nullable Predicate<? super V> action) {
             int mc = size;
             for (Node<V> e = head; e != null; e = e.next) {
@@ -319,8 +362,8 @@ public class ImmutableDisplayNameMap<V> implements Iterable<ImmutableDisplayName
 
         @Override @SuppressWarnings("unchecked")
         public <O> ArrayList<O> toList() {
-            ArrayList<O> list = new ArrayList<>();
-            for (V v : this) list.add((O) v);
+            ArrayList<O> list = new ArrayList<>(size);
+            for (Node<V> e = head; e != null; e = e.next) list.add((O) e.value);
             return list;
         }
     }
@@ -331,109 +374,132 @@ public class ImmutableDisplayNameMap<V> implements Iterable<ImmutableDisplayName
         public Mutable(int initialCapacity)               { super(initialCapacity); }
         public Mutable()                                  { super(); }
 
-        private void growTable() {
-            Node<?>[] tempTable = table;
-            table = new Node[size + DEFAULT_INITIAL_CAPACITY];
-            System.arraycopy(tempTable, 0, table, 0, size);
+        public void updateKey(DisplayName newKey) {
+            Objects.requireNonNull(newKey);
+            Node<T> node = getNodeByInternalName(newKey.getInternalName());
+            if (node != null) {
+                node.key = newKey;
+            }
         }
 
-        @Override @Nullable @SuppressWarnings({ "unchecked", "UnusedReturnValue" })
-        public Entry<T> put(@Nonnull DisplayName key, T value) {
+        public void refreshKeysForLanguage(ConfigLang active, ConfigLang fallback) {
+            Objects.requireNonNull(active);
+            Objects.requireNonNull(fallback);
+            for (Node<T> e = head; e != null; e = e.next) {
+                e.key = e.key.forLanguage(active, fallback);
+            }
+        }
+
+        @SuppressWarnings("unchecked")
+        private Node<T>[] resize() {
+            Node<T>[] oldTab = table;
+            int       oldCap = oldTab == null ? 0 : oldTab.length;
+            int       newCap;
+            if (oldCap > 0) {
+                if (oldCap >= MAXIMUM_CAPACITY) {
+                    threshold = Integer.MAX_VALUE;
+                    return oldTab;
+                }
+                newCap = oldCap << 1;
+            } else {
+                newCap = initialCapacity;
+            }
+            threshold = newCap >= MAXIMUM_CAPACITY ? Integer.MAX_VALUE : (int) (newCap * DEFAULT_LOAD_FACTOR);
+            Node<T>[] newTab = (Node<T>[]) new Node[newCap];
+            int       mask   = newCap - 1;
+
+            if (oldTab != null) {
+                for (Node<T> e = head; e != null; e = e.next) {
+                    int idx = e.hash & mask;
+                    e.bucketNext = newTab[idx];
+                    newTab[idx] = e;
+                }
+            }
+            table = newTab;
+            return newTab;
+        }
+
+        private void removeFromBucket(Node<T> target) {
+            if (table == null) return;
+            int     idx  = (table.length - 1) & target.hash;
+            Node<T> prev = null;
+            for (Node<T> e = table[idx]; e != null; prev = e, e = e.bucketNext) {
+                if (e == target) {
+                    if (prev == null) table[idx] = e.bucketNext;
+                    else prev.bucketNext = e.bucketNext;
+                    e.bucketNext = null;
+                    return;
+                }
+            }
+        }
+
+        @Override @Nullable @SuppressWarnings({ "UnusedReturnValue" })
+        public Entry<T> put(DisplayName key, T value) {
             Objects.requireNonNull(key);
-            if (size > 0) {
-                int[]   empty      = new int[emptyCount];
-                Node<T> targetNode = null;
-                for (int i = 0, tableLength = table.length, emptyI = 0; i < tableLength; ++i) {
-                    Node node = table[i];
-                    if (node != null) {
-                        if (node.key.equals(key) || equalsInternalName(node, key) || equalsDisplayName(node, key)) targetNode = node;
-                    } else if (emptyI < empty.length) empty[emptyI++] = i;
+            int hash = hashInternalName(key.getInternalName());
+
+            if (size > 0 && table != null) {
+                Node<T> existing = getNodeByInternalName(key.getInternalName());
+                if (existing == null) {
+                    for (Node<T> e = head; e != null; e = e.next) {
+                        if (e.key.equals(key) || equalsDisplayName(e, key)) {
+                            existing = e;
+                            break;
+                        }
+                    }
                 }
-
-                if (targetNode != null) return new Entry<>(targetNode.key = key, targetNode.value = value);
-
-                Node<T> node = new Node<>(key, value);
-                node.prev = tail;
-                assert tail != null;
-                tail.next = node;
-                tail = node;
-
-                if (emptyCount > 0) {
-                    table[empty[0]] = node;
-                    --emptyCount;
-                } else {
-                    if (size >= table.length) growTable();
-                    table[size] = node;
+                if (existing != null) {
+                    Entry<T> prev = new Entry<>(existing.key, existing.value);
+                    if (existing.hash != hash) {
+                        removeFromBucket(existing);
+                        existing.hash = hash;
+                        int idx = (table.length - 1) & hash;
+                        existing.bucketNext = table[idx];
+                        table[idx] = existing;
+                    }
+                    existing.key = key;
+                    existing.value = value;
+                    return prev;
                 }
+            }
 
-                ++size;
-            } else table[size++] = head = tail = new Node<>(key, value);
+            Node<T>[] tab = table;
+            if (tab == null || size >= threshold) {
+                tab = resize();
+            }
+
+            Node<T> node = new Node<>(hash, key, value);
+            linkLast(node);
+            int idx = (tab.length - 1) & hash;
+            node.bucketNext = tab[idx];
+            tab[idx] = node;
+            ++size;
 
             return null;
         }
 
-        @Override @Nullable @SuppressWarnings({ "unchecked", "UnusedReturnValue" })
-        public Entry<T> remove(@Nonnull DisplayName key) {
+        @Override @Nullable @SuppressWarnings({ "UnusedReturnValue" })
+        public Entry<T> remove(DisplayName key) {
             Objects.requireNonNull(key);
-            if (size > 0) {
-                int targetIndex = -1;
-                for (int i = 0, tableLength = table.length; i < tableLength; ++i) {
-                    Node node = table[i];
-                    if (node.key.equals(key) || equalsInternalName(node, key) || equalsDisplayName(node, key)) {
-                        targetIndex = i;
+            if (size == 0 || table == null) return null;
+
+            Node<T> target = getNodeByInternalName(key.getInternalName());
+            if (target == null) {
+                for (Node<T> e = head; e != null; e = e.next) {
+                    if (e.key.equals(key) || equalsDisplayName(e, key)) {
+                        target = e;
                         break;
                     }
                 }
-                if (targetIndex >= 0) {
-                    Node<T> node = table[targetIndex];
-                    table[targetIndex] = null;
+            }
 
-                    Node prevNode = null;
-                    for (int i = targetIndex - 1; i >= 0; --i) {
-                        prevNode = table[i];
-                        if (prevNode != null) break;
-                    }
-
-                    Node nextNode = null;
-                    for (int i = targetIndex + 1; i < table.length; ++i) {
-                        nextNode = table[i];
-                        if (nextNode != null) break;
-                    }
-
-                    if (prevNode != null) prevNode.next = nextNode;
-                    else head = nextNode;
-
-                    if (nextNode != null) nextNode.prev = prevNode;
-                    else tail = prevNode;
-
-                    node.prev = node.next = null;
-
-                    ++emptyCount;
-                    --size;
-                    trimIfLarge();
-                    return new Entry<>(node.key, node.value);
-                }
+            if (target != null) {
+                removeFromBucket(target);
+                unlink(target);
+                --size;
+                return new Entry<>(target.key, target.value);
             }
             return null;
-        }
-
-        @SuppressWarnings("ForLoopReplaceableByForEach")
-        private void trimIfLarge() {
-            if (emptyCount > DEFAULT_INITIAL_CAPACITY) {
-                int newSize = table.length - emptyCount + (emptyCount % DEFAULT_INITIAL_CAPACITY);
-                if (newSize < DEFAULT_INITIAL_CAPACITY) newSize = DEFAULT_INITIAL_CAPACITY;
-
-                Node[] table    = new Node[newSize];
-                int    nonNullI = 0;
-
-                for (int i = 0, tableLength = this.table.length; i < tableLength; i++) {
-                    Node node = this.table[i];
-                    if (node != null) table[nonNullI++] = node;
-                }
-
-                this.table = table;
-                emptyCount = 0;
-            }
         }
 
         @Override public DisplayNameCollection<T> values() {

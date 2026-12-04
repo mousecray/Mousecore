@@ -9,6 +9,7 @@ package ru.mousecray.mousecore.core.config.val.number;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.lang3.tuple.Triple;
+import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.VariableValue;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
@@ -35,8 +36,8 @@ public class ConfigValPercentImpl extends ConfigValNumberImpl<PercentType> imple
             PercentType defaultValue, PercentType disabledValue,
             @Nullable RangeContainer<PercentType> range,
             boolean enableThresholdConfig, boolean enableStandardConfig,
-            @Nullable List<Pair<String, String>> additionalThreshold,
-            @Nullable List<Triple<String, String, String>> additionalStandard,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
+            @Nullable List<Triple<DisplayName, DisplayName, DisplayName>> additionalStandard,
             @Nullable Function<CustomArithmetic<PercentType>, PercentType> actionIfNotEqualConstraint,
             @Nullable Constraint<? extends CustomType<?>>[] constraints,
             @Nullable PredefinedValue<PercentType>... configureValues
@@ -55,23 +56,22 @@ public class ConfigValPercentImpl extends ConfigValNumberImpl<PercentType> imple
 
     private static PredefinedValue<PercentType>[] genValues(
             boolean tv, boolean sv, PercentType def, PercentType min, PercentType max,
-            @Nullable List<Pair<String, String>> additionalThreshold,
-            @Nullable List<Triple<String, String, String>> additionalStandard,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
+            @Nullable List<Triple<DisplayName, DisplayName, DisplayName>> additionalStandard,
             @Nullable PredefinedValue<PercentType>... predefinedValues
     ) {
         predefinedValues = MouseCollections.map(
-                val -> val.getValue() != null ? val : new PredefinedValueImpl<>(val.getDisplayName(), PercentType.NULL),
+                val -> val.getValue() != null ? val : new PredefinedValueImpl<>(val.getName(), PercentType.NULL),
                 true, predefinedValues
         );
 
         ArrayList<PredefinedValue<PercentType>> list = new ArrayList<>();
         if (tv) {
-            list.add(new PredefinedValueImpl<>("+", def));
-            list.add(new PredefinedValueImpl<>("-", min));
-
+            list.add(new PredefinedValueImpl<>(new DisplayName("+", "+"), def));
+            list.add(new PredefinedValueImpl<>(new DisplayName("-", "-"), min));
         }
         if (additionalThreshold != null) {
-            for (Pair<String, String> pair : additionalThreshold) {
+            for (Pair<DisplayName, DisplayName> pair : additionalThreshold) {
                 list.add(new PredefinedValueImpl<>(pair.getLeft(), def));
                 list.add(new PredefinedValueImpl<>(pair.getRight(), min));
             }
@@ -80,13 +80,12 @@ public class ConfigValPercentImpl extends ConfigValNumberImpl<PercentType> imple
         PercentType low    = PercentType.calcLow(min, max);
         PercentType high   = PercentType.calcHigh(min, max);
         if (sv) {
-            list.add(new PredefinedValueImpl<>("*", low));
-            list.add(new PredefinedValueImpl<>("**", medium));
-            list.add(new PredefinedValueImpl<>("***", high));
-
+            list.add(new PredefinedValueImpl<>(new DisplayName("*", "*"), low));
+            list.add(new PredefinedValueImpl<>(new DisplayName("**", "**"), medium));
+            list.add(new PredefinedValueImpl<>(new DisplayName("***", "***"), high));
         }
         if (additionalStandard != null) {
-            for (Triple<String, String, String> pair : additionalStandard) {
+            for (Triple<DisplayName, DisplayName, DisplayName> pair : additionalStandard) {
                 list.add(new PredefinedValueImpl<>(pair.getLeft(), low));
                 list.add(new PredefinedValueImpl<>(pair.getMiddle(), medium));
                 list.add(new PredefinedValueImpl<>(pair.getRight(), high));

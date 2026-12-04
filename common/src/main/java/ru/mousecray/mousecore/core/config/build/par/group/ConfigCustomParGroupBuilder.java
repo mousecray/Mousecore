@@ -17,7 +17,7 @@ import java.util.Objects;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public abstract class ConfigCustomParGroupBuilder<VAL extends CustomType<?>, BUILDER extends ConfigParameterGroupBuilder<VAL>> {
+public abstract class ConfigCustomParGroupBuilder<VAL extends CustomType<?>, BUILDER extends ConfigParameterGroupBuilderImpl<VAL>> {
     public BUILDER parBuilder;
 
     protected abstract ConfigParGroup<VAL> createGroup(DisplayName groupName);

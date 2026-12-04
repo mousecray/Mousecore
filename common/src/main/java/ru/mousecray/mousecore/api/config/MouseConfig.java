@@ -129,7 +129,6 @@ public interface MouseConfig {
     @SuppressWarnings("UnusedReturnValue") IOFuture save(boolean markUnloaded);
 
     @Nonnull ConfigLang getLanguage();
-    boolean isDynamicLanguage();
     void setLanguage(ConfigLang language);
     @SuppressWarnings("UnusedReturnValue") boolean refreshLanguage();
 

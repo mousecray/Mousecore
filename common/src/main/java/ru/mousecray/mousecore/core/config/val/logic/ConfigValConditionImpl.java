@@ -8,9 +8,11 @@
 package ru.mousecray.mousecore.core.config.val.logic;
 
 import org.apache.commons.lang3.tuple.Pair;
+import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.VariableValue;
 import ru.mousecray.mousecore.api.anno.FieldsAreNonnullByDefault;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.utils.ConfigDictionary;
 import ru.mousecray.mousecore.api.config.utils.ConfigLocaleType;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
@@ -20,10 +22,12 @@ import ru.mousecray.mousecore.api.config.val.logic.ConfigValCondition;
 import ru.mousecray.mousecore.api.customtype.CustomType;
 import ru.mousecray.mousecore.api.customtype.ListType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
+import ru.mousecray.mousecore.api.customtype.type.ValType;
 import ru.mousecray.mousecore.api.customtype.values.logic.ConditionType;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
 import ru.mousecray.mousecore.api.utils.MouseCollections;
+import ru.mousecray.mousecore.core.config.MouseConfigImpl;
 import ru.mousecray.mousecore.core.config.utils.PredefinedValueImpl;
 import ru.mousecray.mousecore.core.config.val.base.ConfigValOtherImpl;
 
@@ -47,16 +51,23 @@ public class ConfigValConditionImpl<V extends CustomType<?>> extends ConfigValOt
     @Nullable protected final    String                   stringNone;
     @Nullable protected final    String                   stringUseList;
 
+    private final boolean                                                 useDictionaryThreshold;
+    private final boolean                                                 useDictionaryUseList;
+    private final List<PredefinedValue<ConditionType<ListType<?, V>, V>>> staticConfigureValues;
+
     @SafeVarargs
     private ConfigValConditionImpl(
             IValType listComponentType,
-            @Nullable String specificDataType, boolean enableThreshold,
+            @Nullable String specificDataType,
+            boolean enableThreshold,
+            boolean useDictionaryThreshold,
+            boolean useDictionaryUseList,
             ConditionType<ListType<?, V>, V> defaultValue,
             ConditionType<ListType<?, V>, V> disabledValue,
             @Nullable String pathToParList, @Nullable Supplier<ListType<?, V>> listSupplier,
             @Nullable String stringAny, @Nullable String stringNone, @Nullable String stringUseList,
-            @Nullable List<Pair<String, String>> additionalThreshold,
-            @Nullable List<String> additionalUseList,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
+            @Nullable List<DisplayName> additionalUseList,
             @Nullable Constraint<? extends CustomType<?>>[] constraints,
             @Nullable PredefinedValue<ConditionType<ListType<?, V>, V>>... configureValues
     ) {
@@ -76,23 +87,35 @@ public class ConfigValConditionImpl<V extends CustomType<?>> extends ConfigValOt
         this.stringAny = stringAny;
         this.stringNone = stringNone;
         this.stringUseList = pathToParList != null || listSupplier != null ? stringUseList : null;
+        this.useDictionaryThreshold = useDictionaryThreshold;
+        this.useDictionaryUseList = useDictionaryUseList;
+
+        PredefinedValue<ConditionType<ListType<?, V>, V>>[] baseArr = genValues(
+                enableThreshold, pathToParList != null || listSupplier != null, stringAny,
+                stringNone, stringUseList, null, null, configureValues
+        );
+        staticConfigureValues = baseArr != null ? List.of(baseArr) : List.of();
     }
 
     @SafeVarargs
     public ConfigValConditionImpl(
             IValType listComponentType,
-            @Nullable String specificDataType, boolean enableThreshold,
+            @Nullable String specificDataType,
+            boolean enableThreshold,
+            boolean useDictionaryThreshold,
+            boolean useDictionaryUseList,
             ConditionType<ListType<?, V>, V> defaultValue,
             ConditionType<ListType<?, V>, V> disabledValue,
             @Nullable Supplier<ListType<?, V>> listSupplier,
             @Nullable String stringAny, @Nullable String stringNone, @Nullable String stringUseList,
-            @Nullable List<Pair<String, String>> additionalThreshold,
-            @Nullable List<String> additionalUseList,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
+            @Nullable List<DisplayName> additionalUseList,
             @Nullable Constraint<? extends CustomType<?>>[] constraints,
             @Nullable PredefinedValue<ConditionType<ListType<?, V>, V>>... configureValues
     ) {
         this(
                 listComponentType, specificDataType, enableThreshold,
+                useDictionaryThreshold, useDictionaryUseList,
                 defaultValue, disabledValue, null,
                 listSupplier, stringAny, stringNone, stringUseList, additionalThreshold, additionalUseList,
                 constraints, configureValues
@@ -102,36 +125,39 @@ public class ConfigValConditionImpl<V extends CustomType<?>> extends ConfigValOt
     @SafeVarargs
     public ConfigValConditionImpl(
             IValType listComponentType,
-            @Nullable String specificDataType, boolean enableThreshold,
+            @Nullable String specificDataType,
+            boolean enableThreshold,
+            boolean useDictionaryThreshold,
+            boolean useDictionaryUseList,
             ConditionType<ListType<?, V>, V> defaultValue,
             ConditionType<ListType<?, V>, V> disabledValue,
             @Nullable String pathToParList,
             @Nullable String stringAny, @Nullable String stringNone, @Nullable String stringUseList,
-            @Nullable List<Pair<String, String>> additionalThreshold,
-            @Nullable List<String> additionalUseList,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
+            @Nullable List<DisplayName> additionalUseList,
             @Nullable Constraint<? extends CustomType<?>>[] constraints,
             @Nullable PredefinedValue<ConditionType<ListType<?, V>, V>>... configureValues
     ) {
         this(
                 listComponentType, specificDataType, enableThreshold,
+                useDictionaryThreshold, useDictionaryUseList,
                 defaultValue, disabledValue, pathToParList,
                 null, stringAny, stringNone, stringUseList, additionalThreshold, additionalUseList,
                 constraints, configureValues
         );
     }
 
-    @SafeVarargs
     @Nullable
     protected static <V extends CustomType<?>> PredefinedValue<ConditionType<ListType<?, V>, V>>[] genValues(
             boolean tv, boolean lv,
             @Nullable String stringAny, @Nullable String stringNone, @Nullable String stringUseList,
-            @Nullable List<Pair<String, String>> additionalThreshold,
-            @Nullable List<String> additionalUseList,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
+            @Nullable List<DisplayName> additionalUseList,
             @Nullable PredefinedValue<ConditionType<ListType<?, V>, V>>... predefinedValues
     ) {
         predefinedValues = MouseCollections.map(
                 val -> val.getValue() != null ? val : new PredefinedValueImpl<>(
-                        val.getDisplayName(),
+                        val.getName(),
                         ConditionType.NONE(
                                 stringNone != null ? stringNone : ConfigLocaleType.NONE_VARIANT.getDisplayName()
                         )
@@ -141,35 +167,75 @@ public class ConfigValConditionImpl<V extends CustomType<?>> extends ConfigValOt
 
         List<PredefinedValue<ConditionType<ListType<?, V>, V>>> list = new ArrayList<>();
         if (tv) {
-            list.add(new PredefinedValueImpl<>("+",
+            list.add(new PredefinedValueImpl<>(
+                    new DisplayName("+", "+"),
                     ConditionType.ANY(stringAny != null ? stringAny : ConfigLocaleType.ANY_VARIANT.getDisplayName())));
-            list.add(new PredefinedValueImpl<>("-",
+            list.add(new PredefinedValueImpl<>(
+                    new DisplayName("-", "-"),
                     ConditionType.NONE(stringNone != null ? stringNone : ConfigLocaleType.NONE_VARIANT.getDisplayName())));
         }
         if (additionalThreshold != null) {
-            for (Pair<String, String> pair : additionalThreshold) {
-                list.add(new PredefinedValueImpl<>(pair.getLeft(),
+            for (Pair<DisplayName, DisplayName> pair : additionalThreshold) {
+                list.add(new PredefinedValueImpl<>(
+                        pair.getLeft(),
                         ConditionType.ANY(stringAny != null ? stringAny : ConfigLocaleType.ANY_VARIANT.getDisplayName())));
-                list.add(new PredefinedValueImpl<>(pair.getRight(),
+                list.add(new PredefinedValueImpl<>(
+                        pair.getRight(),
                         ConditionType.NONE(stringNone != null ? stringNone : ConfigLocaleType.NONE_VARIANT.getDisplayName())));
             }
         }
         if (lv) {
-            list.add(new PredefinedValueImpl<>("*", ConditionType.create(
-                    (l, val) -> l != null && l.containsOriginalValue(val),
-                    stringUseList != null ? stringUseList : ConfigLocaleType.LIST_VARIANT.getDisplayName()
-            )));
+            list.add(new PredefinedValueImpl<>(
+                    new DisplayName("*", "*"),
+                    ConditionType.create(
+                            (l, val) -> l != null && l.containsOriginalValue(val),
+                            stringUseList != null ? stringUseList : ConfigLocaleType.LIST_VARIANT.getDisplayName()
+                    )));
         }
         if (additionalUseList != null) {
-            for (String s : additionalUseList) {
-                list.add(new PredefinedValueImpl<>(s, ConditionType.create(
-                        (l, val) -> l != null && l.containsOriginalValue(val),
-                        stringUseList != null ? stringUseList : ConfigLocaleType.LIST_VARIANT.getDisplayName()
-                )));
+            for (DisplayName name : additionalUseList) {
+                list.add(new PredefinedValueImpl<>(
+                        name,
+                        ConditionType.create(
+                                (l, val) -> l != null && l.containsOriginalValue(val),
+                                stringUseList != null ? stringUseList : ConfigLocaleType.LIST_VARIANT.getDisplayName()
+                        )));
             }
         }
         return list.isEmpty() ? predefinedValues
                 : MouseCollections.addAll(PredefinedValue.class, predefinedValues, list);
+    }
+
+    private void syncDictionaryConfigureValues(ConfigDictionary dict) {
+        if (!useDictionaryThreshold && !useDictionaryUseList) return;
+
+        String anyStr  = stringAny != null ? stringAny : dict.getLocaleForLocale(ConfigLocaleType.ANY_VARIANT);
+        String noneStr = stringNone != null ? stringNone : dict.getLocaleForLocale(ConfigLocaleType.NONE_VARIANT);
+        String listStr = stringUseList != null ? stringUseList : dict.getLocaleForLocale(ConfigLocaleType.LIST_VARIANT);
+
+        List<PredefinedValue<ConditionType<ListType<?, V>, V>>> refreshed = new ArrayList<>(staticConfigureValues.size() + 8);
+        refreshed.addAll(staticConfigureValues);
+
+        if (useDictionaryThreshold) {
+            List<Pair<DisplayName, DisplayName>> thresholds = dict.getLocalizedDefThresholdForType(ValType.SIMPLE_CONDITION);
+            for (Pair<DisplayName, DisplayName> pair : thresholds) {
+                refreshed.add(new PredefinedValueImpl<>(pair.getLeft(), ConditionType.ANY(anyStr)));
+                refreshed.add(new PredefinedValueImpl<>(pair.getRight(), ConditionType.NONE(noneStr)));
+            }
+        }
+
+        if (useDictionaryUseList && (pathToParList != null || listSupplier != null)) {
+            List<DisplayName> useLists = dict.getLocalizedDefUseListForType(ValType.SIMPLE_CONDITION);
+            for (DisplayName name : useLists) {
+                refreshed.add(new PredefinedValueImpl<>(
+                        name,
+                        ConditionType.create((l, val) -> l != null && l.containsOriginalValue(val), listStr)
+                ));
+            }
+        }
+
+        configureValues.clear();
+        configureValues.addAll(refreshed);
     }
 
     @Nullable @Override public String getPathToParList()        { return pathToParList; }
@@ -194,16 +260,24 @@ public class ConfigValConditionImpl<V extends CustomType<?>> extends ConfigValOt
 
     @Override
     protected VariableValue<ConditionType<ListType<?, V>, V>> parseValue(@Nullable String value) {
-        /* It is compiled into the code as a PredefinedValue. It will return the correct value even before this method is executed. */
         return VariableValue.create();
+    }
+
+    @Override
+    public void onConfigAttached(MouseConfigImpl config) {
+        syncDictionaryConfigureValues(config.getDictionary());
+        super.onConfigAttached(config);
     }
 
     @SuppressWarnings({ "DataFlowIssue", "unchecked", "rawtypes" })
     @Override
     public void onReloadCache() {
+        if (hasConfig()) {
+            syncDictionaryConfigureValues(getConfig().getDictionary());
+        }
         super.onReloadCache();
 
-        if (cachedList != null) cachedList = null;
+        cachedList = null;
 
         if (pathToParList != null) {
             ConfigValSimpleList<CustomType<?>> list = getConfig().getListVal(pathToParList);

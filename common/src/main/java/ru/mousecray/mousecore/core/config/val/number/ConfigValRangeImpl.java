@@ -8,6 +8,7 @@
 package ru.mousecray.mousecore.core.config.val.number;
 
 import org.apache.commons.lang3.tuple.Pair;
+import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.VariableValue;
 import ru.mousecray.mousecore.api.anno.FieldsAreNonnullByDefault;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
@@ -46,7 +47,7 @@ public class ConfigValRangeImpl extends ConfigValNumberImpl<RangeType> implement
             @Nullable RangeContainer<DecimalType> spanRange,
             @Nullable RangeContainer<DecimalType> boundaryRange,
             boolean enableThresholdConfig,
-            @Nullable List<Pair<String, String>> additionalThreshold,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
             @Nullable Function<CustomArithmetic<RangeType>, RangeType> actionIfNotEqualConstraint,
             @Nullable Constraint<? extends CustomType<?>>[] constraints,
             @Nullable PredefinedValue<RangeType>... configureValues
@@ -86,21 +87,21 @@ public class ConfigValRangeImpl extends ConfigValNumberImpl<RangeType> implement
     @Nullable
     private static PredefinedValue<RangeType>[] genValues(
             boolean tv, RangeType def,
-            @Nullable List<Pair<String, String>> additionalThreshold,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
             @Nullable PredefinedValue<RangeType>... predefinedValues
     ) {
         predefinedValues = MouseCollections.map(
-                val -> val.getValue() != null ? val : new PredefinedValueImpl<>(val.getDisplayName(), RangeType.ZERO),
+                val -> val.getValue() != null ? val : new PredefinedValueImpl<>(val.getName(), RangeType.ZERO),
                 true, predefinedValues
         );
 
         List<PredefinedValue<RangeType>> list = new ArrayList<>();
         if (tv) {
-            list.add(new PredefinedValueImpl<>("+", def));
-            list.add(new PredefinedValueImpl<>("-", RangeType.ZERO));
+            list.add(new PredefinedValueImpl<>(new DisplayName("+", "+"), def));
+            list.add(new PredefinedValueImpl<>(new DisplayName("-", "-"), RangeType.ZERO));
         }
         if (additionalThreshold != null) {
-            for (Pair<String, String> pair : additionalThreshold) {
+            for (Pair<DisplayName, DisplayName> pair : additionalThreshold) {
                 list.add(new PredefinedValueImpl<>(pair.getLeft(), def));
                 list.add(new PredefinedValueImpl<>(pair.getRight(), RangeType.ZERO));
             }

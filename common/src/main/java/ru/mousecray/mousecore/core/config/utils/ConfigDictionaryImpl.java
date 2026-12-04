@@ -8,6 +8,7 @@ package ru.mousecray.mousecore.core.config.utils;
 import com.google.common.collect.ImmutableList;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.lang3.tuple.Triple;
+import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.config.utils.ConfigDictionary;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
@@ -17,16 +18,14 @@ import ru.mousecray.mousecore.api.customtype.type.IValType;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
 public class ConfigDictionaryImpl implements ConfigDictionary {
     @Nonnull private volatile ConfigLang activeLanguage;
     @Nonnull private final    ConfigLang fallbackLanguage;
+    @Nullable private final   ConfigLang fixedLanguage;
 
     private final Map<ConfigLang, Map<ILocaleType, String>>                            localeTypes;
     private final Map<ConfigLang, Map<IValType, List<Pair<String, String>>>>           defThreshold;
@@ -35,8 +34,15 @@ public class ConfigDictionaryImpl implements ConfigDictionary {
     private final Map<ConfigLang, Map<IValType, String>>                               localizedValTypes;
     private final Map<ConfigLang, Map<IValType, String>>                               rulesValTypes;
 
-    public ConfigDictionaryImpl(ConfigLang activeLanguage) {
-        this(activeLanguage, ConfigLang.EN_US,
+    public ConfigDictionaryImpl(ConfigLang lang) {
+        this(lang, lang, null,
+                new EnumMap<>(ConfigLang.class), new EnumMap<>(ConfigLang.class),
+                new EnumMap<>(ConfigLang.class), new EnumMap<>(ConfigLang.class),
+                new EnumMap<>(ConfigLang.class), new EnumMap<>(ConfigLang.class));
+    }
+
+    public ConfigDictionaryImpl(ConfigLang lang, boolean fixedLanguage) {
+        this(lang, lang, fixedLanguage ? lang : null,
                 new EnumMap<>(ConfigLang.class), new EnumMap<>(ConfigLang.class),
                 new EnumMap<>(ConfigLang.class), new EnumMap<>(ConfigLang.class),
                 new EnumMap<>(ConfigLang.class), new EnumMap<>(ConfigLang.class));
@@ -45,6 +51,7 @@ public class ConfigDictionaryImpl implements ConfigDictionary {
     public ConfigDictionaryImpl(
             ConfigLang activeLanguage,
             ConfigLang fallbackLanguage,
+            @Nullable ConfigLang fixedLanguage,
             Map<ConfigLang, Map<ILocaleType, String>> localeTypes,
             Map<ConfigLang, Map<IValType, List<Pair<String, String>>>> defThreshold,
             Map<ConfigLang, Map<IValType, List<String>>> defUseList,
@@ -54,6 +61,7 @@ public class ConfigDictionaryImpl implements ConfigDictionary {
     ) {
         this.activeLanguage = Objects.requireNonNull(activeLanguage);
         this.fallbackLanguage = Objects.requireNonNull(fallbackLanguage);
+        this.fixedLanguage = fixedLanguage;
         this.localeTypes = localeTypes;
         this.defThreshold = defThreshold;
         this.defUseList = defUseList;
@@ -62,9 +70,9 @@ public class ConfigDictionaryImpl implements ConfigDictionary {
         this.rulesValTypes = rulesValTypes;
     }
 
-    @Override public ConfigLang getActiveLanguage()          { return activeLanguage; }
-    @Override public void setActiveLanguage(ConfigLang lang) { activeLanguage = Objects.requireNonNull(lang); }
-    @Override public ConfigLang getFallbackLanguage()        { return fallbackLanguage; }
+    @Override public ConfigLang getActiveLanguage()   { return activeLanguage; }
+    public void setActiveLanguage(ConfigLang lang)    { activeLanguage = Objects.requireNonNull(lang); }
+    @Override public ConfigLang getFallbackLanguage() { return fallbackLanguage; }
 
     @Nullable
     private <K, V> V lookup(Map<ConfigLang, Map<K, V>> table, K key) {
@@ -123,9 +131,114 @@ public class ConfigDictionaryImpl implements ConfigDictionary {
     }
 
     @Override
+    public List<Pair<DisplayName, DisplayName>> getLocalizedDefThresholdForType(IValType type) {
+        Objects.requireNonNull(type);
+        int maxCount = 0;
+        for (Map<IValType, List<Pair<String, String>>> langMap : defThreshold.values()) {
+            List<Pair<String, String>> list = langMap.get(type);
+            if (list != null && list.size() > maxCount) maxCount = list.size();
+        }
+        if (maxCount == 0) return Collections.emptyList();
+
+        List<Pair<DisplayName, DisplayName>> result = new ArrayList<>(maxCount);
+        for (int i = 0; i < maxCount; i++) {
+            Map<ConfigLang, String> minMap = new EnumMap<>(ConfigLang.class);
+            Map<ConfigLang, String> maxMap = new EnumMap<>(ConfigLang.class);
+            for (Map.Entry<ConfigLang, Map<IValType, List<Pair<String, String>>>> entry : defThreshold.entrySet()) {
+                List<Pair<String, String>> list = entry.getValue().get(type);
+                if (list != null && i < list.size()) {
+                    Pair<String, String> pair = list.get(i);
+                    minMap.put(entry.getKey(), pair.getLeft());
+                    maxMap.put(entry.getKey(), pair.getRight());
+                }
+            }
+            String      initialMin = minMap.getOrDefault(activeLanguage, minMap.getOrDefault(fallbackLanguage, "threshold_min_" + i));
+            String      initialMax = maxMap.getOrDefault(activeLanguage, maxMap.getOrDefault(fallbackLanguage, "threshold_max_" + i));
+            DisplayName minName    = new DisplayName("internal$threshold_min_" + i, initialMin, minMap).forLanguage(activeLanguage, fallbackLanguage);
+            DisplayName maxName    = new DisplayName("internal$threshold_max_" + i, initialMax, maxMap).forLanguage(activeLanguage, fallbackLanguage);
+            result.add(Pair.of(minName, maxName));
+        }
+        return Collections.unmodifiableList(result);
+    }
+
+    @Override
+    public List<Triple<DisplayName, DisplayName, DisplayName>> getLocalizedDefStandardForType(IValType type) {
+        Objects.requireNonNull(type);
+        int maxCount = 0;
+        for (Map<IValType, List<Triple<String, String, String>>> langMap : defStandard.values()) {
+            List<Triple<String, String, String>> list = langMap.get(type);
+            if (list != null && list.size() > maxCount) maxCount = list.size();
+        }
+        if (maxCount == 0) return Collections.emptyList();
+
+        List<Triple<DisplayName, DisplayName, DisplayName>> result = new ArrayList<>(maxCount);
+        for (int i = 0; i < maxCount; i++) {
+            Map<ConfigLang, String> lowMap  = new EnumMap<>(ConfigLang.class);
+            Map<ConfigLang, String> midMap  = new EnumMap<>(ConfigLang.class);
+            Map<ConfigLang, String> highMap = new EnumMap<>(ConfigLang.class);
+            for (Map.Entry<ConfigLang, Map<IValType, List<Triple<String, String, String>>>> entry : defStandard.entrySet()) {
+                List<Triple<String, String, String>> list = entry.getValue().get(type);
+                if (list != null && i < list.size()) {
+                    Triple<String, String, String> triple = list.get(i);
+                    lowMap.put(entry.getKey(), triple.getLeft());
+                    midMap.put(entry.getKey(), triple.getMiddle());
+                    highMap.put(entry.getKey(), triple.getRight());
+                }
+            }
+            String initialLow  = lowMap.getOrDefault(activeLanguage, lowMap.getOrDefault(fallbackLanguage, "standard_low_" + i));
+            String initialMid  = midMap.getOrDefault(activeLanguage, midMap.getOrDefault(fallbackLanguage, "standard_mid_" + i));
+            String initialHigh = highMap.getOrDefault(activeLanguage, highMap.getOrDefault(fallbackLanguage, "standard_high_" + i));
+
+            DisplayName lowName  = new DisplayName("internal$standard_low_" + i, initialLow, lowMap).forLanguage(activeLanguage, fallbackLanguage);
+            DisplayName midName  = new DisplayName("internal$standard_mid_" + i, initialMid, midMap).forLanguage(activeLanguage, fallbackLanguage);
+            DisplayName highName = new DisplayName("internal$standard_high_" + i, initialHigh, highMap).forLanguage(activeLanguage, fallbackLanguage);
+            result.add(Triple.of(lowName, midName, highName));
+        }
+        return Collections.unmodifiableList(result);
+    }
+
+    @Override
+    public List<DisplayName> getLocalizedDefUseListForType(IValType type) {
+        Objects.requireNonNull(type);
+        int maxCount = 0;
+        for (Map<IValType, List<String>> langMap : defUseList.values()) {
+            List<String> list = langMap.get(type);
+            if (list != null && list.size() > maxCount) maxCount = list.size();
+        }
+        if (maxCount == 0) return Collections.emptyList();
+
+        List<DisplayName> result = new ArrayList<>(maxCount);
+        for (int i = 0; i < maxCount; i++) {
+            Map<ConfigLang, String> map = new EnumMap<>(ConfigLang.class);
+            for (Map.Entry<ConfigLang, Map<IValType, List<String>>> entry : defUseList.entrySet()) {
+                List<String> list = entry.getValue().get(type);
+                if (list != null && i < list.size()) {
+                    map.put(entry.getKey(), list.get(i));
+                }
+            }
+            String initial = map.getOrDefault(activeLanguage, map.getOrDefault(fallbackLanguage, "use_list_" + i));
+            result.add(new DisplayName("internal$use_list_" + i, initial, map).forLanguage(activeLanguage, fallbackLanguage));
+        }
+        return Collections.unmodifiableList(result);
+    }
+
+    @Override
     public String getLocaleForLocale(ILocaleType type) {
         Objects.requireNonNull(type);
         String result = lookup(localeTypes, type);
         return result != null ? result : type.getDisplayName();
+    }
+
+    @Override public boolean isDynamicLanguage() { return fixedLanguage == null; }
+
+    @Override
+    public Map<ConfigLang, String> getAllLocalesForLocale(ILocaleType type) {
+        Objects.requireNonNull(type);
+        Map<ConfigLang, String> result = new EnumMap<>(ConfigLang.class);
+        for (Map.Entry<ConfigLang, Map<ILocaleType, String>> entry : localeTypes.entrySet()) {
+            String val = entry.getValue().get(type);
+            if (val != null) result.put(entry.getKey(), val);
+        }
+        return result.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(result);
     }
 }

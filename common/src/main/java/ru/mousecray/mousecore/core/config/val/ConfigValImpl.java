@@ -35,6 +35,7 @@ import ru.mousecray.mousecore.core.config.migration.ConfigStructureMeta;
 import ru.mousecray.mousecore.core.config.par.ConfigParBaseImpl;
 import ru.mousecray.mousecore.core.config.sync.ConfigSyncSnapshot;
 import ru.mousecray.mousecore.core.config.utils.ConfigListenerDispatcher;
+import ru.mousecray.mousecore.core.config.utils.PredefinedValueImpl;
 import ru.mousecray.mousecore.core.config.val.base.ConfigValNumberImpl;
 
 import javax.annotation.Nullable;
@@ -301,14 +302,14 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
     @Nullable
     private PredefinedValue<V> getCurrConfigureFromString(@Nullable String value) {
         return value != null && canBeConfigured()
-                ? MouseCollections.findAny(configureValues, val -> val.getDisplayName().equalsIgnoreCase(value))
+                ? MouseCollections.findAny(configureValues, val -> val.getName().matches(value))
                 : null;
     }
 
     @Nullable
-    protected PredefinedValue<V> getCurrConfigureFromValue(@Nullable V value) {
+    public PredefinedValue<V> getCurrConfigureFromValue(@Nullable V value) {
         return canBeConfigured()
-                ? MouseCollections.findAny(configureValues, val -> val.getValue().equals(value))
+                ? MouseCollections.findAny(configureValues, val -> Objects.equals(val.getValue(), value))
                 : null;
     }
 
@@ -332,7 +333,6 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
     }
 
     public void onClearNetworkOverride() { networkOverrideValue = null; }
-
 
     @Override
     public void reset() {
@@ -371,10 +371,26 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
         }
     }
 
+    private void refreshConfigureValuesLanguage() {
+        if (hasConfig()) {
+            ConfigDictionary dict     = getConfig().getDictionary();
+            ConfigLang       active   = dict.getActiveLanguage();
+            ConfigLang       fallback = dict.getFallbackLanguage();
+            for (PredefinedValue<V> pv : configureValues) {
+                if (pv instanceof PredefinedValueImpl<V> impl) {
+                    impl.refreshLanguage(active, fallback);
+                }
+            }
+        }
+    }
+
     @SuppressWarnings({ "rawtypes" })
     public void onReloadCache() {
         constrainedDisabled = false;
         constrainedValue = value;
+        refreshConfigureValuesLanguage();
+        currentConfigure = getCurrConfigureFromValue(constrainedValue);
+
         if (constraints.isEmpty()) return;
 
         if (!canBeConstrained()) {
@@ -415,6 +431,7 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
                     if (sect.isDisabled()) {
                         constrainedValue = disabledValue;
                         constrainedDisabled = true;
+                        currentConfigure = getCurrConfigureFromValue(constrainedValue);
                         logConstraintDisabledConditionEnd(constraint);
                         return;
                     }
@@ -450,13 +467,19 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
 
             if (constraint.getType() == Constraint.ConstraintType.DISABLED) {
                 if (constraint.hasSpecific()) {
-                    if (applyDisabledSpecific(constraint, targetVal, constrCat)) return;
+                    if (applyDisabledSpecific(constraint, targetVal, constrCat)) {
+                        currentConfigure = getCurrConfigureFromValue(constrainedValue);
+                        return;
+                    }
                 } else {
                     if (ownerCat != constrCat) {
                         logConstraintIncompatibleOwnerType(constraint);
                         continue;
                     }
-                    if (applyDisabledRelative(constraint, targetVal, constrCat)) return;
+                    if (applyDisabledRelative(constraint, targetVal, constrCat)) {
+                        currentConfigure = getCurrConfigureFromValue(constrainedValue);
+                        return;
+                    }
                 }
             } else {
                 if (ownerCat != constrCat) {
@@ -464,6 +487,7 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
                     continue;
                 }
                 applyRelation(constraint, targetVal, constrCat);
+                currentConfigure = getCurrConfigureFromValue(constrainedValue);
             }
         }
     }
@@ -538,18 +562,19 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
 
     @SuppressWarnings("rawtypes")
     private boolean applyDisabledRelative(Constraint constraint, ConfigVal<? extends CustomType<?>> targetVal, ValTypeCategory category) {
-        Constraint.ConstraintConditionType cond = constraint.getConditionType();
-        CustomType<?>                      tv   = targetVal.getValue();
+        Constraint.ConstraintConditionType cond    = constraint.getConditionType();
+        CustomType<?>                      tv      = targetVal.getValue();
+        V                                  current = constrainedValue;
         boolean                            triggered;
 
         if (category == NUMBER) {
             triggered = switch (cond) {
-                case LESS -> constrainedValue.getLogicPipeline().isLess(tv).asBoolean();
-                case MORE -> constrainedValue.getLogicPipeline().isMore(tv).asBoolean();
-                case EQUAL -> areEqualValues(constrainedValue, tv);
-                case NOT_EQUAL -> !areEqualValues(constrainedValue, tv);
-                case LESS_OR_EQUAL -> constrainedValue.getLogicPipeline().isLessOrEqual(tv).asBoolean();
-                case MORE_OR_EQUAL -> constrainedValue.getLogicPipeline().isMoreOrEqual(tv).asBoolean();
+                case LESS -> current.getLogicPipeline().isLess(tv).asBoolean();
+                case MORE -> current.getLogicPipeline().isMore(tv).asBoolean();
+                case EQUAL -> areEqualValues(current, tv);
+                case NOT_EQUAL -> !areEqualValues(current, tv);
+                case LESS_OR_EQUAL -> current.getLogicPipeline().isLessOrEqual(tv).asBoolean();
+                case MORE_OR_EQUAL -> current.getLogicPipeline().isMoreOrEqual(tv).asBoolean();
                 default -> {
                     logConstraintConditionNotValid(constraint);
                     yield false;
@@ -557,8 +582,8 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
             };
         } else {
             triggered = switch (cond) {
-                case EQUAL -> areEqualValues(constrainedValue, tv);
-                case NOT_EQUAL -> !areEqualValues(constrainedValue, tv);
+                case EQUAL -> areEqualValues(current, tv);
+                case NOT_EQUAL -> !areEqualValues(current, tv);
                 default -> {
                     logConstraintConditionNotValid(constraint);
                     yield false;
@@ -577,46 +602,47 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
 
     @SuppressWarnings({ "rawtypes", "unchecked" })
     private void applyRelation(Constraint constraint, ConfigVal<? extends CustomType<?>> targetVal, ValTypeCategory category) {
-        Constraint.ConstraintConditionType cond = constraint.getConditionType();
-        CustomType<?>                      tv   = targetVal.getValue();
+        Constraint.ConstraintConditionType cond    = constraint.getConditionType();
+        CustomType<?>                      tv      = targetVal.getValue();
+        V                                  current = constrainedValue;
 
         if (category == NUMBER) {
             switch (cond) {
                 case LESS -> {
-                    if (!constrainedValue.getLogicPipeline().isLess(tv).asBoolean()) {
-                        constrainedValue = adaptValue((V) constrainedValue.asNumberType().createType(
+                    if (!current.getLogicPipeline().isLess(tv).asBoolean()) {
+                        constrainedValue = adaptValue((V) current.asNumberType().createType(
                                 tv.getArithmeticPipeline().decrement().asNumberType().asNumber()));
                         logConstraintRelationEnd(constraint);
                     }
                 }
                 case MORE -> {
-                    if (!constrainedValue.getLogicPipeline().isMore(tv).asBoolean()) {
-                        constrainedValue = adaptValue((V) constrainedValue.asNumberType().createType(
+                    if (!current.getLogicPipeline().isMore(tv).asBoolean()) {
+                        constrainedValue = adaptValue((V) current.asNumberType().createType(
                                 tv.getArithmeticPipeline().increment().asNumberType().asNumber()));
                         logConstraintRelationEnd(constraint);
                     }
                 }
                 case EQUAL -> {
-                    if (!areEqualValues(constrainedValue, tv)) {
-                        constrainedValue = adaptValue((V) constrainedValue.asNumberType().createType(tv.asNumberType().asNumber()));
+                    if (!areEqualValues(current, tv)) {
+                        constrainedValue = adaptValue((V) current.asNumberType().createType(tv.asNumberType().asNumber()));
                         logConstraintRelationEnd(constraint);
                     }
                 }
                 case NOT_EQUAL -> {
-                    if (areEqualValues(constrainedValue, tv)) {
-                        constrainedValue = adaptValue(processValueIfNotEqualConstraint(constrainedValue));
+                    if (areEqualValues(current, tv)) {
+                        constrainedValue = adaptValue(processValueIfNotEqualConstraint(current));
                         logConstraintRelationEnd(constraint);
                     }
                 }
                 case LESS_OR_EQUAL -> {
-                    if (!constrainedValue.getLogicPipeline().isLessOrEqual(tv).asBoolean()) {
-                        constrainedValue = adaptValue((V) constrainedValue.asNumberType().createType(tv.asNumberType().asNumber()));
+                    if (!current.getLogicPipeline().isLessOrEqual(tv).asBoolean()) {
+                        constrainedValue = adaptValue((V) current.asNumberType().createType(tv.asNumberType().asNumber()));
                         logConstraintRelationEnd(constraint);
                     }
                 }
                 case MORE_OR_EQUAL -> {
-                    if (!constrainedValue.getLogicPipeline().isMoreOrEqual(tv).asBoolean()) {
-                        constrainedValue = adaptValue((V) constrainedValue.asNumberType().createType(tv.asNumberType().asNumber()));
+                    if (!current.getLogicPipeline().isMoreOrEqual(tv).asBoolean()) {
+                        constrainedValue = adaptValue((V) current.asNumberType().createType(tv.asNumberType().asNumber()));
                         logConstraintRelationEnd(constraint);
                     }
                 }
@@ -628,14 +654,14 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
         if (category == LOGICAL) {
             switch (cond) {
                 case EQUAL -> {
-                    if (!areEqualValues(constrainedValue, tv)) {
-                        constrainedValue = (V) constrainedValue.asLogicalType().createType(tv.asLogicalType().asBoolean());
+                    if (!areEqualValues(current, tv)) {
+                        constrainedValue = (V) current.asLogicalType().createType(tv.asLogicalType().asBoolean());
                         logConstraintRelationEnd(constraint);
                     }
                 }
                 case NOT_EQUAL -> {
-                    if (areEqualValues(constrainedValue, tv)) {
-                        constrainedValue = processValueIfNotEqualConstraint(constrainedValue);
+                    if (areEqualValues(current, tv)) {
+                        constrainedValue = processValueIfNotEqualConstraint(current);
                         logConstraintRelationEnd(constraint);
                     }
                 }
@@ -646,8 +672,8 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
 
         switch (cond) {
             case EQUAL -> {
-                if (!areEqualValues(constrainedValue, tv)) {
-                    V converted = tryCopyOrCastValue(tv);
+                if (!areEqualValues(current, tv)) {
+                    V converted = tryCopyOrCastValue(current, tv);
                     if (converted != null) {
                         constrainedValue = converted;
                         logConstraintRelationEnd(constraint);
@@ -657,8 +683,8 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
                 }
             }
             case NOT_EQUAL -> {
-                if (areEqualValues(constrainedValue, tv)) {
-                    constrainedValue = adaptValue(processValueIfNotEqualConstraint(constrainedValue));
+                if (areEqualValues(current, tv)) {
+                    constrainedValue = adaptValue(processValueIfNotEqualConstraint(current));
                     logConstraintRelationEnd(constraint);
                 }
             }
@@ -675,14 +701,14 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
 
     @SuppressWarnings("unchecked")
     @Nullable
-    private V tryCopyOrCastValue(CustomType<?> source) {
-        Class<? extends CustomType<?>> targetClass = (Class<? extends CustomType<?>>) constrainedValue.getClass();
+    private V tryCopyOrCastValue(V current, CustomType<?> source) {
+        Class<? extends CustomType<?>> targetClass = (Class<? extends CustomType<?>>) current.getClass();
         if (targetClass.isInstance(source)) {
-            return areStructuresCompatible(constrainedValue, source) ? adaptValue((V) source) : null;
+            return areStructuresCompatible(current, source) ? adaptValue((V) source) : null;
         }
         if (source.getCastPipeline().isSupport(targetClass)) {
             CustomType<?> casted = source.getCastPipeline().asValue(targetClass);
-            return areStructuresCompatible(constrainedValue, casted) ? adaptValue((V) casted) : null;
+            return areStructuresCompatible(current, casted) ? adaptValue((V) casted) : null;
         }
         return null;
     }
@@ -734,6 +760,7 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
     }
 
     public void onConfigAttached(MouseConfigImpl config) {
+        refreshConfigureValuesLanguage();
         synchronized (listeners) {
             int count = listeners.size();
             if (count > 0) config.adjustListenerCount(count);
@@ -859,11 +886,11 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
         ReentrantReadWriteLock lock = getSyncLock();
         if (lock == null) {
             PredefinedValue<V> cfg = currentConfigure;
-            return cfg != null ? cfg.getDisplayName() : value.toString();
+            return cfg != null ? cfg.getName().getDisplayName() : value.toString();
         }
         lock.readLock().lock();
         try {
-            return currentConfigure != null ? currentConfigure.getDisplayName() : value.toString();
+            return currentConfigure != null ? currentConfigure.getName().getDisplayName() : value.toString();
         } finally {
             lock.readLock().unlock();
         }

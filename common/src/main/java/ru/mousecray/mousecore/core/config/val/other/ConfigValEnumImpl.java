@@ -7,6 +7,7 @@
 
 package ru.mousecray.mousecore.core.config.val.other;
 
+import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.VariableValue;
 import ru.mousecray.mousecore.api.anno.FieldsAreNonnullByDefault;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
@@ -51,7 +52,11 @@ public class ConfigValEnumImpl<E extends Enum<E>> extends ConfigValOtherImpl<Enu
             @Nullable PredefinedValue<EnumType<E>>[] predefinedValues
     ) {
         List<PredefinedValue<EnumType<E>>> list = new ArrayList<>();
-        if (predefinedValues != null) for (PredefinedValue<EnumType<E>> val : predefinedValues) if (val != null) list.add(val);
+        if (predefinedValues != null) {
+            for (PredefinedValue<EnumType<E>> val : predefinedValues) {
+                if (val != null) list.add(val);
+            }
+        }
 
         for (E constant : enumClass.getEnumConstants()) {
             boolean exists = false;
@@ -61,7 +66,9 @@ public class ConfigValEnumImpl<E extends Enum<E>> extends ConfigValOtherImpl<Enu
                     break;
                 }
             }
-            if (!exists) list.add(new PredefinedValueImpl<>(constant.name(), EnumType.create(constant)));
+            if (!exists) {
+                list.add(new PredefinedValueImpl<>(new DisplayName(constant.name(), constant.name()), EnumType.create(constant)));
+            }
         }
         return list.toArray(new PredefinedValue[0]);
     }

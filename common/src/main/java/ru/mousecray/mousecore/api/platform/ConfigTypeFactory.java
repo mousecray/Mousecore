@@ -7,6 +7,7 @@
 
 package ru.mousecray.mousecore.api.platform;
 
+import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
 
@@ -29,5 +30,5 @@ public abstract class ConfigTypeFactory {
     public static ConfigTypeFactory getInstance() { return INSTANCE; }
 
     public abstract Constraint.Builder CONSTRAINT_BUILDER();
-    public abstract <T> PredefinedValue<T> PREDEFINED_VALUE(String displayName, T value);
+    public abstract <T> PredefinedValue<T> PREDEFINED_VALUE(DisplayName displayName, T value);
 }

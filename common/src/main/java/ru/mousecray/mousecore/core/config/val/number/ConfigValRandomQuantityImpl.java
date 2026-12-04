@@ -9,6 +9,7 @@ package ru.mousecray.mousecore.core.config.val.number;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.lang3.tuple.Triple;
+import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.VariableValue;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
@@ -35,8 +36,8 @@ public class ConfigValRandomQuantityImpl extends ConfigValNumberImpl<RandomQuant
             RandomQuantityType defaultValue, RandomQuantityType disabledValue,
             @Nullable RangeContainer<RandomQuantityType> range,
             boolean enableThresholdConfig, boolean enableStandardConfig,
-            @Nullable List<Pair<String, String>> additionalThreshold,
-            @Nullable List<Triple<String, String, String>> additionalStandard,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
+            @Nullable List<Triple<DisplayName, DisplayName, DisplayName>> additionalStandard,
             @Nullable Function<CustomArithmetic<RandomQuantityType>, RandomQuantityType> actionIfNotEqualConstraint,
             @Nullable Constraint<? extends CustomType<?>>[] constraints,
             @Nullable PredefinedValue<RandomQuantityType>... configureValues
@@ -57,23 +58,22 @@ public class ConfigValRandomQuantityImpl extends ConfigValNumberImpl<RandomQuant
 
     private static PredefinedValue<RandomQuantityType>[] genValues(
             boolean tv, boolean sv, RandomQuantityType def, RandomQuantityType min, RandomQuantityType max,
-            @Nullable List<Pair<String, String>> additionalThreshold,
-            @Nullable List<Triple<String, String, String>> additionalStandard,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
+            @Nullable List<Triple<DisplayName, DisplayName, DisplayName>> additionalStandard,
             @Nullable PredefinedValue<RandomQuantityType>... predefinedValues
     ) {
         predefinedValues = MouseCollections.map(
-                val -> val.getValue() != null ? val : new PredefinedValueImpl<>(val.getDisplayName(), RandomQuantityType.NULL),
+                val -> val.getValue() != null ? val : new PredefinedValueImpl<>(val.getName(), RandomQuantityType.NULL),
                 true, predefinedValues
         );
 
         ArrayList<PredefinedValue<RandomQuantityType>> list = new ArrayList<>();
         if (tv) {
-            list.add(new PredefinedValueImpl<>("+", def));
-            list.add(new PredefinedValueImpl<>("-", min));
-
+            list.add(new PredefinedValueImpl<>(new DisplayName("+", "+"), def));
+            list.add(new PredefinedValueImpl<>(new DisplayName("-", "-"), min));
         }
         if (additionalThreshold != null) {
-            for (Pair<String, String> pair : additionalThreshold) {
+            for (Pair<DisplayName, DisplayName> pair : additionalThreshold) {
                 list.add(new PredefinedValueImpl<>(pair.getLeft(), def));
                 list.add(new PredefinedValueImpl<>(pair.getRight(), min));
             }
@@ -82,13 +82,12 @@ public class ConfigValRandomQuantityImpl extends ConfigValNumberImpl<RandomQuant
         RandomQuantityType low    = RandomQuantityType.calcLow(min, max);
         RandomQuantityType high   = RandomQuantityType.calcHigh(min, max);
         if (sv) {
-            list.add(new PredefinedValueImpl<>("*", low));
-            list.add(new PredefinedValueImpl<>("**", medium));
-            list.add(new PredefinedValueImpl<>("***", high));
-
+            list.add(new PredefinedValueImpl<>(new DisplayName("*", "*"), low));
+            list.add(new PredefinedValueImpl<>(new DisplayName("**", "**"), medium));
+            list.add(new PredefinedValueImpl<>(new DisplayName("***", "***"), high));
         }
         if (additionalStandard != null) {
-            for (Triple<String, String, String> pair : additionalStandard) {
+            for (Triple<DisplayName, DisplayName, DisplayName> pair : additionalStandard) {
                 list.add(new PredefinedValueImpl<>(pair.getLeft(), low));
                 list.add(new PredefinedValueImpl<>(pair.getMiddle(), medium));
                 list.add(new PredefinedValueImpl<>(pair.getRight(), high));

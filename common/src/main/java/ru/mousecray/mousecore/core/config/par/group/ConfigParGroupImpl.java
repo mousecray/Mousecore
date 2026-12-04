@@ -11,6 +11,11 @@ import org.apache.commons.lang3.tuple.Pair;
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.config.par.group.ConfigParGroup;
+import ru.mousecray.mousecore.api.config.utils.ConfigDictionary;
+import ru.mousecray.mousecore.api.config.utils.ConfigLang;
+import ru.mousecray.mousecore.api.config.utils.ConfigLocaleType;
+import ru.mousecray.mousecore.api.config.val.ConfigVal;
+import ru.mousecray.mousecore.api.container.ImmutableDisplayNameMap;
 import ru.mousecray.mousecore.api.customtype.CustomType;
 import ru.mousecray.mousecore.core.config.MouseConfigImpl;
 import ru.mousecray.mousecore.core.config.par.ConfigParBaseImpl;
@@ -57,6 +62,46 @@ public abstract class ConfigParGroupImpl<T extends CustomType<?>> extends Config
     }
 
     public boolean hasDisabler() { return disablePar != null; }
+
+    @SuppressWarnings("unchecked")
+    protected DisplayName updateValueKey(DisplayName current, ConfigLang active, ConfigLang fallback) {
+        DisplayName updated = current.forLanguage(active, fallback);
+        if (values instanceof ImmutableDisplayNameMap.Mutable<ConfigVal<?>> mutable) {
+            mutable.updateKey(updated);
+        }
+        return updated;
+    }
+
+    protected DisplayName resolveDynamicSlot(
+            DisplayName current,
+            @Nullable ConfigLocaleType localeType,
+            ConfigDictionary dict,
+            ConfigLang active,
+            ConfigLang fallback
+    ) {
+        if (localeType != null) {
+            DisplayName fresh = new DisplayName(
+                    current.getInternalName(),
+                    dict.getLocaleForLocale(localeType),
+                    dict.getAllLocalesForLocale(localeType)
+            );
+            return updateValueKey(fresh, active, fallback);
+        }
+        return updateValueKey(current, active, fallback);
+    }
+
+    @SuppressWarnings("unchecked")
+    protected DisplayName applyCustomLocalizations(DisplayName current, Map<ConfigLang, String> translations) {
+        DisplayName updated = current.withLocalizations(translations);
+        if (config != null) {
+            ConfigDictionary dict = config.getDictionary();
+            return updateValueKey(updated, dict.getActiveLanguage(), dict.getFallbackLanguage());
+        }
+        if (values instanceof ImmutableDisplayNameMap.Mutable<ConfigVal<?>> mutable) {
+            mutable.updateKey(updated);
+        }
+        return updated;
+    }
 
     @SuppressWarnings("DataFlowIssue")
     @Override

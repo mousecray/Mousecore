@@ -8,6 +8,7 @@
 package ru.mousecray.mousecore.core.config.val.logic;
 
 import org.apache.commons.lang3.tuple.Pair;
+import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.VariableValue;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
@@ -29,7 +30,7 @@ public class ConfigValPlusMinusImpl extends ConfigValLogicalImpl<PlusMinusType> 
     public ConfigValPlusMinusImpl(
             PlusMinusType defaultValue, PlusMinusType disabledValue,
             @Nullable Constraint<? extends CustomType<?>>[] constraints,
-            @Nullable List<Pair<String, String>> additionalThreshold,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
             @Nullable PredefinedValue<PlusMinusType>... configureValues
     ) {
         super(
@@ -40,17 +41,17 @@ public class ConfigValPlusMinusImpl extends ConfigValLogicalImpl<PlusMinusType> 
     }
 
     private static PredefinedValue<PlusMinusType>[] genValues(
-            @Nullable List<Pair<String, String>> additionalThreshold,
+            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
             @Nullable PredefinedValue<PlusMinusType>... predefinedValues
     ) {
         predefinedValues = MouseCollections.map(
-                val -> val.getValue() != null ? val : new PredefinedValueImpl<>(val.getDisplayName(), PlusMinusType.NULL),
+                val -> val.getValue() != null ? val : new PredefinedValueImpl<>(val.getName(), PlusMinusType.NULL),
                 true, predefinedValues
         );
 
         List<PredefinedValue<PlusMinusType>> list = new ArrayList<>();
         if (additionalThreshold != null) {
-            for (Pair<String, String> pair : additionalThreshold) {
+            for (Pair<DisplayName, DisplayName> pair : additionalThreshold) {
                 list.add(new PredefinedValueImpl<>(pair.getLeft(), PlusMinusType.TRUE));
                 list.add(new PredefinedValueImpl<>(pair.getRight(), PlusMinusType.FALSE));
             }
