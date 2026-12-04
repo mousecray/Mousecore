@@ -9,6 +9,7 @@ package ru.mousecray.mousecore.core.config.build.struct;
 
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
@@ -23,19 +24,21 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.Objects;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
 public final class ConfigDisablerBuilderImpl<BUILDER extends AbstractConfigChildBuilderImpl> {
-    private final          BUILDER                                   childBuilder;
-    @Nonnull private final DisplayName                               name;
-    private final          boolean                                   useDefaultName;
-    private @Nullable      ArrayList<Constraint>                     constraints;
-    @Nullable private      ArrayList<PredefinedValue<PlusMinusType>> configureValues;
-    private                boolean                                   disableAdditionalThreshold;
-    private                PlusMinusType                             defaultValue  = PlusMinusType.FALSE;
-    private                PlusMinusType                             disabledValue = PlusMinusType.TRUE;
+    private final     BUILDER                                   childBuilder;
+    @Nonnull private  DisplayName                               name;
+    private final     boolean                                   useDefaultName;
+    private @Nullable ArrayList<Constraint>                     constraints;
+    @Nullable private ArrayList<PredefinedValue<PlusMinusType>> configureValues;
+    private           boolean                                   disableAdditionalThreshold;
+    private           PlusMinusType                             defaultValue  = PlusMinusType.FALSE;
+    private           PlusMinusType                             disabledValue = PlusMinusType.TRUE;
+    @Nullable private ConfigParDisablerImpl                     builtPar;
 
     private ConfigDisablerBuilderImpl(BUILDER childBuilder, DisplayName name, boolean useDefaultName) {
         this.childBuilder = childBuilder;
@@ -43,12 +46,35 @@ public final class ConfigDisablerBuilderImpl<BUILDER extends AbstractConfigChild
         this.useDefaultName = useDefaultName;
     }
 
-    public static <T extends AbstractConfigChildBuilderImpl> ConfigDisablerBuilderImpl<T> create(T sectionBuilder, String displayName, boolean useDefaultName) {
+    public static <T extends AbstractConfigChildBuilderImpl> ConfigDisablerBuilderImpl<T> create(T sectionBuilder, DisplayName name, boolean useDefaultName) {
         return new ConfigDisablerBuilderImpl<>(
                 Objects.requireNonNull(sectionBuilder),
-                new DisplayName("disabler", Objects.requireNonNull(displayName)),
+                Objects.requireNonNull(name),
                 useDefaultName
         );
+    }
+
+    public static <T extends AbstractConfigChildBuilderImpl> ConfigDisablerBuilderImpl<T> create(T sectionBuilder, String displayName, boolean useDefaultName) {
+        return create(sectionBuilder, new DisplayName("disabler", Objects.requireNonNull(displayName)), useDefaultName);
+    }
+
+    public static <T extends AbstractConfigChildBuilderImpl> ConfigDisablerBuilderImpl<T> createKey(T sectionBuilder, String translationKey) {
+        Objects.requireNonNull(sectionBuilder);
+        Objects.requireNonNull(translationKey);
+        ConfigDisablerBuilderImpl<T> builder = create(sectionBuilder, new DisplayName("disabler", translationKey), false);
+        sectionBuilder.configBuilder.requestTranslation(translationKey, trans -> {
+            if (!trans.isEmpty()) {
+                builder.updateNameLocalizations(trans);
+            }
+        });
+        return builder;
+    }
+
+    private void updateNameLocalizations(Map<ConfigLang, String> translations) {
+        name = name.withLocalizations(translations);
+        if (builtPar != null) {
+            builtPar.setLocalizedDisplayNames(translations);
+        }
     }
 
     public ConfigDisablerBuilderImpl<BUILDER> setDefaultValue(PlusMinusType defaultValue) {
@@ -121,6 +147,7 @@ public final class ConfigDisablerBuilderImpl<BUILDER extends AbstractConfigChild
                         MouseCollections.toArray(constraints, Constraint.class),
                         MouseCollections.toArray(configureValues, PredefinedValue.class)
                 ), null);
+        builtPar = par;
         childBuilder.addDisabler(par);
         return childBuilder;
     }

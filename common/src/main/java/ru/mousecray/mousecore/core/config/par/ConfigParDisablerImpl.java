@@ -87,6 +87,7 @@ public class ConfigParDisablerImpl extends ConfigParImpl<PlusMinusType> implemen
 
     @Override
     public void onReloadCache() {
+        refreshActiveDisplayName();
         getValue().onReloadCache();
         isDisabled = getValue().isDisabled();
     }

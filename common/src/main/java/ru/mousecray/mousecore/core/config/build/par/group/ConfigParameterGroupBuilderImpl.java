@@ -163,6 +163,14 @@ public final class ConfigParameterGroupBuilderImpl<T extends CustomType<?>> exte
         return builder;
     }
 
+    public ConfigDisablerBuilderImpl<ConfigParameterGroupBuilderImpl<T>> createDisabler(DisplayName name) {
+        return ConfigDisablerBuilderImpl.create(this, Objects.requireNonNull(name), false);
+    }
+
+    public ConfigDisablerBuilderImpl<ConfigParameterGroupBuilderImpl<T>> createDisablerKey(String translationKey) {
+        return ConfigDisablerBuilderImpl.createKey(this, Objects.requireNonNull(translationKey));
+    }
+
     @Override
     public ConfigParameterGroupBuilderImpl<T> setSide(@Nullable ConfigSide side) {
         super.setSide(side);

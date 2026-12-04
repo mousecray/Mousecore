@@ -175,6 +175,19 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
         return builder;
     }
 
+    public ConfigListBuilderImpl<ConfigConditionalGroupBuilderImpl<VAL, TARGET>> configureCustomListKey(String translationKey) {
+        DisplayName                                                           name    = new DisplayName("internal$list", translationKey);
+        ConfigListBuilderImpl<ConfigConditionalGroupBuilderImpl<VAL, TARGET>> builder = configureCustomList(name);
+        configBuilder.requestTranslation(translationKey, trans -> {
+            if (!trans.isEmpty()) {
+                if (listName != null) listName = listName.withLocalizations(trans);
+                if (listPar != null) listPar = Pair.of(listPar.getKey().withLocalizations(trans), listPar.getValue());
+                if (builtGroup != null) builtGroup.updateListLocalizations(trans);
+            }
+        });
+        return builder;
+    }
+
     @SuppressWarnings("DataFlowIssue")
     private DisplayName createLocalizedSlotName(String internalName, ConfigLocaleType localeType) {
         Map<ConfigLang, String> allLocales = hasDictionary()

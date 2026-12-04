@@ -83,6 +83,14 @@ public final class ConfigSectionBuilderImpl extends AbstractConfigChildBuilderIm
         return ConfigDisablerBuilderImpl.create(this, "Disabler", true);
     }
 
+    public ConfigDisablerBuilderImpl<ConfigSectionBuilderImpl> createDisabler(DisplayName name) {
+        return ConfigDisablerBuilderImpl.create(this, Objects.requireNonNull(name), false);
+    }
+
+    public ConfigDisablerBuilderImpl<ConfigSectionBuilderImpl> createDisablerKey(String translationKey) {
+        return ConfigDisablerBuilderImpl.createKey(this, Objects.requireNonNull(translationKey));
+    }
+
     @Override
     public void addDisabler(ConfigParDisablerImpl disabler) {
         if (disablePar != null && configBuilder.logger != null) {
@@ -126,7 +134,7 @@ public final class ConfigSectionBuilderImpl extends AbstractConfigChildBuilderIm
         return this;
     }
 
-    public MouseConfigBuilder buildSection() {
+    public MouseConfigBuilderImpl buildSection() {
         ConfigSectImpl section = new ConfigSectImpl(name, canBeDisabled, disablePar, comment);
         applyMetadata(section);
         configBuilder.putSection(path, section);
