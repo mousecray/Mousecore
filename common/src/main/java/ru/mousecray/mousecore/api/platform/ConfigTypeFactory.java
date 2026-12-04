@@ -8,9 +8,12 @@
 package ru.mousecray.mousecore.api.platform;
 
 import ru.mousecray.mousecore.api.DisplayName;
+import ru.mousecray.mousecore.api.config.build.MouseConfigBuilder;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
+import ru.mousecray.mousecore.api.log.MouseLogger;
 
+import javax.annotation.Nullable;
 import java.util.ServiceLoader;
 
 public abstract class ConfigTypeFactory {
@@ -31,4 +34,5 @@ public abstract class ConfigTypeFactory {
 
     public abstract Constraint.Builder CONSTRAINT_BUILDER();
     public abstract <T> PredefinedValue<T> PREDEFINED_VALUE(DisplayName displayName, T value);
+    public abstract MouseConfigBuilder MOUSE_CONFIG_BUILDER(String modId, String name, String folderName, @Nullable MouseLogger logger);
 }

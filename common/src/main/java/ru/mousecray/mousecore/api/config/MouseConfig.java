@@ -8,6 +8,7 @@
 package ru.mousecray.mousecore.api.config;
 
 import ru.mousecray.mousecore.api.DisplayName;
+import ru.mousecray.mousecore.api.config.build.MouseConfigBuilder;
 import ru.mousecray.mousecore.api.config.io.IOFuture;
 import ru.mousecray.mousecore.api.config.par.group.*;
 import ru.mousecray.mousecore.api.config.sect.ConfigSect;
@@ -40,6 +41,14 @@ import java.time.LocalTime;
 import java.util.List;
 
 public interface MouseConfig {
+    static MouseConfigBuilder create(String modId, String name, String folderName) {
+        return MouseConfigBuilder.create(modId, name, folderName);
+    }
+
+    static MouseConfigBuilder create(String modId, String name, String folderName, @Nullable MouseLogger logger) {
+        return MouseConfigBuilder.create(modId, name, folderName, logger);
+    }
+
     @Nullable <T extends CustomType<?>, D extends ConfigVal<T>> D getValue(@Nullable String fullName);
 
     @Nullable ConfigValPlusMinus getBooleanVal(@Nullable String fullName);

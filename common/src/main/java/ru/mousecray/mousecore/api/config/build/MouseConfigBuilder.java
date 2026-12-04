@@ -17,10 +17,20 @@ import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ConfigSide;
 import ru.mousecray.mousecore.api.customtype.CustomType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
+import ru.mousecray.mousecore.api.log.MouseLogger;
+import ru.mousecray.mousecore.api.platform.ConfigTypeFactory;
 
 import javax.annotation.Nullable;
 
 public interface MouseConfigBuilder {
+    static MouseConfigBuilder create(String modId, String name, String folderName) {
+        return create(modId, name, folderName, null);
+    }
+
+    static MouseConfigBuilder create(String modId, String name, String folderName, @Nullable MouseLogger logger) {
+        return ConfigTypeFactory.getInstance().MOUSE_CONFIG_BUILDER(modId, name, folderName, logger);
+    }
+    
     ConfigDictionaryBuilder createDictionary();
     ConfigDictionaryBuilder createDictionary(ConfigLang defaultWorkingLang);
     MouseConfigBuilder setDefaultSide(ConfigSide side);
