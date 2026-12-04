@@ -10,6 +10,7 @@ package ru.mousecray.mousecore.core.config.build;
 import org.apache.commons.lang3.StringUtils;
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.MouseConfigBuilder;
 import ru.mousecray.mousecore.api.config.migration.ConfigMigrationStep;
 import ru.mousecray.mousecore.api.config.par.ConfigParBase;
 import ru.mousecray.mousecore.api.config.sect.ConfigSect;
@@ -38,7 +39,7 @@ import java.util.function.Consumer;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class MouseConfigBuilderImpl {
+public final class MouseConfigBuilderImpl implements MouseConfigBuilder {
     private final          String                                  name;
     private final          String                                  folderName;
     @Nullable public final MouseLogger                             logger;
@@ -78,9 +79,9 @@ public final class MouseConfigBuilderImpl {
         return new MouseConfigBuilderImpl(modId, name, folderName, logger);
     }
 
-    public ConfigDictionaryBuilderImpl createDictionary() { return dictionaryBuilder; }
+    @Override public ConfigDictionaryBuilderImpl createDictionary() { return dictionaryBuilder; }
 
-    public ConfigDictionaryBuilderImpl createDictionary(ConfigLang defaultWorkingLang) {
+    @Override public ConfigDictionaryBuilderImpl createDictionary(ConfigLang defaultWorkingLang) {
         dictionaryBuilder.setBaseLanguage(defaultWorkingLang);
         return dictionaryBuilder;
     }
@@ -97,33 +98,32 @@ public final class MouseConfigBuilderImpl {
         return dictionaryBuilder;
     }
 
-    public MouseConfigBuilderImpl setDefaultSide(ConfigSide side) {
+    @Override public MouseConfigBuilderImpl setDefaultSide(ConfigSide side) {
         defaultSide = Objects.requireNonNull(side);
         return this;
     }
 
-    public MouseConfigBuilderImpl setAutoDisable() {
+    @Override public MouseConfigBuilderImpl setAutoDisable() {
         autoDisable = true;
         return this;
     }
 
-    public MouseConfigBuilderImpl enableConfigAutoSynchronization(int secInterval) {
+    @Override public MouseConfigBuilderImpl enableConfigAutoSynchronization(int secInterval) {
         syncSecInterval = secInterval;
         return this;
     }
 
-    public MouseConfigBuilderImpl enableConfigAutoSaving(int secInterval) {
+    @Override public MouseConfigBuilderImpl enableConfigAutoSaving(int secInterval) {
         saveSecInterval = secInterval;
         return this;
     }
 
-    public MouseConfigBuilderImpl setThreadSafe() {
+    @Override public MouseConfigBuilderImpl setThreadSafe() {
         threadSafe = true;
         return this;
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    public ConfigSectionBuilderImpl createSection(@Nullable String path, String name, String displayName) {
+    @SuppressWarnings("DataFlowIssue") @Override public ConfigSectionBuilderImpl createSection(@Nullable String path, String name, String displayName) {
         if (path == null) path = ".";
         else {
             String trim = MouseStrings.trimWith(path, true, '\t');
@@ -134,8 +134,7 @@ public final class MouseConfigBuilderImpl {
         return ConfigSectionBuilderImpl.create(this, new DisplayName(name, displayName), path);
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    public ConfigParameterBuilderImpl createParameter(@Nullable String path, String name, String displayName) {
+    @SuppressWarnings("DataFlowIssue") @Override public ConfigParameterBuilderImpl createParameter(@Nullable String path, String name, String displayName) {
         if (path == null) path = ".";
         else {
             String trim = MouseStrings.trimWith(path, true, '\t');
@@ -150,8 +149,7 @@ public final class MouseConfigBuilderImpl {
         return ConfigParameterBuilderImpl.create(this, new DisplayName(name, displayName), path);
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    public <T extends CustomType<?>> ConfigParameterGroupBuilderImpl<T> createParameterGroup(
+    @SuppressWarnings("DataFlowIssue") @Override public <T extends CustomType<?>> ConfigParameterGroupBuilderImpl<T> createParameterGroup(
             @Nullable String path, String name, String displayName, IValType valType, Class<T> typeClass
     ) {
         if (path == null) path = ".";
@@ -168,13 +166,13 @@ public final class MouseConfigBuilderImpl {
         return ConfigParameterGroupBuilderImpl.create(this, path, new DisplayName(name, displayName), valType, typeClass);
     }
 
-    public MouseConfigBuilderImpl setSchemaVersion(int version) {
+    @Override public MouseConfigBuilderImpl setSchemaVersion(int version) {
         if (version < 1) throw new IllegalArgumentException("schemaVersion must be >= 1");
         schemaVersion = version;
         return this;
     }
 
-    public MouseConfigBuilderImpl createMigration(int fromVersion, int toVersion, ConfigMigrationStep step) {
+    @Override public MouseConfigBuilderImpl createMigration(int fromVersion, int toVersion, ConfigMigrationStep step) {
         migrator.addMigration(fromVersion, toVersion, step);
         return this;
     }
@@ -202,7 +200,7 @@ public final class MouseConfigBuilderImpl {
         }
     }
 
-    public MouseConfigImpl buildConfig() {
+    @Override public MouseConfigImpl buildConfig() {
         if (!pendingTranslations.isEmpty()) {
             Map<String, Map<ConfigLang, String>> loaded = ConfigLangLoader.loadRequestedKeys(modId, pendingTranslations.keySet());
             for (Map.Entry<String, List<Consumer<Map<ConfigLang, String>>>> entry : pendingTranslations.entrySet()) {

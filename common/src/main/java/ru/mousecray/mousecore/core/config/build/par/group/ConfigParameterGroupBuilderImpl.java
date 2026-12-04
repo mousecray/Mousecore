@@ -9,6 +9,9 @@ package ru.mousecray.mousecore.core.config.build.par.group;
 
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.group.ConfigParameterGroupBuilder;
+import ru.mousecray.mousecore.api.config.build.par.group.IConfigCustomParGroupBuilder;
+import ru.mousecray.mousecore.api.config.build.struct.ConfigDisablerBuilder;
 import ru.mousecray.mousecore.api.config.par.group.ConfigParGroup;
 import ru.mousecray.mousecore.api.config.sect.ConfigSectBase;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
@@ -31,7 +34,7 @@ import java.util.function.Function;
 
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault
-public final class ConfigParameterGroupBuilderImpl<T extends CustomType<?>> extends AbstractConfigChildBuilderImpl {
+public final class ConfigParameterGroupBuilderImpl<T extends CustomType<?>> extends AbstractConfigChildBuilderImpl implements ConfigParameterGroupBuilder<T> {
     public final IValType              valType;
     public final Class<T>              typeClass;
     private      ConfigParGroup<T>     group;
@@ -109,65 +112,69 @@ public final class ConfigParameterGroupBuilderImpl<T extends CustomType<?>> exte
     @Nullable public ConfigParDisablerImpl getDisabler() { return disabler; }
     @Nullable public String getComment()                 { return comment; }
 
-    public ConfigDisablerBuilderImpl<ConfigParameterGroupBuilderImpl<T>> createDisabler(String displayName) {
+    @Override public ConfigDisablerBuilder<ConfigParameterGroupBuilder<T>> createDisabler(String displayName) {
         return ConfigDisablerBuilderImpl.create(this, Objects.requireNonNull(displayName), false);
     }
 
-    public ConfigDisablerBuilderImpl<ConfigParameterGroupBuilderImpl<T>> createDisabler() {
+    @Override public ConfigDisablerBuilder<ConfigParameterGroupBuilder<T>> createDisabler() {
         return ConfigDisablerBuilderImpl.create(this, "Disabler", true);
     }
 
-    public <TARGET extends CustomType<?>> ConfigConditionalGroupBuilderImpl<T, TARGET> createConditional(
+    @Override public <TARGET extends CustomType<?>> ConfigConditionalGroupBuilderImpl<T, TARGET> createConditional(
             IValType targetType, Class<TARGET> targetClass, @Nullable Function<String, TARGET> targetCreator
     ) {
         return new ConfigConditionalGroupBuilderImpl<>(this, targetType, targetClass, targetCreator);
     }
 
-    public <TARGET extends CustomType<?>> ConfigConditionalGroupBuilderImpl<T, TARGET> createConditional(
+    @Override public <TARGET extends CustomType<?>> ConfigConditionalGroupBuilderImpl<T, TARGET> createConditional(
             IValType targetType, Class<TARGET> targetClass
     ) {
         return createConditional(targetType, targetClass, null);
     }
 
-    public <TARGET extends CustomType<?>> ConfigBranchGroupBuilderImpl<T, TARGET> createBranch(
+    @Override public <TARGET extends CustomType<?>> ConfigBranchGroupBuilderImpl<T, TARGET> createBranch(
             IValType targetType, Class<TARGET> targetClass, @Nullable Function<String, TARGET> targetCreator
     ) {
         return new ConfigBranchGroupBuilderImpl<>(this, targetType, targetClass, targetCreator);
     }
 
-    public <TARGET extends CustomType<?>> ConfigBranchGroupBuilderImpl<T, TARGET> createBranch(
+    @Override public <TARGET extends CustomType<?>> ConfigBranchGroupBuilderImpl<T, TARGET> createBranch(
             IValType targetType, Class<TARGET> targetClass
     ) {
         return createBranch(targetType, targetClass, null);
     }
 
-    public ConfigPhaseGroupBuilderImpl<T> createPhase() {
+    @Override public ConfigPhaseGroupBuilderImpl<T> createPhase() {
         return new ConfigPhaseGroupBuilderImpl<>(this);
     }
 
-    public <CONTEXT extends CustomType<?>> ConfigTransformerGroupBuilderImpl<T, CONTEXT> createTransformer(
+    @Override public <CONTEXT extends CustomType<?>> ConfigTransformerGroupBuilderImpl<T, CONTEXT> createTransformer(
             IValType contextType, Class<CONTEXT> contextClass, @Nullable Function<String, CONTEXT> contextCreator
     ) {
         return new ConfigTransformerGroupBuilderImpl<>(this, contextType, contextClass, contextCreator);
     }
 
-    public <CONTEXT extends CustomType<?>> ConfigTransformerGroupBuilderImpl<T, CONTEXT> createTransformer(
+    @Override public <CONTEXT extends CustomType<?>> ConfigTransformerGroupBuilderImpl<T, CONTEXT> createTransformer(
             IValType contextType, Class<CONTEXT> contextClass
     ) {
         return createTransformer(contextType, contextClass, null);
     }
 
-    public <T2 extends ConfigCustomParGroupBuilder<T, ConfigParameterGroupBuilderImpl<T>>> T2 createGroup(T2 builder) {
+    @SuppressWarnings("unchecked")
+    @Override
+    public <T2 extends IConfigCustomParGroupBuilder<T, ConfigParameterGroupBuilder<T>>> T2 createGroup(T2 builder) {
         Objects.requireNonNull(builder);
-        builder.parBuilder = this;
+        if (builder instanceof ConfigCustomParGroupBuilder<?, ?> coreBuilder) {
+            ((ConfigCustomParGroupBuilder<T, ConfigParameterGroupBuilderImpl<T>>) coreBuilder).parBuilder = this;
+        }
         return builder;
     }
 
-    public ConfigDisablerBuilderImpl<ConfigParameterGroupBuilderImpl<T>> createDisabler(DisplayName name) {
+    @Override public ConfigDisablerBuilder<ConfigParameterGroupBuilder<T>> createDisabler(DisplayName name) {
         return ConfigDisablerBuilderImpl.create(this, Objects.requireNonNull(name), false);
     }
 
-    public ConfigDisablerBuilderImpl<ConfigParameterGroupBuilderImpl<T>> createDisablerKey(String translationKey) {
+    @Override public ConfigDisablerBuilder<ConfigParameterGroupBuilder<T>> createDisablerKey(String translationKey) {
         return ConfigDisablerBuilderImpl.createKey(this, Objects.requireNonNull(translationKey));
     }
 
@@ -213,7 +220,7 @@ public final class ConfigParameterGroupBuilderImpl<T extends CustomType<?>> exte
         return this;
     }
 
-    public MouseConfigBuilderImpl buildParameterGroup() {
+    @Override public MouseConfigBuilderImpl buildParameterGroup() {
         if (group == null) throw new IllegalStateException("ConfigParameterGroup '" + getFullName() + "' doesn't contain a group");
 
         if (path.length() > 1) {

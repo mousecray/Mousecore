@@ -1,6 +1,8 @@
 package ru.mousecray.mousecore.core.config.build.val.base;
 
 import ru.mousecray.mousecore.api.DisplayName;
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.base.AbstractConfigSimpleListBuilder;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
 import ru.mousecray.mousecore.api.config.val.base.ConfigValSimpleList;
@@ -9,7 +11,7 @@ import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.values.collection.SimpleListType;
 import ru.mousecray.mousecore.api.customtype.values.logic.ConditionalValType;
 import ru.mousecray.mousecore.api.utils.MouseCollections;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
+import ru.mousecray.mousecore.core.config.build.par.ConfigParameterBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.ConfigCollectionContainerBuilderImpl;
 import ru.mousecray.mousecore.core.config.utils.PredefinedValueImpl;
 
@@ -21,10 +23,10 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public abstract class AbstractConfigSimpleListBuilderImpl<
-        BUILDER extends AbstractConfigChildBuilderImpl,
+        BUILDER extends AbstractConfigChildBuilder,
         LIST_COMPONENT_TYPE extends CustomType<?>,
-        SELF extends AbstractConfigSimpleListBuilderImpl<BUILDER, LIST_COMPONENT_TYPE, SELF>
-        > {
+        SELF extends AbstractConfigSimpleListBuilder<BUILDER, LIST_COMPONENT_TYPE, SELF>
+        > implements AbstractConfigSimpleListBuilder<BUILDER, LIST_COMPONENT_TYPE, SELF> {
     protected final BUILDER                          parBuilder;
     protected final Consumer<ConfigValSimpleList<?>> onComplete;
 
@@ -46,15 +48,15 @@ public abstract class AbstractConfigSimpleListBuilderImpl<
 
     public boolean isConditional()                                         { return conditional; }
 
-    public ConfigCollectionContainerBuilderImpl<BUILDER, LIST_COMPONENT_TYPE, SELF> createDefaultValues() {
+    @Override public ConfigCollectionContainerBuilderImpl<BUILDER, LIST_COMPONENT_TYPE, SELF> createDefaultValues() {
         return ConfigCollectionContainerBuilderImpl.create(self(), entries -> rawDefaultEntries = entries);
     }
 
-    public ConfigCollectionContainerBuilderImpl<BUILDER, LIST_COMPONENT_TYPE, SELF> createDisabledValues() {
+    @Override public ConfigCollectionContainerBuilderImpl<BUILDER, LIST_COMPONENT_TYPE, SELF> createDisabledValues() {
         return ConfigCollectionContainerBuilderImpl.create(self(), entries -> rawDisabledEntries = entries);
     }
 
-    public SELF addConfigureValue(DisplayName name, SimpleListType<LIST_COMPONENT_TYPE> value) {
+    @Override public SELF addConfigureValue(DisplayName name, SimpleListType<LIST_COMPONENT_TYPE> value) {
         Objects.requireNonNull(name);
         Objects.requireNonNull(value);
         if (configureValues == null) configureValues = new ArrayList<>();
@@ -62,11 +64,11 @@ public abstract class AbstractConfigSimpleListBuilderImpl<
         return self();
     }
 
-    public SELF addConfigureValue(String internalName, String displayName, SimpleListType<LIST_COMPONENT_TYPE> value) {
+    @Override public SELF addConfigureValue(String internalName, String displayName, SimpleListType<LIST_COMPONENT_TYPE> value) {
         return addConfigureValue(new DisplayName(internalName, displayName), value);
     }
 
-    public SELF addConfigureValueKey(String internalName, String translationKey, SimpleListType<LIST_COMPONENT_TYPE> value) {
+    @Override public SELF addConfigureValueKey(String internalName, String translationKey, SimpleListType<LIST_COMPONENT_TYPE> value) {
         Objects.requireNonNull(internalName);
         Objects.requireNonNull(translationKey);
         Objects.requireNonNull(value);
@@ -76,7 +78,7 @@ public abstract class AbstractConfigSimpleListBuilderImpl<
         if (configureValues == null) configureValues = new ArrayList<>();
         configureValues.add(pv);
 
-        parBuilder.configBuilder.requestTranslation(translationKey, translations -> {
+        ((ConfigParameterBuilderImpl) parBuilder).configBuilder.requestTranslation(translationKey, translations -> {
             if (!translations.isEmpty()) {
                 pv.updateName(current -> current.withLocalizations(translations));
             }
@@ -84,23 +86,23 @@ public abstract class AbstractConfigSimpleListBuilderImpl<
         return self();
     }
 
-    public SELF addConfigureValueKey(String translationKey, SimpleListType<LIST_COMPONENT_TYPE> value) {
+    @Override public SELF addConfigureValueKey(String translationKey, SimpleListType<LIST_COMPONENT_TYPE> value) {
         return addConfigureValueKey(translationKey, translationKey, value);
     }
 
-    public SELF addConstraint(Constraint<?> value) {
+    @Override public SELF addConstraint(Constraint<?> value) {
         Objects.requireNonNull(value);
         if (constraints == null) constraints = new ArrayList<>();
         constraints.add(value);
         return self();
     }
 
-    public SELF setConditional() {
+    @Override public SELF setConditional() {
         conditional = true;
         return self();
     }
 
-    public SELF setUnique() {
+    @Override public SELF setUnique() {
         unique = true;
         return self();
     }

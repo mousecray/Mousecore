@@ -11,12 +11,14 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.lang3.tuple.Triple;
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.base.AbstractConfigValueBuilder;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
 import ru.mousecray.mousecore.api.config.val.ConfigVal;
 import ru.mousecray.mousecore.api.customtype.CustomType;
 import ru.mousecray.mousecore.api.utils.MouseCollections;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
+import ru.mousecray.mousecore.core.config.build.par.ConfigParameterBuilderImpl;
 import ru.mousecray.mousecore.core.config.utils.PredefinedValueImpl;
 
 import javax.annotation.Nullable;
@@ -29,9 +31,9 @@ import java.util.function.Consumer;
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault
 public abstract class AbstractConfigValueBuilderImpl<
-        BUILDER extends AbstractConfigChildBuilderImpl, CONFIG_VAL_TYPE extends ConfigVal, VAL_TYPE extends CustomType<?>,
-        SELF extends AbstractConfigValueBuilderImpl<BUILDER, CONFIG_VAL_TYPE, VAL_TYPE, SELF>
-        > {
+        BUILDER extends AbstractConfigChildBuilder, CONFIG_VAL_TYPE extends ConfigVal, VAL_TYPE extends CustomType<?>,
+        SELF extends AbstractConfigValueBuilder<BUILDER, CONFIG_VAL_TYPE, VAL_TYPE, SELF>
+        > implements AbstractConfigValueBuilder<BUILDER, CONFIG_VAL_TYPE, VAL_TYPE, SELF> {
     protected final     BUILDER                                        parBuilder;
     protected final     Consumer<CONFIG_VAL_TYPE>                      onComplete;
     protected           VAL_TYPE                                       defaultValue;
@@ -53,17 +55,17 @@ public abstract class AbstractConfigValueBuilderImpl<
         this.onComplete = onComplete;
     }
 
-    public SELF setDefaultValue(VAL_TYPE defaultValue) {
+    @Override public SELF setDefaultValue(VAL_TYPE defaultValue) {
         this.defaultValue = Objects.requireNonNull(defaultValue);
         return self();
     }
 
-    public SELF setDisabledValue(VAL_TYPE disabledValue) {
+    @Override public SELF setDisabledValue(VAL_TYPE disabledValue) {
         this.disabledValue = Objects.requireNonNull(disabledValue);
         return self();
     }
 
-    public SELF addConfigureValue(DisplayName name, VAL_TYPE value) {
+    @Override public SELF addConfigureValue(DisplayName name, VAL_TYPE value) {
         Objects.requireNonNull(name);
         Objects.requireNonNull(value);
         if (configureValues == null) configureValues = new ArrayList<>();
@@ -71,11 +73,11 @@ public abstract class AbstractConfigValueBuilderImpl<
         return self();
     }
 
-    public SELF addConfigureValue(String internalName, String displayName, VAL_TYPE value) {
+    @Override public SELF addConfigureValue(String internalName, String displayName, VAL_TYPE value) {
         return addConfigureValue(new DisplayName(internalName, displayName), value);
     }
 
-    public SELF addConfigureValueKey(String internalName, String translationKey, VAL_TYPE value) {
+    @Override public SELF addConfigureValueKey(String internalName, String translationKey, VAL_TYPE value) {
         Objects.requireNonNull(internalName);
         Objects.requireNonNull(translationKey);
         Objects.requireNonNull(value);
@@ -84,7 +86,7 @@ public abstract class AbstractConfigValueBuilderImpl<
         if (configureValues == null) configureValues = new ArrayList<>();
         configureValues.add(pv);
 
-        parBuilder.configBuilder.requestTranslation(translationKey, translations -> {
+        ((ConfigParameterBuilderImpl) parBuilder).configBuilder.requestTranslation(translationKey, translations -> {
             if (!translations.isEmpty()) {
                 pv.updateName(current -> current.withLocalizations(translations));
             }
@@ -92,29 +94,31 @@ public abstract class AbstractConfigValueBuilderImpl<
         return self();
     }
 
-    public SELF addConfigureValueKey(String translationKey, VAL_TYPE value) {
+    @Override public SELF addConfigureValueKey(String translationKey, VAL_TYPE value) {
         return addConfigureValueKey(translationKey, translationKey, value);
     }
 
-    public SELF addConstraint(Constraint value) {
+    @Override public SELF addConstraint(Constraint value) {
         Objects.requireNonNull(value);
         if (constraints == null) constraints = new ArrayList<>();
         constraints.add(value);
         return self();
     }
 
-    @Nullable
+    @SuppressWarnings("DataFlowIssue") @Nullable
     protected List<Pair<DisplayName, DisplayName>> genDictionaryThreshold() {
+        ConfigParameterBuilderImpl pbi = (ConfigParameterBuilderImpl) parBuilder;
         return disableDictionaryThreshold ? null
-                : parBuilder.hasDictionary()
-                ? parBuilder.getDictionary().getLocalizedDefThresholdForType(defaultValue.getValType()) : null;
+                : pbi.hasDictionary()
+                ? pbi.getDictionary().getLocalizedDefThresholdForType(defaultValue.getValType()) : null;
     }
 
-    @Nullable
+    @SuppressWarnings("DataFlowIssue") @Nullable
     protected List<Triple<DisplayName, DisplayName, DisplayName>> genDictionaryStandard() {
+        ConfigParameterBuilderImpl pbi = (ConfigParameterBuilderImpl) parBuilder;
         return disableDictionaryStandard ? null
-                : parBuilder.hasDictionary()
-                ? parBuilder.getDictionary().getLocalizedDefStandardForType(defaultValue.getValType()) : null;
+                : pbi.hasDictionary()
+                ? pbi.getDictionary().getLocalizedDefStandardForType(defaultValue.getValType()) : null;
     }
 
     @Nullable

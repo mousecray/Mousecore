@@ -9,6 +9,20 @@ package ru.mousecray.mousecore.core.config.build.par;
 
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.ConfigParameterBuilder;
+import ru.mousecray.mousecore.api.config.build.val.ConfigListBuilder;
+import ru.mousecray.mousecore.api.config.build.val.ConfigPlusMinusBuilder;
+import ru.mousecray.mousecore.api.config.build.val.ConfigStringBuilder;
+import ru.mousecray.mousecore.api.config.build.val.IConfigValueBuilder;
+import ru.mousecray.mousecore.api.config.build.val.container.*;
+import ru.mousecray.mousecore.api.config.build.val.minecraft.*;
+import ru.mousecray.mousecore.api.config.build.val.number.*;
+import ru.mousecray.mousecore.api.config.build.val.other.ConfigColorBuilder;
+import ru.mousecray.mousecore.api.config.build.val.other.ConfigEnumBuilder;
+import ru.mousecray.mousecore.api.config.build.val.other.ConfigExpressionBuilder;
+import ru.mousecray.mousecore.api.config.build.val.other.ConfigRegexBuilder;
+import ru.mousecray.mousecore.api.config.build.val.vec3.ConfigBlockPosBuilder;
+import ru.mousecray.mousecore.api.config.build.val.vec3.ConfigVector3dBuilder;
 import ru.mousecray.mousecore.api.config.sect.ConfigSectBase;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ConfigSide;
@@ -43,7 +57,7 @@ import java.util.Objects;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigParameterBuilderImpl extends AbstractConfigChildBuilderImpl {
+public final class ConfigParameterBuilderImpl extends AbstractConfigChildBuilderImpl implements ConfigParameterBuilder {
     private ConfigValImpl value;
 
     private ConfigParameterBuilderImpl(MouseConfigBuilderImpl configBuilder, String path, DisplayName name) {
@@ -100,62 +114,90 @@ public final class ConfigParameterBuilderImpl extends AbstractConfigChildBuilder
         return this;
     }
 
-    public ConfigPlusMinusBuilderImpl<ConfigParameterBuilderImpl> createPlusMinus()           { return ConfigPlusMinusBuilderImpl.create(this, this::setValue); }
-    public ConfigIntegralBuilderImpl<ConfigParameterBuilderImpl> createInteger()              { return ConfigIntegralBuilderImpl.create(this, this::setValue); }
-    public ConfigDecimalBuilderImpl<ConfigParameterBuilderImpl> createDecimal()               { return ConfigDecimalBuilderImpl.create(this, this::setValue); }
-    public ConfigRandomQuantityBuilderImpl<ConfigParameterBuilderImpl> createRandomQuantity() { return ConfigRandomQuantityBuilderImpl.create(this, this::setValue); }
-    public ConfigPercentBuilderImpl<ConfigParameterBuilderImpl> createPercent()               { return ConfigPercentBuilderImpl.create(this, this::setValue); }
-    public ConfigStringBuilderImpl<ConfigParameterBuilderImpl> createString()                 { return ConfigStringBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigPlusMinusBuilder<ConfigParameterBuilder> createPlusMinus() { return ConfigPlusMinusBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigIntegralBuilder<ConfigParameterBuilder> createInteger() { return ConfigIntegralBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigDecimalBuilder<ConfigParameterBuilder> createDecimal() { return ConfigDecimalBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigRandomQuantityBuilder<ConfigParameterBuilder> createRandomQuantity() { return ConfigRandomQuantityBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigPercentBuilder<ConfigParameterBuilder> createPercent() { return ConfigPercentBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigStringBuilder<ConfigParameterBuilder> createString() { return ConfigStringBuilderImpl.create(this, this::setValue); }
 
-    public ConfigListBuilderImpl<ConfigParameterBuilderImpl> createList()                     { return ConfigListBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigListBuilder<ConfigParameterBuilder> createList() { return ConfigListBuilderImpl.create(this, this::setValue); }
 
-    public ConfigRangeBuilderImpl<ConfigParameterBuilderImpl> createRange()                   { return ConfigRangeBuilderImpl.create(this, this::setValue); }
-    public ConfigTimeBuilderImpl<ConfigParameterBuilderImpl> createTime()                     { return ConfigTimeBuilderImpl.create(this, this::setValue); }
-    public ConfigVector3dBuilderImpl<ConfigParameterBuilderImpl> createVector3d()             { return ConfigVector3dBuilderImpl.create(this, this::setValue); }
-    public ConfigBlockPosBuilderImpl<ConfigParameterBuilderImpl> createBlockPos()             { return ConfigBlockPosBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigRangeBuilder<ConfigParameterBuilder> createRange() { return ConfigRangeBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigTimeBuilder<ConfigParameterBuilder> createTime() { return ConfigTimeBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigVector3dBuilder<ConfigParameterBuilder> createVector3d() { return ConfigVector3dBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigBlockPosBuilder<ConfigParameterBuilder> createBlockPos() { return ConfigBlockPosBuilderImpl.create(this, this::setValue); }
 
-    public <E extends Enum<E>> ConfigEnumBuilderImpl<E, ConfigParameterBuilderImpl> createEnum(Class<E> enumClass) {
+    @Override public <E extends Enum<E>> ConfigEnumBuilder<E, ConfigParameterBuilder> createEnum(Class<E> enumClass) {
         return ConfigEnumBuilderImpl.create(this, enumClass, this::setValue);
     }
 
-    public ConfigColorBuilderImpl<ConfigParameterBuilderImpl> createColor()             { return ConfigColorBuilderImpl.create(this, this::setValue); }
-    public ConfigRegexBuilderImpl<ConfigParameterBuilderImpl> createRegex()             { return ConfigRegexBuilderImpl.create(this, this::setValue); }
-    public ConfigExpressionBuilderImpl<ConfigParameterBuilderImpl> createExpression()   { return ConfigExpressionBuilderImpl.create(this, this::setValue); }
+    @Override public ConfigColorBuilder<ConfigParameterBuilder> createColor() { return ConfigColorBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigRegexBuilder<ConfigParameterBuilder> createRegex() { return ConfigRegexBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigExpressionBuilder<ConfigParameterBuilder> createExpression() { return ConfigExpressionBuilderImpl.create(this, this::setValue); }
 
-    public ConfigBlockBuilderImpl<ConfigParameterBuilderImpl> createBlock()             { return ConfigBlockBuilderImpl.create(this, this::setValue); }
-    public ConfigItemBuilderImpl<ConfigParameterBuilderImpl> createItem()               { return ConfigItemBuilderImpl.create(this, this::setValue); }
-    public ConfigItemStackBuilderImpl<ConfigParameterBuilderImpl> createItemStack()     { return ConfigItemStackBuilderImpl.create(this, this::setValue); }
-    public ConfigTagBuilderImpl<ConfigParameterBuilderImpl> createTag(IValType target)  { return ConfigTagBuilderImpl.create(this, target, this::setValue); }
-    public ConfigEntityBuilderImpl<ConfigParameterBuilderImpl> createEntity()           { return ConfigEntityBuilderImpl.create(this, this::setValue); }
-    public ConfigDimensionBuilderImpl<ConfigParameterBuilderImpl> createDimension()     { return ConfigDimensionBuilderImpl.create(this, this::setValue); }
-    public ConfigBiomeBuilderImpl<ConfigParameterBuilderImpl> createBiome()             { return ConfigBiomeBuilderImpl.create(this, this::setValue); }
-    public ConfigEffectBuilderImpl<ConfigParameterBuilderImpl> createEffect()           { return ConfigEffectBuilderImpl.create(this, this::setValue); }
-    public ConfigEnchantmentBuilderImpl<ConfigParameterBuilderImpl> createEnchantment() { return ConfigEnchantmentBuilderImpl.create(this, this::setValue); }
-    public ConfigParticleBuilderImpl<ConfigParameterBuilderImpl> createParticle()       { return ConfigParticleBuilderImpl.create(this, this::setValue); }
-    public ConfigSoundBuilderImpl<ConfigParameterBuilderImpl> createSound()             { return ConfigSoundBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigBlockBuilder<ConfigParameterBuilder> createBlock() { return ConfigBlockBuilderImpl.create(this, this::setValue); }
+    @Override public ConfigItemBuilder<ConfigParameterBuilder> createItem() { return ConfigItemBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigItemStackBuilder<ConfigParameterBuilder> createItemStack() { return ConfigItemStackBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigTagBuilder<ConfigParameterBuilder> createTag(IValType target) { return ConfigTagBuilderImpl.create(this, target, this::setValue); }
+    @Override
+    public ConfigEntityBuilder<ConfigParameterBuilder> createEntity() { return ConfigEntityBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigDimensionBuilder<ConfigParameterBuilder> createDimension() { return ConfigDimensionBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigBiomeBuilder<ConfigParameterBuilder> createBiome() { return ConfigBiomeBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigEffectBuilder<ConfigParameterBuilder> createEffect() { return ConfigEffectBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigEnchantmentBuilder<ConfigParameterBuilder> createEnchantment() { return ConfigEnchantmentBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigParticleBuilder<ConfigParameterBuilder> createParticle() { return ConfigParticleBuilderImpl.create(this, this::setValue); }
+    @Override
+    public ConfigSoundBuilder<ConfigParameterBuilder> createSound() { return ConfigSoundBuilderImpl.create(this, this::setValue); }
 
-    public ConfigNBTBuilderImpl<ConfigParameterBuilderImpl> createNBT()                 { return ConfigNBTBuilderImpl.create(this, this::setValue); }
+    @Override public ConfigNBTBuilder<ConfigParameterBuilder> createNBT() { return ConfigNBTBuilderImpl.create(this, this::setValue); }
 
-    public ConfigTupleBuilderImpl<ConfigParameterBuilderImpl> createTuple(List<IValType> schema, SimpleTupleType def, SimpleTupleType dis) {
+    @Override public ConfigTupleBuilder<ConfigParameterBuilder> createTuple(List<IValType> schema, SimpleTupleType def, SimpleTupleType dis) {
         return ConfigTupleBuilderImpl.create(this, schema, def, dis, this::setValue);
     }
 
-    public <K extends CustomType<?>, V extends CustomType<?>> ConfigMapBuilderImpl<K, V, ConfigParameterBuilderImpl> createMap(IValType keyType, IValType valueType) {
+    @Override
+    public <K extends CustomType<?>, V extends CustomType<?>> ConfigMapBuilder<K, V, ConfigParameterBuilder> createMap(IValType keyType, IValType valueType) {
         return ConfigMapBuilderImpl.create(this, keyType, valueType, this::setValue);
     }
 
-    public ConfigTableBuilderImpl<ConfigParameterBuilderImpl> createTable(List<IValType> schema) {
+    @Override public ConfigTableBuilder<ConfigParameterBuilder> createTable(List<IValType> schema) {
         return ConfigTableBuilderImpl.create(this, schema, this::setValue);
     }
 
-    public ConfigMatrixBuilderImpl<ConfigParameterBuilderImpl> createMatrix(List<IValType> schema, SimpleMatrixType def, SimpleMatrixType dis) {
+    @Override public ConfigMatrixBuilder<ConfigParameterBuilder> createMatrix(List<IValType> schema, SimpleMatrixType def, SimpleMatrixType dis) {
         return ConfigMatrixBuilderImpl.create(this, schema, def, dis, this::setValue);
     }
 
-    public <T2 extends ConfigValueBuilder<?, ConfigParameterBuilderImpl>> T2 createValue(T2 builder) {
+    @SuppressWarnings("unchecked")
+    @Override
+    public <T2 extends IConfigValueBuilder<?, ConfigParameterBuilder>> T2 createValue(T2 builder) {
         Objects.requireNonNull(builder);
-        builder.parBuilder = this;
-        builder.onComplete = this::setValue;
+        if (builder instanceof ConfigValueBuilder<?, ?> coreBuilder) {
+            ((ConfigValueBuilder<?, ConfigParameterBuilderImpl>) coreBuilder).parBuilder = this;
+            ((ConfigValueBuilder<?, ConfigParameterBuilderImpl>) coreBuilder).onComplete = this::setValue;
+        }
         return builder;
     }
 
@@ -202,7 +244,7 @@ public final class ConfigParameterBuilderImpl extends AbstractConfigChildBuilder
         return this;
     }
 
-    public MouseConfigBuilderImpl buildParameter() {
+    @Override public MouseConfigBuilderImpl buildParameter() {
         if (value == null) throw new IllegalStateException("ConfigParameter '" + getFullName() + "' doesn't contain a value");
 
         if (path.length() > 1) {

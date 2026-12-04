@@ -10,7 +10,6 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.lang3.tuple.Triple;
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
-import ru.mousecray.mousecore.api.config.utils.ConfigDictionary;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ConfigLocaleType;
 import ru.mousecray.mousecore.api.config.val.ILocaleType;
@@ -31,7 +30,7 @@ import java.util.*;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
+public final class ConfigDictionaryBuilderImpl implements ru.mousecray.mousecore.api.config.build.struct.ConfigDictionaryBuilder {
     @Nonnull private final MouseConfigBuilderImpl owner;
 
     @Nonnull public  ConfigLang workingLang  = ConfigLang.EN_US;
@@ -59,33 +58,33 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return builder;
     }
 
-    public ConfigDictionaryBuilderImpl setBaseLanguage(ConfigLang lang) {
+    @Override public ConfigDictionaryBuilderImpl setBaseLanguage(ConfigLang lang) {
         workingLang = Objects.requireNonNull(lang);
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl setFallbackLanguage(ConfigLang lang) {
+    @Override public ConfigDictionaryBuilderImpl setFallbackLanguage(ConfigLang lang) {
         fallbackLang = Objects.requireNonNull(lang);
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl setFixedLanguage(ConfigLang lang) {
+    @Override public ConfigDictionaryBuilderImpl setFixedLanguage(ConfigLang lang) {
         fixedLang = Objects.requireNonNull(lang);
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl setDynamicLanguage() {
+    @Override public ConfigDictionaryBuilderImpl setDynamicLanguage() {
         fixedLang = null;
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl setDefaults() {
+    @Override public ConfigDictionaryBuilderImpl setDefaults() {
         setDefaults(ConfigLang.EN_US, ConfigLang.RU_RU);
         if (fallbackLang == null) fallbackLang = ConfigLang.EN_US;
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl setDefaults(ConfigLang... langs) {
+    @Override public ConfigDictionaryBuilderImpl setDefaults(ConfigLang... langs) {
         ConfigLang[] res = MouseCollections.map(v -> {
             setDefaultForLanguage(v);
             return v;
@@ -99,7 +98,7 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl setDefaultForLanguage(ConfigLang language) {
+    @Override public ConfigDictionaryBuilderImpl setDefaultForLanguage(ConfigLang language) {
         Objects.requireNonNull(language);
         switch (language) {
             case RU_RU -> {
@@ -255,7 +254,7 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl setLocaleForLocaleKey(ILocaleType type, String translationKey) {
+    @Override public ConfigDictionaryBuilderImpl setLocaleForLocaleKey(ILocaleType type, String translationKey) {
         Objects.requireNonNull(type);
         Objects.requireNonNull(translationKey);
         owner.requestTranslation(translationKey, translations -> {
@@ -266,7 +265,7 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl setLocaleForValTypeKey(IValType type, String translationKey) {
+    @Override public ConfigDictionaryBuilderImpl setLocaleForValTypeKey(IValType type, String translationKey) {
         Objects.requireNonNull(type);
         Objects.requireNonNull(translationKey);
         owner.requestTranslation(translationKey, translations -> {
@@ -277,7 +276,7 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl setLocaleForValTypeKey(IValType type, String nameTranslationKey, String ruleTranslationKey) {
+    @Override public ConfigDictionaryBuilderImpl setLocaleForValTypeKey(IValType type, String nameTranslationKey, String ruleTranslationKey) {
         Objects.requireNonNull(type);
         Objects.requireNonNull(nameTranslationKey);
         Objects.requireNonNull(ruleTranslationKey);
@@ -305,7 +304,7 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl setLocaleForLocale(ConfigLang lang, ILocaleType type, @Nullable String displayName) {
+    @Override public ConfigDictionaryBuilderImpl setLocaleForLocale(ConfigLang lang, ILocaleType type, @Nullable String displayName) {
         Objects.requireNonNull(lang);
         Objects.requireNonNull(type);
         displayName = MouseStrings.trimWith(displayName, true, '\t');
@@ -317,6 +316,7 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return this;
     }
 
+    @Override
     public ConfigDictionaryBuilderImpl setLocaleForValType(ConfigLang lang, IValType type, @Nullable String displayName, @Nullable String ruleString) {
         Objects.requireNonNull(lang);
         Objects.requireNonNull(type);
@@ -336,11 +336,11 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl setLocaleForValType(ConfigLang lang, IValType type, @Nullable String displayName) {
+    @Override public ConfigDictionaryBuilderImpl setLocaleForValType(ConfigLang lang, IValType type, @Nullable String displayName) {
         return setLocaleForValType(lang, type, displayName, null);
     }
 
-    public ConfigDictionaryBuilderImpl addDefaultThresholdForType(ConfigLang lang, String maxDisplayName, String minDisplayName, IValType... types) {
+    @Override public ConfigDictionaryBuilderImpl addDefaultThresholdForType(ConfigLang lang, String maxDisplayName, String minDisplayName, IValType... types) {
         Objects.requireNonNull(lang);
         Objects.requireNonNull(types);
         minDisplayName = MouseStrings.trimWith(Objects.requireNonNull(minDisplayName), true, '\t');
@@ -354,7 +354,7 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl addDefaultUseListForType(ConfigLang lang, String listDisplayName, IValType... types) {
+    @Override public ConfigDictionaryBuilderImpl addDefaultUseListForType(ConfigLang lang, String listDisplayName, IValType... types) {
         Objects.requireNonNull(lang);
         Objects.requireNonNull(types);
         listDisplayName = MouseStrings.trimWith(Objects.requireNonNull(listDisplayName), true, '\t');
@@ -366,7 +366,7 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl addDefaultStandardForType(
+    @Override public ConfigDictionaryBuilderImpl addDefaultStandardForType(
             ConfigLang lang, String lowDisplayName, String middleDisplayName, String highDisplayName, IValType... types
     ) {
         Objects.requireNonNull(lang);
@@ -383,31 +383,31 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl setLocaleForLocale(ILocaleType type, @Nullable String displayName) {
+    @Override public ConfigDictionaryBuilderImpl setLocaleForLocale(ILocaleType type, @Nullable String displayName) {
         return setLocaleForLocale(workingLang, type, displayName);
     }
 
-    public ConfigDictionaryBuilderImpl setLocaleForValType(IValType type, @Nullable String displayName, @Nullable String ruleString) {
+    @Override public ConfigDictionaryBuilderImpl setLocaleForValType(IValType type, @Nullable String displayName, @Nullable String ruleString) {
         return setLocaleForValType(workingLang, type, displayName, ruleString);
     }
 
-    public ConfigDictionaryBuilderImpl setLocaleForValType(IValType type, @Nullable String displayName) {
+    @Override public ConfigDictionaryBuilderImpl setLocaleForValType(IValType type, @Nullable String displayName) {
         return setLocaleForValType(workingLang, type, displayName, null);
     }
 
-    public ConfigDictionaryBuilderImpl addDefaultThresholdForType(String maxDisplayName, String minDisplayName, IValType... types) {
+    @Override public ConfigDictionaryBuilderImpl addDefaultThresholdForType(String maxDisplayName, String minDisplayName, IValType... types) {
         return addDefaultThresholdForType(workingLang, maxDisplayName, minDisplayName, types);
     }
 
-    public ConfigDictionaryBuilderImpl addDefaultUseListForType(String listDisplayName, IValType... types) {
+    @Override public ConfigDictionaryBuilderImpl addDefaultUseListForType(String listDisplayName, IValType... types) {
         return addDefaultUseListForType(workingLang, listDisplayName, types);
     }
 
-    public ConfigDictionaryBuilderImpl addDefaultStandardForType(String low, String mid, String high, IValType... types) {
+    @Override public ConfigDictionaryBuilderImpl addDefaultStandardForType(String low, String mid, String high, IValType... types) {
         return addDefaultStandardForType(workingLang, low, mid, high, types);
     }
 
-    public ConfigDictionaryBuilderImpl addDefaultThresholdForTypeKey(
+    @Override public ConfigDictionaryBuilderImpl addDefaultThresholdForTypeKey(
             String maxTranslationKey, String minTranslationKey, IValType... types
     ) {
         Objects.requireNonNull(maxTranslationKey);
@@ -435,7 +435,7 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl addDefaultUseListForTypeKey(String listTranslationKey, IValType... types) {
+    @Override public ConfigDictionaryBuilderImpl addDefaultUseListForTypeKey(String listTranslationKey, IValType... types) {
         Objects.requireNonNull(listTranslationKey);
         Objects.requireNonNull(types);
 
@@ -450,7 +450,7 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return this;
     }
 
-    public ConfigDictionaryBuilderImpl addDefaultStandardForTypeKey(
+    @Override public ConfigDictionaryBuilderImpl addDefaultStandardForTypeKey(
             String lowTranslationKey, String midTranslationKey, String highTranslationKey, IValType... types
     ) {
         Objects.requireNonNull(lowTranslationKey);
@@ -673,7 +673,7 @@ public final class ConfigDictionaryBuilderImpl implements ConfigDictionary {
         return result.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(result);
     }
 
-    public MouseConfigBuilderImpl buildDictionary() { return owner; }
+    @Override public MouseConfigBuilderImpl buildDictionary() { return owner; }
 
     public ConfigDictionaryImpl buildInternal() {
         return new ConfigDictionaryImpl(

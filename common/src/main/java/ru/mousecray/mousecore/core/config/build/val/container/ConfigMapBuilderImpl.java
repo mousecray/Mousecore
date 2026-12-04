@@ -5,17 +5,20 @@
 
 package ru.mousecray.mousecore.core.config.build.val.container;
 
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.container.ConfigMapBuilder;
 import ru.mousecray.mousecore.api.config.val.container.ConfigValMap;
 import ru.mousecray.mousecore.api.customtype.CustomType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.values.collection.SimpleMapType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.base.AbstractConfigValueBuilderImpl;
 import ru.mousecray.mousecore.core.config.val.container.ConfigValMapImpl;
 
 import java.util.function.Consumer;
 
-public final class ConfigMapBuilderImpl<K extends CustomType<?>, V extends CustomType<?>, BUILDER extends AbstractConfigChildBuilderImpl> extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValMap<K, V>, SimpleMapType<K, V>, ConfigMapBuilderImpl<K, V, BUILDER>> {
+public final class ConfigMapBuilderImpl<K extends CustomType<?>, V extends CustomType<?>, BUILDER extends AbstractConfigChildBuilder>
+        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValMap<K, V>, SimpleMapType<K, V>, ConfigMapBuilder<K, V, BUILDER>>
+        implements ConfigMapBuilder<K, V, BUILDER> {
     private final IValType keyType;
     private final IValType valueType;
 
@@ -25,11 +28,12 @@ public final class ConfigMapBuilderImpl<K extends CustomType<?>, V extends Custo
         this.valueType = valueType;
     }
 
-    public static <K extends CustomType<?>, V extends CustomType<?>, BUILDER extends AbstractConfigChildBuilderImpl> ConfigMapBuilderImpl<K, V, BUILDER> create(BUILDER pb, IValType keyType, IValType valueType, Consumer<ConfigValMap<K, V>> oc) {
+    public static <K extends CustomType<?>, V extends CustomType<?>, BUILDER extends AbstractConfigChildBuilder> ConfigMapBuilderImpl<K, V, BUILDER>
+    create(BUILDER pb, IValType keyType, IValType valueType, Consumer<ConfigValMap<K, V>> oc) {
         return new ConfigMapBuilderImpl<>(pb, keyType, valueType, oc);
     }
 
-    public BUILDER buildMap() {
+    @Override public BUILDER buildMap() {
         onComplete.accept(
                 new ConfigValMapImpl<>(
                         keyType, valueType,

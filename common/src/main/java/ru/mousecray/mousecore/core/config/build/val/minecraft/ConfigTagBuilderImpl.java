@@ -6,10 +6,11 @@
 package ru.mousecray.mousecore.core.config.build.val.minecraft;
 
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.minecraft.ConfigTagBuilder;
 import ru.mousecray.mousecore.api.config.val.minecraft.ConfigValTag;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.values.minecraft.MinecraftTagType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.base.AbstractConfigValueBuilderImpl;
 import ru.mousecray.mousecore.core.config.val.minecraft.ConfigValTagImpl;
 
@@ -19,8 +20,9 @@ import java.util.function.Consumer;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigTagBuilderImpl<BUILDER extends AbstractConfigChildBuilderImpl>
-        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValTag, MinecraftTagType, ConfigTagBuilderImpl<BUILDER>> {
+public final class ConfigTagBuilderImpl<BUILDER extends AbstractConfigChildBuilder>
+        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValTag, MinecraftTagType, ConfigTagBuilder<BUILDER>>
+        implements ConfigTagBuilder<BUILDER> {
 
     private final IValType targetValType;
 
@@ -34,13 +36,13 @@ public final class ConfigTagBuilderImpl<BUILDER extends AbstractConfigChildBuild
         this.targetValType = Objects.requireNonNull(targetValType);
     }
 
-    public static <BUILDER extends AbstractConfigChildBuilderImpl> ConfigTagBuilderImpl<BUILDER> create(
+    public static <BUILDER extends AbstractConfigChildBuilder> ConfigTagBuilderImpl<BUILDER> create(
             BUILDER parBuilder, IValType targetValType, Consumer<ConfigValTag> onComplete
     ) {
         return new ConfigTagBuilderImpl<>(Objects.requireNonNull(parBuilder), targetValType, onComplete);
     }
 
-    public BUILDER buildTag() {
+    @Override public BUILDER buildTag() {
         onComplete.accept(
                 new ConfigValTagImpl(
                         targetValType, defaultValue, disabledValue, null,

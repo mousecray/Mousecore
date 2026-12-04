@@ -8,9 +8,10 @@
 package ru.mousecray.mousecore.core.config.build.val.minecraft;
 
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.minecraft.ConfigItemBuilder;
 import ru.mousecray.mousecore.api.config.val.minecraft.ConfigValItem;
 import ru.mousecray.mousecore.api.customtype.values.minecraft.MinecraftItemType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.base.AbstractConfigValueBuilderImpl;
 import ru.mousecray.mousecore.core.config.val.minecraft.ConfigValItemImpl;
 
@@ -20,20 +21,21 @@ import java.util.function.Consumer;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigItemBuilderImpl<BUILDER extends AbstractConfigChildBuilderImpl>
-        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValItem, MinecraftItemType, ConfigItemBuilderImpl<BUILDER>> {
+public final class ConfigItemBuilderImpl<BUILDER extends AbstractConfigChildBuilder>
+        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValItem, MinecraftItemType, ConfigItemBuilder<BUILDER>>
+        implements ConfigItemBuilder<BUILDER> {
 
     private ConfigItemBuilderImpl(BUILDER parBuilder, Consumer<ConfigValItem> onComplete) {
         super(parBuilder, MinecraftItemType.AIR, MinecraftItemType.AIR, onComplete);
     }
 
-    public static <BUILDER extends AbstractConfigChildBuilderImpl> ConfigItemBuilderImpl<BUILDER> create(
+    public static <BUILDER extends AbstractConfigChildBuilder> ConfigItemBuilderImpl<BUILDER> create(
             BUILDER parBuilder, Consumer<ConfigValItem> onComplete
     ) {
         return new ConfigItemBuilderImpl<>(Objects.requireNonNull(parBuilder), onComplete);
     }
 
-    public BUILDER buildItem() {
+    @Override public BUILDER buildItem() {
         onComplete.accept(
                 new ConfigValItemImpl(
                         defaultValue, disabledValue, null,

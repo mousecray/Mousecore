@@ -10,6 +10,7 @@ package ru.mousecray.mousecore.core.config.build.par.group;
 import org.apache.commons.lang3.tuple.Pair;
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.group.ConfigConditionalGroupBuilder;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ConfigLocaleType;
 import ru.mousecray.mousecore.api.config.val.ConfigVal;
@@ -36,7 +37,7 @@ import java.util.function.Function;
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
 public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, TARGET extends CustomType<?>>
-        extends AbstractConfigChildBuilderImpl {
+        extends AbstractConfigChildBuilderImpl implements ConfigConditionalGroupBuilder<VAL, TARGET> {
 
     private final ConfigParameterGroupBuilderImpl<VAL> parentGroupBuilder;
     private final IValType                             targetValType;
@@ -71,18 +72,18 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
     public Class<TARGET> getTargetClass()              { return targetClass; }
     public Function<String, TARGET> getTargetCreator() { return targetCreator; }
 
-    public ConfigConditionalGroupBuilderImpl<VAL, TARGET> setMainValue(DisplayName name, ConfigVal<VAL> value, VAL fallback) {
+    @Override public ConfigConditionalGroupBuilderImpl<VAL, TARGET> setMainValue(DisplayName name, ConfigVal<VAL> value, VAL fallback) {
         mainPar = Pair.of(Objects.requireNonNull(name), (ConfigValImpl<VAL>) Objects.requireNonNull(value));
         fallbackValue = Objects.requireNonNull(fallback);
         mainLocaleType = null;
         return this;
     }
 
-    public ConfigConditionalGroupBuilderImpl<VAL, TARGET> setMainValue(String displayName, ConfigVal<VAL> value, VAL fallback) {
+    @Override public ConfigConditionalGroupBuilderImpl<VAL, TARGET> setMainValue(String displayName, ConfigVal<VAL> value, VAL fallback) {
         return setMainValue(new DisplayName("internal$main", displayName), value, fallback);
     }
 
-    public ConfigConditionalGroupBuilderImpl<VAL, TARGET> setMainValueKey(String translationKey, ConfigVal<VAL> value, VAL fallback) {
+    @Override public ConfigConditionalGroupBuilderImpl<VAL, TARGET> setMainValueKey(String translationKey, ConfigVal<VAL> value, VAL fallback) {
         DisplayName name = new DisplayName("internal$main", translationKey);
         setMainValue(name, value, fallback);
         configBuilder.requestTranslation(translationKey, trans -> {
@@ -94,23 +95,23 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
         return this;
     }
 
-    public ConfigConditionalGroupBuilderImpl<VAL, TARGET> setMainValue(ConfigVal<VAL> value, VAL fallback) {
+    @Override public ConfigConditionalGroupBuilderImpl<VAL, TARGET> setMainValue(ConfigVal<VAL> value, VAL fallback) {
         setMainValue(createLocalizedSlotName("internal$main", ConfigLocaleType.GROUP_VALUE), value, fallback);
         mainLocaleType = ConfigLocaleType.GROUP_VALUE;
         return this;
     }
 
-    public ConfigConditionalGroupBuilderImpl<VAL, TARGET> configureCondition(DisplayName name) {
+    @Override public ConfigConditionalGroupBuilderImpl<VAL, TARGET> configureCondition(DisplayName name) {
         conditionName = Objects.requireNonNull(name);
         conditionLocaleType = null;
         return this;
     }
 
-    public ConfigConditionalGroupBuilderImpl<VAL, TARGET> configureCondition(String displayName) {
+    @Override public ConfigConditionalGroupBuilderImpl<VAL, TARGET> configureCondition(String displayName) {
         return configureCondition(new DisplayName("internal$condition", displayName));
     }
 
-    public ConfigConditionalGroupBuilderImpl<VAL, TARGET> configureConditionKey(String translationKey) {
+    @Override public ConfigConditionalGroupBuilderImpl<VAL, TARGET> configureConditionKey(String translationKey) {
         DisplayName name = new DisplayName("internal$condition", translationKey);
         configureCondition(name);
         configBuilder.requestTranslation(translationKey, trans -> {
@@ -122,8 +123,8 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
         return this;
     }
 
-    @SuppressWarnings("unchecked")
-    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilderImpl<VAL, TARGET>> configureTargetList(DisplayName name) {
+    @SuppressWarnings("unchecked") @Override
+    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilder<VAL, TARGET>> configureTargetList(DisplayName name) {
         listName = Objects.requireNonNull(name);
         listLocaleType = null;
         return ConfigOtherListBuilderImpl.create(this, targetValType, (Function<String, O>) targetCreator, listVal -> {
@@ -131,13 +132,15 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
         });
     }
 
-    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilderImpl<VAL, TARGET>> configureTargetList(String displayName) {
+    @Override
+    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilder<VAL, TARGET>> configureTargetList(String displayName) {
         return configureTargetList(new DisplayName("internal$list", displayName));
     }
 
-    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilderImpl<VAL, TARGET>> configureTargetListKey(String translationKey) {
-        DisplayName                                                                   name    = new DisplayName("internal$list", translationKey);
-        ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilderImpl<VAL, TARGET>> builder = configureTargetList(name);
+    @Override
+    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilder<VAL, TARGET>> configureTargetListKey(String translationKey) {
+        DisplayName                                                               name    = new DisplayName("internal$list", translationKey);
+        ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilder<VAL, TARGET>> builder = configureTargetList(name);
         configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (listName != null) listName = listName.withLocalizations(trans);
@@ -148,15 +151,15 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
         return builder;
     }
 
-    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilderImpl<VAL, TARGET>> configureTargetList() {
-        ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilderImpl<VAL, TARGET>> builder =
+    @Override public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilder<VAL, TARGET>> configureTargetList() {
+        ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilder<VAL, TARGET>> builder =
                 configureTargetList(createLocalizedSlotName("internal$list", ConfigLocaleType.GROUP_FILTER_LIST));
         listLocaleType = ConfigLocaleType.GROUP_FILTER_LIST;
         return builder;
     }
 
-    @SuppressWarnings("unchecked")
-    public ConfigListBuilderImpl<ConfigConditionalGroupBuilderImpl<VAL, TARGET>> configureCustomList(DisplayName name) {
+    @SuppressWarnings("unchecked") @Override
+    public ConfigListBuilderImpl<ConfigConditionalGroupBuilder<VAL, TARGET>> configureCustomList(DisplayName name) {
         listName = Objects.requireNonNull(name);
         listLocaleType = null;
         return ConfigListBuilderImpl.create(this, listVal -> {
@@ -164,20 +167,20 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
         });
     }
 
-    public ConfigListBuilderImpl<ConfigConditionalGroupBuilderImpl<VAL, TARGET>> configureCustomList(String displayName) {
+    @Override public ConfigListBuilderImpl<ConfigConditionalGroupBuilder<VAL, TARGET>> configureCustomList(String displayName) {
         return configureCustomList(new DisplayName("internal$list", displayName));
     }
 
-    public ConfigListBuilderImpl<ConfigConditionalGroupBuilderImpl<VAL, TARGET>> configureCustomList() {
-        ConfigListBuilderImpl<ConfigConditionalGroupBuilderImpl<VAL, TARGET>> builder =
+    @Override public ConfigListBuilderImpl<ConfigConditionalGroupBuilder<VAL, TARGET>> configureCustomList() {
+        ConfigListBuilderImpl<ConfigConditionalGroupBuilder<VAL, TARGET>> builder =
                 configureCustomList(createLocalizedSlotName("internal$list", ConfigLocaleType.GROUP_FILTER_LIST));
         listLocaleType = ConfigLocaleType.GROUP_FILTER_LIST;
         return builder;
     }
 
-    public ConfigListBuilderImpl<ConfigConditionalGroupBuilderImpl<VAL, TARGET>> configureCustomListKey(String translationKey) {
-        DisplayName                                                           name    = new DisplayName("internal$list", translationKey);
-        ConfigListBuilderImpl<ConfigConditionalGroupBuilderImpl<VAL, TARGET>> builder = configureCustomList(name);
+    @Override public ConfigListBuilderImpl<ConfigConditionalGroupBuilder<VAL, TARGET>> configureCustomListKey(String translationKey) {
+        DisplayName                                                       name    = new DisplayName("internal$list", translationKey);
+        ConfigListBuilderImpl<ConfigConditionalGroupBuilder<VAL, TARGET>> builder = configureCustomList(name);
         configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (listName != null) listName = listName.withLocalizations(trans);
@@ -202,8 +205,7 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
         return hasDictionary() ? getDictionary().getLocaleForLocale(localeType) : localeType.getDisplayName();
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    public ConfigParameterGroupBuilderImpl<VAL> buildConditionGroup() {
+    @SuppressWarnings("DataFlowIssue") @Override public ConfigParameterGroupBuilderImpl<VAL> buildConditionGroup() {
         if (mainPar == null) throw new IllegalStateException("Conditional group requires main value");
 
         String anyStr  = resolveLocale(ConfigLocaleType.ANY_VARIANT);

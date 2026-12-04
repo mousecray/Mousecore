@@ -9,6 +9,7 @@ package ru.mousecray.mousecore.core.config.build.val;
 
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.val.ConfigConditionBuilder;
 import ru.mousecray.mousecore.api.config.utils.ConfigLocaleType;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
@@ -33,7 +34,8 @@ import java.util.function.Consumer;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigConditionBuilderImpl<LIST_COMPONENT_VAL extends CustomType<?>, BUILDER extends AbstractConfigChildBuilderImpl> {
+public final class ConfigConditionBuilderImpl<LIST_COMPONENT_VAL extends CustomType<?>, BUILDER extends AbstractConfigChildBuilderImpl>
+        implements ConfigConditionBuilder<LIST_COMPONENT_VAL, BUILDER> {
     private final     BUILDER                                                                                        parBuilder;
     private           ConditionType<ListType<?, LIST_COMPONENT_VAL>, LIST_COMPONENT_VAL>                             defaultValue;
     private           ConditionType<ListType<?, LIST_COMPONENT_VAL>, LIST_COMPONENT_VAL>                             disabledValue;
@@ -79,7 +81,7 @@ public final class ConfigConditionBuilderImpl<LIST_COMPONENT_VAL extends CustomT
         return new ConfigConditionBuilderImpl<>(Objects.requireNonNull(parBuilder), listComponentType, onComplete);
     }
 
-    public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> setDefaultValue(
+    @Override public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> setDefaultValue(
             ConditionType<ListType<?, LIST_COMPONENT_VAL>, LIST_COMPONENT_VAL> defaultValue
     ) {
         this.defaultValue = Objects.requireNonNull(defaultValue);
@@ -87,7 +89,7 @@ public final class ConfigConditionBuilderImpl<LIST_COMPONENT_VAL extends CustomT
         return this;
     }
 
-    public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> setDisabledValue(
+    @Override public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> setDisabledValue(
             ConditionType<ListType<?, LIST_COMPONENT_VAL>, LIST_COMPONENT_VAL> disabledValue
     ) {
         this.disabledValue = Objects.requireNonNull(disabledValue);
@@ -95,22 +97,22 @@ public final class ConfigConditionBuilderImpl<LIST_COMPONENT_VAL extends CustomT
         return this;
     }
 
-    public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> enableThresholdConfiguration() {
+    @Override public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> enableThresholdConfiguration() {
         enableThresholdConfiguration = true;
         return this;
     }
 
-    public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> disableDictionaryThreshold() {
+    @Override public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> disableDictionaryThreshold() {
         disableDictionaryThreshold = true;
         return this;
     }
 
-    public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> disableDictionaryUseList() {
+    @Override public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> disableDictionaryUseList() {
         disableDictionaryUseList = true;
         return this;
     }
 
-    public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> addConfigureValue(
+    @Override public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> addConfigureValue(
             DisplayName name, ConditionType<ListType<?, LIST_COMPONENT_VAL>, LIST_COMPONENT_VAL> value
     ) {
         Objects.requireNonNull(name);
@@ -120,13 +122,13 @@ public final class ConfigConditionBuilderImpl<LIST_COMPONENT_VAL extends CustomT
         return this;
     }
 
-    public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> addConfigureValue(
+    @Override public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> addConfigureValue(
             String internalName, String displayName, ConditionType<ListType<?, LIST_COMPONENT_VAL>, LIST_COMPONENT_VAL> value
     ) {
         return addConfigureValue(new DisplayName(internalName, displayName), value);
     }
 
-    public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> addConfigureValueKey(
+    @Override public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> addConfigureValueKey(
             String internalName, String translationKey, ConditionType<ListType<?, LIST_COMPONENT_VAL>, LIST_COMPONENT_VAL> value
     ) {
         Objects.requireNonNull(internalName);
@@ -146,21 +148,20 @@ public final class ConfigConditionBuilderImpl<LIST_COMPONENT_VAL extends CustomT
         return this;
     }
 
-    public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> addConfigureValueKey(
+    @Override public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> addConfigureValueKey(
             String translationKey, ConditionType<ListType<?, LIST_COMPONENT_VAL>, LIST_COMPONENT_VAL> value
     ) {
         return addConfigureValueKey(translationKey, translationKey, value);
     }
 
-    public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> addConstraint(Constraint value) {
+    @Override public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> addConstraint(Constraint value) {
         Objects.requireNonNull(value);
         if (constraints == null) constraints = new ArrayList<>();
         constraints.add(value);
         return this;
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> setListPar(String pathToParList) {
+    @SuppressWarnings("DataFlowIssue") @Override public ConfigConditionBuilderImpl<LIST_COMPONENT_VAL, BUILDER> setListPar(String pathToParList) {
         pathToParList = MouseStrings.trimWith(Objects.requireNonNull(pathToParList), true, '\t');
         if (pathToParList.isEmpty()) throw new IllegalArgumentException("pathToParList cannot be empty");
         if (pathToParList.contains("\t")) throw new IllegalArgumentException("pathToParList cannot contains tabs");
@@ -169,8 +170,7 @@ public final class ConfigConditionBuilderImpl<LIST_COMPONENT_VAL extends CustomT
         return this;
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    public BUILDER buildCondition() {
+    @SuppressWarnings("DataFlowIssue") @Override public BUILDER buildCondition() {
         onComplete.accept(
                 new ConfigValConditionImpl<>(
                         listComponentType, null,

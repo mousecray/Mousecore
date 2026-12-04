@@ -7,12 +7,13 @@
 
 package ru.mousecray.mousecore.core.config.build.val.base;
 
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.base.AbstractConfigNumberValueBuilder;
 import ru.mousecray.mousecore.api.config.val.ConfigVal;
 import ru.mousecray.mousecore.api.customtype.NumberType;
 import ru.mousecray.mousecore.api.customtype.op.CustomArithmetic;
 import ru.mousecray.mousecore.api.customtype.range.Range;
 import ru.mousecray.mousecore.api.customtype.range.RangeContainer;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,12 +22,13 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public abstract class AbstractConfigNumberValueBuilderImpl<
-        BUILDER extends AbstractConfigChildBuilderImpl,
+        BUILDER extends AbstractConfigChildBuilder,
         CONFIG_VAL_TYPE extends ConfigVal,
         VAL_TYPE extends NumberType<?>,
-        SELF extends AbstractConfigNumberValueBuilderImpl<BUILDER, CONFIG_VAL_TYPE, VAL_TYPE, SELF>
+        SELF extends AbstractConfigNumberValueBuilder<BUILDER, CONFIG_VAL_TYPE, VAL_TYPE, SELF>
         >
-        extends AbstractConfigValueBuilderImpl<BUILDER, CONFIG_VAL_TYPE, VAL_TYPE, SELF> {
+        extends AbstractConfigValueBuilderImpl<BUILDER, CONFIG_VAL_TYPE, VAL_TYPE, SELF>
+        implements AbstractConfigNumberValueBuilder<BUILDER, CONFIG_VAL_TYPE, VAL_TYPE, SELF> {
     protected final List<Range<VAL_TYPE>>                          range = new ArrayList<>();
     protected       Function<CustomArithmetic<VAL_TYPE>, VAL_TYPE> actionIfNotEqualConstraint;
 
@@ -34,33 +36,33 @@ public abstract class AbstractConfigNumberValueBuilderImpl<
         super(parBuilder, defaultValue, disabledValue, onComplete);
     }
 
-    public SELF addValidRange(VAL_TYPE minValue, VAL_TYPE maxValue) {
+    @Override public SELF addValidRange(VAL_TYPE minValue, VAL_TYPE maxValue) {
         range.add(Range.of(Objects.requireNonNull(minValue), Objects.requireNonNull(maxValue)));
         disabledValue = minValue;
         return self();
     }
 
-    public SELF enableThresholdConfiguration() {
+    @Override public SELF enableThresholdConfiguration() {
         enableThresholdConfiguration = true;
         return self();
     }
 
-    public SELF enableStandardConfiguration() {
+    @Override public SELF enableStandardConfiguration() {
         enableStandardConfiguration = true;
         return self();
     }
 
-    public SELF disableDictionaryThreshold() {
+    @Override public SELF disableDictionaryThreshold() {
         disableDictionaryThreshold = true;
         return self();
     }
 
-    public SELF disableDictionaryStandard() {
+    @Override public SELF disableDictionaryStandard() {
         disableDictionaryStandard = true;
         return self();
     }
 
-    public SELF setActionIfNotEqualConstraint(Function<CustomArithmetic<VAL_TYPE>, VAL_TYPE> actionIfNotEqualConstraint) {
+    @Override public SELF setActionIfNotEqualConstraint(Function<CustomArithmetic<VAL_TYPE>, VAL_TYPE> actionIfNotEqualConstraint) {
         Objects.requireNonNull(actionIfNotEqualConstraint);
         this.actionIfNotEqualConstraint = actionIfNotEqualConstraint;
         return self();

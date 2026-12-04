@@ -5,12 +5,13 @@
 
 package ru.mousecray.mousecore.core.config.build.val.base;
 
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.base.AbstractConfigVector3Builder;
 import ru.mousecray.mousecore.api.config.val.ConfigVal;
 import ru.mousecray.mousecore.api.customtype.NumberType;
 import ru.mousecray.mousecore.api.customtype.Vector3Type;
 import ru.mousecray.mousecore.api.customtype.range.Range;
 import ru.mousecray.mousecore.api.customtype.range.RangeContainer;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -19,12 +20,13 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 public abstract class AbstractConfigVector3BuilderImpl<
-        BUILDER extends AbstractConfigChildBuilderImpl,
+        BUILDER extends AbstractConfigChildBuilder,
         CONFIG_VAL_TYPE extends ConfigVal,
         N extends NumberType<?>,
         VAL_TYPE extends Vector3Type<N, VAL_TYPE>,
-        SELF extends AbstractConfigVector3BuilderImpl<BUILDER, CONFIG_VAL_TYPE, N, VAL_TYPE, SELF>
-        > extends AbstractConfigValueBuilderImpl<BUILDER, CONFIG_VAL_TYPE, VAL_TYPE, SELF> {
+        SELF extends AbstractConfigVector3Builder<BUILDER, CONFIG_VAL_TYPE, N, VAL_TYPE, SELF>
+        > extends AbstractConfigValueBuilderImpl<BUILDER, CONFIG_VAL_TYPE, VAL_TYPE, SELF>
+        implements AbstractConfigVector3Builder<BUILDER, CONFIG_VAL_TYPE, N, VAL_TYPE, SELF> {
 
     protected final List<Range<N>> rangeX = new ArrayList<>();
     protected final List<Range<N>> rangeY = new ArrayList<>();
@@ -34,17 +36,17 @@ public abstract class AbstractConfigVector3BuilderImpl<
         super(parBuilder, defaultValue, disabledValue, onComplete);
     }
 
-    public SELF addValidRangeX(N min, N max) {
+    @Override public SELF addValidRangeX(N min, N max) {
         rangeX.add(Range.of(Objects.requireNonNull(min), Objects.requireNonNull(max)));
         return self();
     }
 
-    public SELF addValidRangeY(N min, N max) {
+    @Override public SELF addValidRangeY(N min, N max) {
         rangeY.add(Range.of(Objects.requireNonNull(min), Objects.requireNonNull(max)));
         return self();
     }
 
-    public SELF addValidRangeZ(N min, N max) {
+    @Override public SELF addValidRangeZ(N min, N max) {
         rangeZ.add(Range.of(Objects.requireNonNull(min), Objects.requireNonNull(max)));
         return self();
     }

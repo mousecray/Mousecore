@@ -7,6 +7,8 @@
 
 package ru.mousecray.mousecore.core.config.build.val.list;
 
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.list.ConfigVector3ListBuilder;
 import ru.mousecray.mousecore.api.config.val.base.ConfigValSimpleList;
 import ru.mousecray.mousecore.api.customtype.NumberType;
 import ru.mousecray.mousecore.api.customtype.Vector3Type;
@@ -16,7 +18,6 @@ import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.values.collection.SimpleListType;
 import ru.mousecray.mousecore.api.customtype.values.logic.ConditionalValType;
 import ru.mousecray.mousecore.api.error.IncorrectOperationException;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.base.AbstractConfigSimpleListBuilderImpl;
 import ru.mousecray.mousecore.core.config.val.container.list.ConfigValSimpleListVector3Impl;
 
@@ -27,8 +28,9 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public final class ConfigVector3ListBuilderImpl<N extends NumberType<?>, T extends Vector3Type<N, T>, BUILDER extends AbstractConfigChildBuilderImpl>
-        extends AbstractConfigSimpleListBuilderImpl<BUILDER, T, ConfigVector3ListBuilderImpl<N, T, BUILDER>> {
+public final class ConfigVector3ListBuilderImpl<N extends NumberType<?>, T extends Vector3Type<N, T>, BUILDER extends AbstractConfigChildBuilder>
+        extends AbstractConfigSimpleListBuilderImpl<BUILDER, T, ConfigVector3ListBuilder<N, T, BUILDER>>
+        implements ConfigVector3ListBuilder<N, T, BUILDER> {
 
     private final IValType                                           valType;
     private final Function<String, T>                                valCreator;
@@ -45,20 +47,20 @@ public final class ConfigVector3ListBuilderImpl<N extends NumberType<?>, T exten
         this.vectorFactory = vectorFactory;
     }
 
-    public static <N extends NumberType<?>, T extends Vector3Type<N, T>, BUILDER extends AbstractConfigChildBuilderImpl> ConfigVector3ListBuilderImpl<N, T, BUILDER> create(
+    public static <N extends NumberType<?>, T extends Vector3Type<N, T>, BUILDER extends AbstractConfigChildBuilder> ConfigVector3ListBuilderImpl<N, T, BUILDER> create(
             BUILDER pb, IValType valType, Function<String, T> valCreator, ConfigValSimpleListVector3Impl.VectorFactory<N, T> vectorFactory, Consumer<ConfigValSimpleList<?>> oc) {
         return new ConfigVector3ListBuilderImpl<>(pb, valType, valCreator, vectorFactory, oc);
     }
 
-    public ConfigVector3ListBuilderImpl<N, T, BUILDER> addValidRangeX(N min, N max) {
+    @Override public ConfigVector3ListBuilderImpl<N, T, BUILDER> addValidRangeX(N min, N max) {
         rangeX.add(Range.of(Objects.requireNonNull(min), Objects.requireNonNull(max)));
         return this;
     }
-    public ConfigVector3ListBuilderImpl<N, T, BUILDER> addValidRangeY(N min, N max) {
+    @Override public ConfigVector3ListBuilderImpl<N, T, BUILDER> addValidRangeY(N min, N max) {
         rangeY.add(Range.of(Objects.requireNonNull(min), Objects.requireNonNull(max)));
         return this;
     }
-    public ConfigVector3ListBuilderImpl<N, T, BUILDER> addValidRangeZ(N min, N max) {
+    @Override public ConfigVector3ListBuilderImpl<N, T, BUILDER> addValidRangeZ(N min, N max) {
         rangeZ.add(Range.of(Objects.requireNonNull(min), Objects.requireNonNull(max)));
         return this;
     }
@@ -83,7 +85,7 @@ public final class ConfigVector3ListBuilderImpl<N extends NumberType<?>, T exten
         }
     }
 
-    public BUILDER buildVector3List() {
+    @Override public BUILDER buildVector3List() {
         SimpleListType<T> def = resolveValue(rawDefaultEntries, "defaultValue");
         if (def == null) def = SimpleListType.create(valType, conditional, unique, valCreator, Collections.emptyList());
 

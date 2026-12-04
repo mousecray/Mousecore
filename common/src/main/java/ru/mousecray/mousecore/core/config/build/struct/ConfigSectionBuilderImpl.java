@@ -2,6 +2,8 @@ package ru.mousecray.mousecore.core.config.build.struct;
 
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.struct.ConfigDisablerBuilder;
+import ru.mousecray.mousecore.api.config.build.struct.ConfigSectionBuilder;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ConfigSide;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
@@ -17,7 +19,7 @@ import java.util.Objects;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigSectionBuilderImpl extends AbstractConfigChildBuilderImpl {
+public final class ConfigSectionBuilderImpl extends AbstractConfigChildBuilderImpl implements ConfigSectionBuilder {
     private ConfigParDisablerImpl disablePar;
 
     private ConfigSectionBuilderImpl(MouseConfigBuilderImpl configBuilder, @Nullable String path, DisplayName name) {
@@ -75,19 +77,19 @@ public final class ConfigSectionBuilderImpl extends AbstractConfigChildBuilderIm
         return this;
     }
 
-    public ConfigDisablerBuilderImpl<ConfigSectionBuilderImpl> createDisabler(String displayName) {
+    @Override public ConfigDisablerBuilder<ConfigSectionBuilder> createDisabler(String displayName) {
         return ConfigDisablerBuilderImpl.create(this, Objects.requireNonNull(displayName), false);
     }
 
-    public ConfigDisablerBuilderImpl<ConfigSectionBuilderImpl> createDisabler() {
+    @Override public ConfigDisablerBuilder<ConfigSectionBuilder> createDisabler() {
         return ConfigDisablerBuilderImpl.create(this, "Disabler", true);
     }
 
-    public ConfigDisablerBuilderImpl<ConfigSectionBuilderImpl> createDisabler(DisplayName name) {
+    @Override public ConfigDisablerBuilder<ConfigSectionBuilder> createDisabler(DisplayName name) {
         return ConfigDisablerBuilderImpl.create(this, Objects.requireNonNull(name), false);
     }
 
-    public ConfigDisablerBuilderImpl<ConfigSectionBuilderImpl> createDisablerKey(String translationKey) {
+    @Override public ConfigDisablerBuilder<ConfigSectionBuilder> createDisablerKey(String translationKey) {
         return ConfigDisablerBuilderImpl.createKey(this, Objects.requireNonNull(translationKey));
     }
 
@@ -134,7 +136,7 @@ public final class ConfigSectionBuilderImpl extends AbstractConfigChildBuilderIm
         return this;
     }
 
-    public MouseConfigBuilderImpl buildSection() {
+    @Override public MouseConfigBuilderImpl buildSection() {
         ConfigSectImpl section = new ConfigSectImpl(name, canBeDisabled, disablePar, comment);
         applyMetadata(section);
         configBuilder.putSection(path, section);

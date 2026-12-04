@@ -10,6 +10,7 @@ package ru.mousecray.mousecore.core.config.build.par.group;
 import org.apache.commons.lang3.tuple.Pair;
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.group.ConfigTransformerGroupBuilder;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ConfigLocaleType;
 import ru.mousecray.mousecore.api.config.val.ConfigVal;
@@ -36,7 +37,7 @@ import java.util.function.Function;
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
 public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CONTEXT extends CustomType<?>>
-        extends AbstractConfigChildBuilderImpl {
+        extends AbstractConfigChildBuilderImpl implements ConfigTransformerGroupBuilder<T, CONTEXT> {
 
     private final ConfigParameterGroupBuilderImpl<T> parentGroupBuilder;
     private final IValType                           contextValType;
@@ -70,17 +71,17 @@ public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CO
     public Class<CONTEXT> getContextClass()              { return contextClass; }
     public Function<String, CONTEXT> getContextCreator() { return contextCreator; }
 
-    public ConfigTransformerGroupBuilderImpl<T, CONTEXT> setReplacement(DisplayName name, ConfigVal<T> replacementVal) {
+    @Override public ConfigTransformerGroupBuilderImpl<T, CONTEXT> setReplacement(DisplayName name, ConfigVal<T> replacementVal) {
         replacementPar = Pair.of(Objects.requireNonNull(name), (ConfigValImpl<T>) Objects.requireNonNull(replacementVal));
         replacementLocaleType = null;
         return this;
     }
 
-    public ConfigTransformerGroupBuilderImpl<T, CONTEXT> setReplacement(String displayName, ConfigVal<T> replacementVal) {
+    @Override public ConfigTransformerGroupBuilderImpl<T, CONTEXT> setReplacement(String displayName, ConfigVal<T> replacementVal) {
         return setReplacement(new DisplayName("internal$replacement", displayName), replacementVal);
     }
 
-    public ConfigTransformerGroupBuilderImpl<T, CONTEXT> setReplacementKey(String translationKey, ConfigVal<T> replacementVal) {
+    @Override public ConfigTransformerGroupBuilderImpl<T, CONTEXT> setReplacementKey(String translationKey, ConfigVal<T> replacementVal) {
         DisplayName name = new DisplayName("internal$replacement", translationKey);
         setReplacement(name, replacementVal);
         configBuilder.requestTranslation(translationKey, trans -> {
@@ -92,23 +93,23 @@ public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CO
         return this;
     }
 
-    public ConfigTransformerGroupBuilderImpl<T, CONTEXT> setReplacement(ConfigVal<T> replacementVal) {
+    @Override public ConfigTransformerGroupBuilderImpl<T, CONTEXT> setReplacement(ConfigVal<T> replacementVal) {
         setReplacement(createLocalizedSlotName("internal$replacement", ConfigLocaleType.GROUP_REPLACEMENT), replacementVal);
         replacementLocaleType = ConfigLocaleType.GROUP_REPLACEMENT;
         return this;
     }
 
-    public ConfigTransformerGroupBuilderImpl<T, CONTEXT> configureCondition(DisplayName name) {
+    @Override public ConfigTransformerGroupBuilderImpl<T, CONTEXT> configureCondition(DisplayName name) {
         conditionName = Objects.requireNonNull(name);
         conditionLocaleType = null;
         return this;
     }
 
-    public ConfigTransformerGroupBuilderImpl<T, CONTEXT> configureCondition(String displayName) {
+    @Override public ConfigTransformerGroupBuilderImpl<T, CONTEXT> configureCondition(String displayName) {
         return configureCondition(new DisplayName("internal$condition", displayName));
     }
 
-    public ConfigTransformerGroupBuilderImpl<T, CONTEXT> configureConditionKey(String translationKey) {
+    @Override public ConfigTransformerGroupBuilderImpl<T, CONTEXT> configureConditionKey(String translationKey) {
         DisplayName name = new DisplayName("internal$condition", translationKey);
         configureCondition(name);
         configBuilder.requestTranslation(translationKey, trans -> {
@@ -120,8 +121,8 @@ public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CO
         return this;
     }
 
-    @SuppressWarnings("unchecked")
-    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilderImpl<T, CONTEXT>> configureTargetList(DisplayName name) {
+    @SuppressWarnings("unchecked") @Override
+    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilder<T, CONTEXT>> configureTargetList(DisplayName name) {
         listName = Objects.requireNonNull(name);
         listLocaleType = null;
         return ConfigOtherListBuilderImpl.create(this, contextValType, (Function<String, O>) contextCreator, listVal -> {
@@ -129,13 +130,15 @@ public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CO
         });
     }
 
-    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilderImpl<T, CONTEXT>> configureTargetList(String displayName) {
+    @Override
+    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilder<T, CONTEXT>> configureTargetList(String displayName) {
         return configureTargetList(new DisplayName("internal$list", displayName));
     }
 
-    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilderImpl<T, CONTEXT>> configureTargetListKey(String translationKey) {
-        DisplayName                                                                  name    = new DisplayName("internal$list", translationKey);
-        ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilderImpl<T, CONTEXT>> builder = configureTargetList(name);
+    @Override
+    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilder<T, CONTEXT>> configureTargetListKey(String translationKey) {
+        DisplayName                                                              name    = new DisplayName("internal$list", translationKey);
+        ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilder<T, CONTEXT>> builder = configureTargetList(name);
         configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (listName != null) listName = listName.withLocalizations(trans);
@@ -146,15 +149,14 @@ public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CO
         return builder;
     }
 
-    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilderImpl<T, CONTEXT>> configureTargetList() {
-        ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilderImpl<T, CONTEXT>> builder =
+    @Override public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilder<T, CONTEXT>> configureTargetList() {
+        ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilder<T, CONTEXT>> builder =
                 configureTargetList(createLocalizedSlotName("internal$list", ConfigLocaleType.GROUP_FILTER_LIST));
         listLocaleType = ConfigLocaleType.GROUP_FILTER_LIST;
         return builder;
     }
 
-    @SuppressWarnings("unchecked")
-    public ConfigListBuilderImpl<ConfigTransformerGroupBuilderImpl<T, CONTEXT>> configureCustomList(DisplayName name) {
+    @SuppressWarnings("unchecked") @Override public ConfigListBuilderImpl<ConfigTransformerGroupBuilder<T, CONTEXT>> configureCustomList(DisplayName name) {
         listName = Objects.requireNonNull(name);
         listLocaleType = null;
         return ConfigListBuilderImpl.create(this, listVal -> {
@@ -162,20 +164,20 @@ public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CO
         });
     }
 
-    public ConfigListBuilderImpl<ConfigTransformerGroupBuilderImpl<T, CONTEXT>> configureCustomList(String displayName) {
+    @Override public ConfigListBuilderImpl<ConfigTransformerGroupBuilder<T, CONTEXT>> configureCustomList(String displayName) {
         return configureCustomList(new DisplayName("internal$list", displayName));
     }
 
-    public ConfigListBuilderImpl<ConfigTransformerGroupBuilderImpl<T, CONTEXT>> configureCustomList() {
-        ConfigListBuilderImpl<ConfigTransformerGroupBuilderImpl<T, CONTEXT>> builder =
+    @Override public ConfigListBuilderImpl<ConfigTransformerGroupBuilder<T, CONTEXT>> configureCustomList() {
+        ConfigListBuilderImpl<ConfigTransformerGroupBuilder<T, CONTEXT>> builder =
                 configureCustomList(createLocalizedSlotName("internal$list", ConfigLocaleType.GROUP_FILTER_LIST));
         listLocaleType = ConfigLocaleType.GROUP_FILTER_LIST;
         return builder;
     }
 
-    public ConfigListBuilderImpl<ConfigTransformerGroupBuilderImpl<T, CONTEXT>> configureCustomListKey(String translationKey) {
-        DisplayName                                                          name    = new DisplayName("internal$list", translationKey);
-        ConfigListBuilderImpl<ConfigTransformerGroupBuilderImpl<T, CONTEXT>> builder = configureCustomList(name);
+    @Override public ConfigListBuilderImpl<ConfigTransformerGroupBuilder<T, CONTEXT>> configureCustomListKey(String translationKey) {
+        DisplayName                                                      name    = new DisplayName("internal$list", translationKey);
+        ConfigListBuilderImpl<ConfigTransformerGroupBuilder<T, CONTEXT>> builder = configureCustomList(name);
         configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (listName != null) listName = listName.withLocalizations(trans);
@@ -200,8 +202,7 @@ public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CO
         return hasDictionary() ? getDictionary().getLocaleForLocale(localeType) : localeType.getDisplayName();
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    public ConfigParameterGroupBuilderImpl<T> buildTransformerGroup() {
+    @SuppressWarnings("DataFlowIssue") @Override public ConfigParameterGroupBuilderImpl<T> buildTransformerGroup() {
         if (replacementPar == null) throw new IllegalStateException("Transformer group requires replacement value");
 
         String anyStr  = resolveLocale(ConfigLocaleType.ANY_VARIANT);

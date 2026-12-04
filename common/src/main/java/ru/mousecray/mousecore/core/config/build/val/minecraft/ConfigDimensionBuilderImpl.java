@@ -8,9 +8,10 @@
 package ru.mousecray.mousecore.core.config.build.val.minecraft;
 
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.minecraft.ConfigDimensionBuilder;
 import ru.mousecray.mousecore.api.config.val.minecraft.ConfigValDimension;
 import ru.mousecray.mousecore.api.customtype.values.minecraft.MinecraftDimensionType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.base.AbstractConfigValueBuilderImpl;
 import ru.mousecray.mousecore.core.config.val.minecraft.ConfigValDimensionImpl;
 
@@ -20,20 +21,21 @@ import java.util.function.Consumer;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigDimensionBuilderImpl<BUILDER extends AbstractConfigChildBuilderImpl>
-        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValDimension, MinecraftDimensionType, ConfigDimensionBuilderImpl<BUILDER>> {
+public final class ConfigDimensionBuilderImpl<BUILDER extends AbstractConfigChildBuilder>
+        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValDimension, MinecraftDimensionType, ConfigDimensionBuilder<BUILDER>>
+        implements ConfigDimensionBuilder<BUILDER> {
 
     private ConfigDimensionBuilderImpl(BUILDER parBuilder, Consumer<ConfigValDimension> onComplete) {
         super(parBuilder, MinecraftDimensionType.OVERWORLD, MinecraftDimensionType.OVERWORLD, onComplete);
     }
 
-    public static <BUILDER extends AbstractConfigChildBuilderImpl> ConfigDimensionBuilderImpl<BUILDER> create(
+    public static <BUILDER extends AbstractConfigChildBuilder> ConfigDimensionBuilderImpl<BUILDER> create(
             BUILDER parBuilder, Consumer<ConfigValDimension> onComplete
     ) {
         return new ConfigDimensionBuilderImpl<>(Objects.requireNonNull(parBuilder), onComplete);
     }
 
-    public BUILDER buildDimension() {
+    @Override public BUILDER buildDimension() {
         onComplete.accept(
                 new ConfigValDimensionImpl(
                         defaultValue, disabledValue, null,

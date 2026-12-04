@@ -8,9 +8,10 @@
 package ru.mousecray.mousecore.core.config.build.val.minecraft;
 
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.minecraft.ConfigParticleBuilder;
 import ru.mousecray.mousecore.api.config.val.minecraft.ConfigValParticle;
 import ru.mousecray.mousecore.api.customtype.values.minecraft.MinecraftParticleType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.base.AbstractConfigValueBuilderImpl;
 import ru.mousecray.mousecore.core.config.val.minecraft.ConfigValParticleImpl;
 
@@ -20,20 +21,21 @@ import java.util.function.Consumer;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigParticleBuilderImpl<BUILDER extends AbstractConfigChildBuilderImpl>
-        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValParticle, MinecraftParticleType, ConfigParticleBuilderImpl<BUILDER>> {
+public final class ConfigParticleBuilderImpl<BUILDER extends AbstractConfigChildBuilder>
+        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValParticle, MinecraftParticleType, ConfigParticleBuilder<BUILDER>>
+        implements ConfigParticleBuilder<BUILDER> {
 
     private ConfigParticleBuilderImpl(BUILDER parBuilder, Consumer<ConfigValParticle> onComplete) {
         super(parBuilder, MinecraftParticleType.POOF, MinecraftParticleType.POOF, onComplete);
     }
 
-    public static <BUILDER extends AbstractConfigChildBuilderImpl> ConfigParticleBuilderImpl<BUILDER> create(
+    public static <BUILDER extends AbstractConfigChildBuilder> ConfigParticleBuilderImpl<BUILDER> create(
             BUILDER parBuilder, Consumer<ConfigValParticle> onComplete
     ) {
         return new ConfigParticleBuilderImpl<>(Objects.requireNonNull(parBuilder), onComplete);
     }
 
-    public BUILDER buildParticle() {
+    @Override public BUILDER buildParticle() {
         onComplete.accept(
                 new ConfigValParticleImpl(
                         defaultValue, disabledValue, null,

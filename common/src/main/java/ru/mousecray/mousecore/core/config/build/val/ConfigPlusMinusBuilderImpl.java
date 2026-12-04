@@ -8,10 +8,11 @@
 package ru.mousecray.mousecore.core.config.build.val;
 
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.ConfigPlusMinusBuilder;
 import ru.mousecray.mousecore.api.config.val.logic.ConfigValPlusMinus;
 import ru.mousecray.mousecore.api.customtype.op.LogicalOperator;
 import ru.mousecray.mousecore.api.customtype.values.logic.PlusMinusType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.base.AbstractConfigValueBuilderImpl;
 import ru.mousecray.mousecore.core.config.val.logic.ConfigValPlusMinusImpl;
 
@@ -21,13 +22,14 @@ import java.util.function.Consumer;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigPlusMinusBuilderImpl<BUILDER extends AbstractConfigChildBuilderImpl>
-        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValPlusMinus, PlusMinusType, ConfigPlusMinusBuilderImpl<BUILDER>> {
+public final class ConfigPlusMinusBuilderImpl<BUILDER extends AbstractConfigChildBuilder>
+        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValPlusMinus, PlusMinusType, ConfigPlusMinusBuilder<BUILDER>>
+        implements ConfigPlusMinusBuilder<BUILDER> {
     ConfigPlusMinusBuilderImpl(BUILDER parBuilder, Consumer<ConfigValPlusMinus> onComplete) {
         super(parBuilder, PlusMinusType.TRUE, PlusMinusType.FALSE, onComplete);
     }
 
-    public static <BUILDER extends AbstractConfigChildBuilderImpl> ConfigPlusMinusBuilderImpl<BUILDER> create(
+    public static <BUILDER extends AbstractConfigChildBuilder> ConfigPlusMinusBuilderImpl<BUILDER> create(
             BUILDER parBuilder, Consumer<ConfigValPlusMinus> onComplete
     ) {
         return new ConfigPlusMinusBuilderImpl<>(Objects.requireNonNull(parBuilder), onComplete);
@@ -42,12 +44,12 @@ public final class ConfigPlusMinusBuilderImpl<BUILDER extends AbstractConfigChil
         return this;
     }
 
-    public ConfigPlusMinusBuilderImpl<BUILDER> disableDictionaryThreshold() {
+    @Override public ConfigPlusMinusBuilderImpl<BUILDER> disableDictionaryThreshold() {
         disableDictionaryThreshold = true;
         return this;
     }
 
-    public BUILDER buildPlusMinus() {
+    @Override public BUILDER buildPlusMinus() {
         onComplete.accept(
                 new ConfigValPlusMinusImpl(
                         defaultValue, disabledValue,

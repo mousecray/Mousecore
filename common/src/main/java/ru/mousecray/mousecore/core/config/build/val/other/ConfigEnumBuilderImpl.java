@@ -6,9 +6,10 @@
 package ru.mousecray.mousecore.core.config.build.val.other;
 
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.other.ConfigEnumBuilder;
 import ru.mousecray.mousecore.api.config.val.other.ConfigValEnum;
 import ru.mousecray.mousecore.api.customtype.values.other.EnumType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.base.AbstractConfigValueBuilderImpl;
 import ru.mousecray.mousecore.core.config.val.other.ConfigValEnumImpl;
 
@@ -18,8 +19,9 @@ import java.util.function.Consumer;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigEnumBuilderImpl<E extends Enum<E>, BUILDER extends AbstractConfigChildBuilderImpl>
-        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValEnum<E>, EnumType<E>, ConfigEnumBuilderImpl<E, BUILDER>> {
+public final class ConfigEnumBuilderImpl<E extends Enum<E>, BUILDER extends AbstractConfigChildBuilder>
+        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValEnum<E>, EnumType<E>, ConfigEnumBuilder<E, BUILDER>>
+        implements ConfigEnumBuilder<E, BUILDER> {
 
     private final Class<E> enumClass;
 
@@ -28,13 +30,13 @@ public final class ConfigEnumBuilderImpl<E extends Enum<E>, BUILDER extends Abst
         this.enumClass = enumClass;
     }
 
-    public static <E extends Enum<E>, BUILDER extends AbstractConfigChildBuilderImpl> ConfigEnumBuilderImpl<E, BUILDER> create(
+    public static <E extends Enum<E>, BUILDER extends AbstractConfigChildBuilder> ConfigEnumBuilderImpl<E, BUILDER> create(
             BUILDER parBuilder, Class<E> enumClass, Consumer<ConfigValEnum<E>> onComplete
     ) {
         return new ConfigEnumBuilderImpl<>(Objects.requireNonNull(parBuilder), Objects.requireNonNull(enumClass), onComplete);
     }
 
-    public BUILDER buildEnum() {
+    @Override public BUILDER buildEnum() {
         onComplete.accept(
                 new ConfigValEnumImpl<>(
                         enumClass, defaultValue, disabledValue, null,

@@ -8,11 +8,12 @@
 package ru.mousecray.mousecore.core.config.build.val.number;
 
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.number.ConfigRandomQuantityBuilder;
 import ru.mousecray.mousecore.api.config.val.number.ConfigValRandomQuantity;
 import ru.mousecray.mousecore.api.customtype.values.number.IntegralType;
 import ru.mousecray.mousecore.api.customtype.values.number.PercentType;
 import ru.mousecray.mousecore.api.customtype.values.number.RandomQuantityType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.base.AbstractConfigNumberValueBuilderImpl;
 import ru.mousecray.mousecore.core.config.val.number.ConfigValRandomQuantityImpl;
 
@@ -22,19 +23,20 @@ import java.util.function.Consumer;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigRandomQuantityBuilderImpl<BUILDER extends AbstractConfigChildBuilderImpl>
-        extends AbstractConfigNumberValueBuilderImpl<BUILDER, ConfigValRandomQuantity, RandomQuantityType, ConfigRandomQuantityBuilderImpl<BUILDER>> {
+public final class ConfigRandomQuantityBuilderImpl<BUILDER extends AbstractConfigChildBuilder>
+        extends AbstractConfigNumberValueBuilderImpl<BUILDER, ConfigValRandomQuantity, RandomQuantityType, ConfigRandomQuantityBuilder<BUILDER>>
+        implements ConfigRandomQuantityBuilder<BUILDER> {
     private ConfigRandomQuantityBuilderImpl(BUILDER parBuilder, Consumer<ConfigValRandomQuantity> onComplete) {
         super(parBuilder, RandomQuantityType.NULL, RandomQuantityType.MIN, onComplete);
     }
 
-    public static <BUILDER extends AbstractConfigChildBuilderImpl> ConfigRandomQuantityBuilderImpl<BUILDER> create(
+    public static <BUILDER extends AbstractConfigChildBuilder> ConfigRandomQuantityBuilderImpl<BUILDER> create(
             BUILDER parBuilder, Consumer<ConfigValRandomQuantity> onComplete
     ) {
         return new ConfigRandomQuantityBuilderImpl<>(Objects.requireNonNull(parBuilder), onComplete);
     }
 
-    public BUILDER buildRandomQuantity() {
+    @Override public BUILDER buildRandomQuantity() {
         onComplete.accept(
                 new ConfigValRandomQuantityImpl(
                         defaultValue, disabledValue,

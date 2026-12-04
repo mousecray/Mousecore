@@ -8,6 +8,7 @@
 package ru.mousecray.mousecore.core.config.build.par;
 
 import ru.mousecray.mousecore.api.DisplayName;
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
 import ru.mousecray.mousecore.api.config.utils.ConfigDictionary;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ConfigSide;
@@ -22,7 +23,7 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Objects;
 
-public abstract class AbstractConfigChildBuilderImpl {
+public abstract class AbstractConfigChildBuilderImpl implements AbstractConfigChildBuilder {
     public final        MouseConfigBuilderImpl configBuilder;
     public final        String                 path;
     public final        DisplayName            name;
@@ -47,21 +48,20 @@ public abstract class AbstractConfigChildBuilderImpl {
         this(configBuilder, null, name);
     }
 
-    public AbstractConfigChildBuilderImpl setComment(@Nullable String comment) {
+    @Override public AbstractConfigChildBuilderImpl setComment(@Nullable String comment) {
         this.comment = comment;
         if (comment != null) localizedComments.put(ConfigLang.EN_US, comment);
         return this;
     }
 
-    @SuppressWarnings("UnusedReturnValue")
-    public AbstractConfigChildBuilderImpl setComment(ConfigLang lang, String comment) {
+    @SuppressWarnings("UnusedReturnValue") @Override public AbstractConfigChildBuilderImpl setComment(ConfigLang lang, String comment) {
         Objects.requireNonNull(lang);
         Objects.requireNonNull(comment);
         localizedComments.put(lang, comment);
         return this;
     }
 
-    public AbstractConfigChildBuilderImpl setCommentKey(String translationKey) {
+    @Override public AbstractConfigChildBuilderImpl setCommentKey(String translationKey) {
         Objects.requireNonNull(translationKey);
         configBuilder.requestTranslation(translationKey, translations -> {
             if (translations.isEmpty()) setComment(ConfigLang.EN_US, translationKey);
@@ -72,21 +72,20 @@ public abstract class AbstractConfigChildBuilderImpl {
         return this;
     }
 
-    public AbstractConfigChildBuilderImpl setDisplayName(String displayName) {
+    @Override public AbstractConfigChildBuilderImpl setDisplayName(String displayName) {
         Objects.requireNonNull(displayName);
         localizedDisplayNames.put(ConfigLang.EN_US, displayName);
         return this;
     }
 
-    @SuppressWarnings("UnusedReturnValue")
-    public AbstractConfigChildBuilderImpl setDisplayName(ConfigLang lang, String displayName) {
+    @SuppressWarnings("UnusedReturnValue") @Override public AbstractConfigChildBuilderImpl setDisplayName(ConfigLang lang, String displayName) {
         Objects.requireNonNull(lang);
         Objects.requireNonNull(displayName);
         localizedDisplayNames.put(lang, displayName);
         return this;
     }
 
-    public AbstractConfigChildBuilderImpl setDisplayNameKey(String translationKey) {
+    @Override public AbstractConfigChildBuilderImpl setDisplayNameKey(String translationKey) {
         Objects.requireNonNull(translationKey);
         configBuilder.requestTranslation(translationKey, translations -> {
             if (translations.isEmpty()) setDisplayName(ConfigLang.EN_US, translationKey);
@@ -97,7 +96,7 @@ public abstract class AbstractConfigChildBuilderImpl {
         return this;
     }
 
-    public AbstractConfigChildBuilderImpl setCanBeDisabled() {
+    @Override public AbstractConfigChildBuilderImpl setCanBeDisabled() {
         canBeDisabled = true;
         return this;
     }
@@ -114,25 +113,22 @@ public abstract class AbstractConfigChildBuilderImpl {
     protected String getFullName()                     { return path + name.getInternalName(); }
     public void addDisabler(ConfigParDisablerImpl par) { }
 
-    public AbstractConfigChildBuilderImpl setSide(@Nullable ConfigSide side) {
+    @Override public AbstractConfigChildBuilderImpl setSide(@Nullable ConfigSide side) {
         this.side = side;
         return this;
     }
 
-    @SuppressWarnings("UnusedReturnValue")
-    public AbstractConfigChildBuilderImpl markDeprecated() {
+    @SuppressWarnings("UnusedReturnValue") @Override public AbstractConfigChildBuilderImpl markDeprecated() {
         manualStates.add(ConfigState.DEPRECATED);
         return this;
     }
 
-    @SuppressWarnings("UnusedReturnValue")
-    public AbstractConfigChildBuilderImpl markUnused() {
+    @SuppressWarnings("UnusedReturnValue") @Override public AbstractConfigChildBuilderImpl markUnused() {
         manualStates.add(ConfigState.UNUSED);
         return this;
     }
 
-    @SuppressWarnings("UnusedReturnValue")
-    public AbstractConfigChildBuilderImpl markExperimental() {
+    @SuppressWarnings("UnusedReturnValue") @Override public AbstractConfigChildBuilderImpl markExperimental() {
         manualStates.add(ConfigState.EXPERIMENTAL);
         return this;
     }
@@ -146,8 +142,7 @@ public abstract class AbstractConfigChildBuilderImpl {
         if (!localizedDisplayNames.isEmpty()) target.setLocalizedDisplayNames(localizedDisplayNames);
     }
 
-    @SuppressWarnings("UnusedReturnValue")
-    public AbstractConfigChildBuilderImpl setThreadSafe() {
+    @SuppressWarnings("UnusedReturnValue") @Override public AbstractConfigChildBuilderImpl setThreadSafe() {
         threadSafe = true;
         return this;
     }

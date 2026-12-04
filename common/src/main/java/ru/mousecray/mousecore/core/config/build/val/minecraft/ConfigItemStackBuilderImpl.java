@@ -8,9 +8,10 @@
 package ru.mousecray.mousecore.core.config.build.val.minecraft;
 
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.minecraft.ConfigItemStackBuilder;
 import ru.mousecray.mousecore.api.config.val.minecraft.ConfigValItemStack;
 import ru.mousecray.mousecore.api.customtype.values.minecraft.MinecraftItemStackType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.base.AbstractConfigValueBuilderImpl;
 import ru.mousecray.mousecore.core.config.val.minecraft.ConfigValItemStackImpl;
 
@@ -20,20 +21,21 @@ import java.util.function.Consumer;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigItemStackBuilderImpl<BUILDER extends AbstractConfigChildBuilderImpl>
-        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValItemStack, MinecraftItemStackType, ConfigItemStackBuilderImpl<BUILDER>> {
+public final class ConfigItemStackBuilderImpl<BUILDER extends AbstractConfigChildBuilder>
+        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValItemStack, MinecraftItemStackType, ConfigItemStackBuilder<BUILDER>>
+        implements ConfigItemStackBuilder<BUILDER> {
 
     private ConfigItemStackBuilderImpl(BUILDER parBuilder, Consumer<ConfigValItemStack> onComplete) {
         super(parBuilder, MinecraftItemStackType.EMPTY, MinecraftItemStackType.EMPTY, onComplete);
     }
 
-    public static <BUILDER extends AbstractConfigChildBuilderImpl> ConfigItemStackBuilderImpl<BUILDER> create(
+    public static <BUILDER extends AbstractConfigChildBuilder> ConfigItemStackBuilderImpl<BUILDER> create(
             BUILDER parBuilder, Consumer<ConfigValItemStack> onComplete
     ) {
         return new ConfigItemStackBuilderImpl<>(Objects.requireNonNull(parBuilder), onComplete);
     }
 
-    public BUILDER buildItemStack() {
+    @Override public BUILDER buildItemStack() {
         onComplete.accept(
                 new ConfigValItemStackImpl(
                         defaultValue, disabledValue, null,

@@ -10,6 +10,7 @@ package ru.mousecray.mousecore.core.config.build.par.group;
 import org.apache.commons.lang3.tuple.Pair;
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.group.ConfigPhaseGroupBuilder;
 import ru.mousecray.mousecore.api.config.utils.ConfigDictionary;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ConfigLocaleType;
@@ -27,7 +28,7 @@ import java.util.*;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extends AbstractConfigChildBuilderImpl {
+public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extends AbstractConfigChildBuilderImpl implements ConfigPhaseGroupBuilder<VAL> {
     private final     ConfigParameterGroupBuilderImpl<VAL>         parentGroupBuilder;
     private           Pair<DisplayName, ConfigValImpl<VAL>>        fallbackPar;
     @Nullable private ConfigLocaleType                             fallbackLocaleType;
@@ -41,17 +42,17 @@ public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extend
         this.parentGroupBuilder = Objects.requireNonNull(parentGroupBuilder);
     }
 
-    public ConfigPhaseGroupBuilderImpl<VAL> setFallback(DisplayName name, ConfigVal<VAL> fallbackVal) {
+    @Override public ConfigPhaseGroupBuilderImpl<VAL> setFallback(DisplayName name, ConfigVal<VAL> fallbackVal) {
         fallbackPar = Pair.of(Objects.requireNonNull(name), (ConfigValImpl<VAL>) Objects.requireNonNull(fallbackVal));
         fallbackLocaleType = null;
         return this;
     }
 
-    public ConfigPhaseGroupBuilderImpl<VAL> setFallback(String displayName, ConfigVal<VAL> fallbackVal) {
+    @Override public ConfigPhaseGroupBuilderImpl<VAL> setFallback(String displayName, ConfigVal<VAL> fallbackVal) {
         return setFallback(new DisplayName("internal$fallback", displayName), fallbackVal);
     }
 
-    public ConfigPhaseGroupBuilderImpl<VAL> setFallbackKey(String translationKey, ConfigVal<VAL> fallbackVal) {
+    @Override public ConfigPhaseGroupBuilderImpl<VAL> setFallbackKey(String translationKey, ConfigVal<VAL> fallbackVal) {
         DisplayName name = new DisplayName("internal$fallback", translationKey);
         setFallback(name, fallbackVal);
         configBuilder.requestTranslation(translationKey, trans -> {
@@ -63,8 +64,7 @@ public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extend
         return this;
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    public ConfigPhaseGroupBuilderImpl<VAL> setFallback(ConfigVal<VAL> fallbackVal) {
+    @SuppressWarnings("DataFlowIssue") @Override public ConfigPhaseGroupBuilderImpl<VAL> setFallback(ConfigVal<VAL> fallbackVal) {
         Map<ConfigLang, String> allLocales = hasDictionary()
                 ? getDictionary().getAllLocalesForLocale(ConfigLocaleType.GROUP_FALLBACK)
                 : Collections.emptyMap();
@@ -74,8 +74,7 @@ public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extend
         return this;
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    public ConfigPhaseGroupBuilderImpl<VAL> addPhase(
+    @SuppressWarnings("DataFlowIssue") @Override public ConfigPhaseGroupBuilderImpl<VAL> addPhase(
             DisplayName phaseName,
             ConfigVal<VAL> phaseValue,
             double minRange,
@@ -123,7 +122,7 @@ public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extend
         return this;
     }
 
-    public ConfigPhaseGroupBuilderImpl<VAL> addPhase(
+    @Override public ConfigPhaseGroupBuilderImpl<VAL> addPhase(
             String phaseName,
             ConfigVal<VAL> phaseValue,
             double minRange,
@@ -132,8 +131,7 @@ public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extend
         return addPhase(new DisplayName("internal$raw_phase_" + phaseCounter, phaseName), phaseValue, minRange, maxRange);
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    public ConfigPhaseGroupBuilderImpl<VAL> addPhaseKey(
+    @SuppressWarnings("DataFlowIssue") @Override public ConfigPhaseGroupBuilderImpl<VAL> addPhaseKey(
             String phaseNameKey,
             ConfigVal<VAL> phaseValue,
             double minRange,
@@ -174,7 +172,7 @@ public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extend
         return hasDictionary() ? getDictionary().getLocaleForLocale(localeType) : localeType.getDisplayName();
     }
 
-    public ConfigParameterGroupBuilderImpl<VAL> buildPhaseGroup() {
+    @Override public ConfigParameterGroupBuilderImpl<VAL> buildPhaseGroup() {
         if (fallbackPar == null) throw new IllegalStateException("Phase group requires fallback value");
         if (slots.isEmpty()) throw new IllegalStateException("Phase group requires at least one phase slot");
 

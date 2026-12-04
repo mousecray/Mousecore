@@ -6,9 +6,10 @@
 package ru.mousecray.mousecore.core.config.build.val.other;
 
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.other.ConfigExpressionBuilder;
 import ru.mousecray.mousecore.api.config.val.other.ConfigValExpression;
 import ru.mousecray.mousecore.api.customtype.values.other.ExpressionType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.base.AbstractConfigValueBuilderImpl;
 import ru.mousecray.mousecore.core.config.val.other.ConfigValExpressionImpl;
 
@@ -20,8 +21,9 @@ import java.util.function.Consumer;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigExpressionBuilderImpl<BUILDER extends AbstractConfigChildBuilderImpl>
-        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValExpression, ExpressionType, ConfigExpressionBuilderImpl<BUILDER>> {
+public final class ConfigExpressionBuilderImpl<BUILDER extends AbstractConfigChildBuilder>
+        extends AbstractConfigValueBuilderImpl<BUILDER, ConfigValExpression, ExpressionType, ConfigExpressionBuilder<BUILDER>>
+        implements ConfigExpressionBuilder<BUILDER> {
 
     private final Set<String> allowedVariables = new HashSet<>();
 
@@ -29,16 +31,16 @@ public final class ConfigExpressionBuilderImpl<BUILDER extends AbstractConfigChi
         super(parBuilder, ExpressionType.ZERO, ExpressionType.ZERO, onComplete);
     }
 
-    public static <BUILDER extends AbstractConfigChildBuilderImpl> ConfigExpressionBuilderImpl<BUILDER> create(BUILDER parBuilder, Consumer<ConfigValExpression> onComplete) {
+    public static <BUILDER extends AbstractConfigChildBuilder> ConfigExpressionBuilderImpl<BUILDER> create(BUILDER parBuilder, Consumer<ConfigValExpression> onComplete) {
         return new ConfigExpressionBuilderImpl<>(Objects.requireNonNull(parBuilder), onComplete);
     }
 
-    public ConfigExpressionBuilderImpl<BUILDER> addAllowedVariable(String varName) {
+    @Override public ConfigExpressionBuilderImpl<BUILDER> addAllowedVariable(String varName) {
         allowedVariables.add(Objects.requireNonNull(varName));
         return this;
     }
 
-    public BUILDER buildExpression() {
+    @Override public BUILDER buildExpression() {
         onComplete.accept(
                 new ConfigValExpressionImpl(
                         allowedVariables, defaultValue, disabledValue, null,

@@ -8,9 +8,10 @@
 package ru.mousecray.mousecore.core.config.build.val.number;
 
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.val.number.ConfigTimeBuilder;
 import ru.mousecray.mousecore.api.config.val.number.ConfigValTime;
 import ru.mousecray.mousecore.api.customtype.values.number.TimeType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.base.AbstractConfigNumberValueBuilderImpl;
 import ru.mousecray.mousecore.core.config.val.number.ConfigValTimeImpl;
 
@@ -20,18 +21,19 @@ import java.util.function.Consumer;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigTimeBuilderImpl<BUILDER extends AbstractConfigChildBuilderImpl>
-        extends AbstractConfigNumberValueBuilderImpl<BUILDER, ConfigValTime, TimeType, ConfigTimeBuilderImpl<BUILDER>> {
+public final class ConfigTimeBuilderImpl<BUILDER extends AbstractConfigChildBuilder>
+        extends AbstractConfigNumberValueBuilderImpl<BUILDER, ConfigValTime, TimeType, ConfigTimeBuilder<BUILDER>>
+        implements ConfigTimeBuilder<BUILDER> {
 
     private ConfigTimeBuilderImpl(BUILDER parBuilder, Consumer<ConfigValTime> onComplete) {
         super(parBuilder, TimeType.ZERO, TimeType.ZERO, onComplete);
     }
 
-    public static <BUILDER extends AbstractConfigChildBuilderImpl> ConfigTimeBuilderImpl<BUILDER> create(BUILDER parBuilder, Consumer<ConfigValTime> onComplete) {
+    public static <BUILDER extends AbstractConfigChildBuilder> ConfigTimeBuilderImpl<BUILDER> create(BUILDER parBuilder, Consumer<ConfigValTime> onComplete) {
         return new ConfigTimeBuilderImpl<>(Objects.requireNonNull(parBuilder), onComplete);
     }
 
-    public BUILDER buildTime() {
+    @Override public BUILDER buildTime() {
         onComplete.accept(
                 new ConfigValTimeImpl(
                         defaultValue, disabledValue,

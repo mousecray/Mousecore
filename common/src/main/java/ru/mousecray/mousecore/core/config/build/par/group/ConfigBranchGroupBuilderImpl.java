@@ -10,6 +10,7 @@ package ru.mousecray.mousecore.core.config.build.par.group;
 import org.apache.commons.lang3.tuple.Pair;
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.config.build.par.group.ConfigBranchGroupBuilder;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ConfigLocaleType;
 import ru.mousecray.mousecore.api.config.val.ConfigVal;
@@ -36,7 +37,7 @@ import java.util.function.Function;
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
 public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGET extends CustomType<?>>
-        extends AbstractConfigChildBuilderImpl {
+        extends AbstractConfigChildBuilderImpl implements ConfigBranchGroupBuilder<VAL, TARGET> {
 
     private final ConfigParameterGroupBuilderImpl<VAL> parentGroupBuilder;
     private final IValType                             targetValType;
@@ -72,7 +73,7 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
     public Class<TARGET> getTargetClass()              { return targetClass; }
     public Function<String, TARGET> getTargetCreator() { return targetCreator; }
 
-    public ConfigBranchGroupBuilderImpl<VAL, TARGET> setValues(
+    @Override public ConfigBranchGroupBuilderImpl<VAL, TARGET> setValues(
             DisplayName matchName, ConfigVal<VAL> matchVal,
             DisplayName elseName, ConfigVal<VAL> elseVal
     ) {
@@ -83,7 +84,7 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
         return this;
     }
 
-    public ConfigBranchGroupBuilderImpl<VAL, TARGET> setValues(
+    @Override public ConfigBranchGroupBuilderImpl<VAL, TARGET> setValues(
             String matchDisplayName, ConfigVal<VAL> matchVal,
             String elseDisplayName, ConfigVal<VAL> elseVal
     ) {
@@ -93,7 +94,7 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
         );
     }
 
-    public ConfigBranchGroupBuilderImpl<VAL, TARGET> setValuesKey(
+    @Override public ConfigBranchGroupBuilderImpl<VAL, TARGET> setValuesKey(
             String matchTranslationKey, ConfigVal<VAL> matchVal,
             String elseTranslationKey, ConfigVal<VAL> elseVal
     ) {
@@ -118,7 +119,7 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
         return this;
     }
 
-    public ConfigBranchGroupBuilderImpl<VAL, TARGET> setValues(ConfigVal<VAL> matchVal, ConfigVal<VAL> elseVal) {
+    @Override public ConfigBranchGroupBuilderImpl<VAL, TARGET> setValues(ConfigVal<VAL> matchVal, ConfigVal<VAL> elseVal) {
         setValues(
                 createLocalizedSlotName("internal$match", ConfigLocaleType.GROUP_MATCH_VALUE), matchVal,
                 createLocalizedSlotName("internal$else", ConfigLocaleType.GROUP_ELSE_VALUE), elseVal
@@ -128,17 +129,17 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
         return this;
     }
 
-    public ConfigBranchGroupBuilderImpl<VAL, TARGET> configureCondition(DisplayName name) {
+    @Override public ConfigBranchGroupBuilderImpl<VAL, TARGET> configureCondition(DisplayName name) {
         conditionName = Objects.requireNonNull(name);
         conditionLocaleType = null;
         return this;
     }
 
-    public ConfigBranchGroupBuilderImpl<VAL, TARGET> configureCondition(String displayName) {
+    @Override public ConfigBranchGroupBuilderImpl<VAL, TARGET> configureCondition(String displayName) {
         return configureCondition(new DisplayName("internal$condition", displayName));
     }
 
-    public ConfigBranchGroupBuilderImpl<VAL, TARGET> configureConditionKey(String translationKey) {
+    @Override public ConfigBranchGroupBuilderImpl<VAL, TARGET> configureConditionKey(String translationKey) {
         DisplayName name = new DisplayName("internal$condition", translationKey);
         configureCondition(name);
         configBuilder.requestTranslation(translationKey, trans -> {
@@ -150,8 +151,8 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
         return this;
     }
 
-    @SuppressWarnings("unchecked")
-    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilderImpl<VAL, TARGET>> configureTargetList(DisplayName name) {
+    @SuppressWarnings("unchecked") @Override
+    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilder<VAL, TARGET>> configureTargetList(DisplayName name) {
         listName = Objects.requireNonNull(name);
         listLocaleType = null;
         return ConfigOtherListBuilderImpl.create(this, targetValType, (Function<String, O>) targetCreator, listVal -> {
@@ -159,13 +160,14 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
         });
     }
 
-    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilderImpl<VAL, TARGET>> configureTargetList(String displayName) {
+    @Override public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilder<VAL, TARGET>> configureTargetList(String displayName) {
         return configureTargetList(new DisplayName("internal$list", displayName));
     }
 
-    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilderImpl<VAL, TARGET>> configureTargetListKey(String translationKey) {
-        DisplayName                                                              name    = new DisplayName("internal$list", translationKey);
-        ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilderImpl<VAL, TARGET>> builder = configureTargetList(name);
+    @Override
+    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilder<VAL, TARGET>> configureTargetListKey(String translationKey) {
+        DisplayName                                                          name    = new DisplayName("internal$list", translationKey);
+        ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilder<VAL, TARGET>> builder = configureTargetList(name);
         configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (listName != null) listName = listName.withLocalizations(trans);
@@ -176,15 +178,14 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
         return builder;
     }
 
-    public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilderImpl<VAL, TARGET>> configureTargetList() {
-        ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilderImpl<VAL, TARGET>> builder =
+    @Override public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilder<VAL, TARGET>> configureTargetList() {
+        ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilder<VAL, TARGET>> builder =
                 configureTargetList(createLocalizedSlotName("internal$list", ConfigLocaleType.GROUP_FILTER_LIST));
         listLocaleType = ConfigLocaleType.GROUP_FILTER_LIST;
         return builder;
     }
 
-    @SuppressWarnings("unchecked")
-    public ConfigListBuilderImpl<ConfigBranchGroupBuilderImpl<VAL, TARGET>> configureCustomList(DisplayName name) {
+    @SuppressWarnings("unchecked") @Override public ConfigListBuilderImpl<ConfigBranchGroupBuilder<VAL, TARGET>> configureCustomList(DisplayName name) {
         listName = Objects.requireNonNull(name);
         listLocaleType = null;
         return ConfigListBuilderImpl.create(this, listVal -> {
@@ -192,20 +193,20 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
         });
     }
 
-    public ConfigListBuilderImpl<ConfigBranchGroupBuilderImpl<VAL, TARGET>> configureCustomList(String displayName) {
+    @Override public ConfigListBuilderImpl<ConfigBranchGroupBuilder<VAL, TARGET>> configureCustomList(String displayName) {
         return configureCustomList(new DisplayName("internal$list", displayName));
     }
 
-    public ConfigListBuilderImpl<ConfigBranchGroupBuilderImpl<VAL, TARGET>> configureCustomList() {
-        ConfigListBuilderImpl<ConfigBranchGroupBuilderImpl<VAL, TARGET>> builder =
+    @Override public ConfigListBuilderImpl<ConfigBranchGroupBuilder<VAL, TARGET>> configureCustomList() {
+        ConfigListBuilderImpl<ConfigBranchGroupBuilder<VAL, TARGET>> builder =
                 configureCustomList(createLocalizedSlotName("internal$list", ConfigLocaleType.GROUP_FILTER_LIST));
         listLocaleType = ConfigLocaleType.GROUP_FILTER_LIST;
         return builder;
     }
 
-    public ConfigListBuilderImpl<ConfigBranchGroupBuilderImpl<VAL, TARGET>> configureCustomListKey(String translationKey) {
-        DisplayName                                                      name    = new DisplayName("internal$list", translationKey);
-        ConfigListBuilderImpl<ConfigBranchGroupBuilderImpl<VAL, TARGET>> builder = configureCustomList(name);
+    @Override public ConfigListBuilderImpl<ConfigBranchGroupBuilder<VAL, TARGET>> configureCustomListKey(String translationKey) {
+        DisplayName                                                  name    = new DisplayName("internal$list", translationKey);
+        ConfigListBuilderImpl<ConfigBranchGroupBuilder<VAL, TARGET>> builder = configureCustomList(name);
         configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (listName != null) listName = listName.withLocalizations(trans);
@@ -230,8 +231,7 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
         return hasDictionary() ? getDictionary().getLocaleForLocale(localeType) : localeType.getDisplayName();
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    public ConfigParameterGroupBuilderImpl<VAL> buildBranchGroup() {
+    @SuppressWarnings("DataFlowIssue") @Override public ConfigParameterGroupBuilderImpl<VAL> buildBranchGroup() {
         if (matchPar == null || elsePar == null) throw new IllegalStateException("Branch group requires both match and else values");
 
         String anyStr  = resolveLocale(ConfigLocaleType.ANY_VARIANT);
