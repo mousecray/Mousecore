@@ -35,6 +35,7 @@ public final class ConfigDecimalBuilderImpl<BUILDER extends AbstractConfigChildB
                 new ConfigValDecimalImpl(
                         defaultValue, disabledValue,
                         genRangeContainer(), enableThresholdConfiguration, enableStandardConfiguration,
+                        !disableDictionaryThreshold, !disableDictionaryStandard,
                         genDictionaryThreshold(), genDictionaryStandard(),
                         actionIfNotEqualConstraint,
                         genConstraints(), genConfigure()

@@ -51,6 +51,7 @@ public final class ConfigPlusMinusBuilderImpl<BUILDER extends AbstractConfigChil
         onComplete.accept(
                 new ConfigValPlusMinusImpl(
                         defaultValue, disabledValue,
+                        !disableDictionaryThreshold,
                         genConstraints(), genDictionaryThreshold(), genConfigure()
                 )
         );

@@ -42,6 +42,7 @@ dependencies {
 
     implementation "org.ow2.asm:asm:9.5"
     implementation "org.ow2.asm:asm-tree:9.5"
+    implementation 'org.jetbrains.intellij.deps:trove4j:1.0.20200330'
 }
 
 configurations {

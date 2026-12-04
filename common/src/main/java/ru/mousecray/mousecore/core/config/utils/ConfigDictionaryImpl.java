@@ -142,21 +142,21 @@ public class ConfigDictionaryImpl implements ConfigDictionary {
 
         List<Pair<DisplayName, DisplayName>> result = new ArrayList<>(maxCount);
         for (int i = 0; i < maxCount; i++) {
-            Map<ConfigLang, String> minMap = new EnumMap<>(ConfigLang.class);
             Map<ConfigLang, String> maxMap = new EnumMap<>(ConfigLang.class);
+            Map<ConfigLang, String> minMap = new EnumMap<>(ConfigLang.class);
             for (Map.Entry<ConfigLang, Map<IValType, List<Pair<String, String>>>> entry : defThreshold.entrySet()) {
                 List<Pair<String, String>> list = entry.getValue().get(type);
                 if (list != null && i < list.size()) {
                     Pair<String, String> pair = list.get(i);
-                    minMap.put(entry.getKey(), pair.getLeft());
-                    maxMap.put(entry.getKey(), pair.getRight());
+                    maxMap.put(entry.getKey(), pair.getLeft());
+                    minMap.put(entry.getKey(), pair.getRight());
                 }
             }
-            String      initialMin = minMap.getOrDefault(activeLanguage, minMap.getOrDefault(fallbackLanguage, "threshold_min_" + i));
             String      initialMax = maxMap.getOrDefault(activeLanguage, maxMap.getOrDefault(fallbackLanguage, "threshold_max_" + i));
-            DisplayName minName    = new DisplayName("internal$threshold_min_" + i, initialMin, minMap).forLanguage(activeLanguage, fallbackLanguage);
+            String      initialMin = minMap.getOrDefault(activeLanguage, minMap.getOrDefault(fallbackLanguage, "threshold_min_" + i));
             DisplayName maxName    = new DisplayName("internal$threshold_max_" + i, initialMax, maxMap).forLanguage(activeLanguage, fallbackLanguage);
-            result.add(Pair.of(minName, maxName));
+            DisplayName minName    = new DisplayName("internal$threshold_min_" + i, initialMin, minMap).forLanguage(activeLanguage, fallbackLanguage);
+            result.add(Pair.of(maxName, minName));
         }
         return Collections.unmodifiableList(result);
     }

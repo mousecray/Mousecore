@@ -20,22 +20,22 @@ import ru.mousecray.mousecore.api.customtype.range.Range;
 import ru.mousecray.mousecore.api.customtype.range.RangeContainer;
 import ru.mousecray.mousecore.api.customtype.values.number.PercentType;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
-import ru.mousecray.mousecore.api.utils.MouseCollections;
-import ru.mousecray.mousecore.core.config.utils.PredefinedValueImpl;
 import ru.mousecray.mousecore.core.config.val.base.ConfigValNumberImpl;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
 public class ConfigValPercentImpl extends ConfigValNumberImpl<PercentType> implements ConfigValPercent {
+    private static final RangeContainer<PercentType> DEFAULT_RANGE = new RangeContainer<>(Range.of(PercentType.MIN, PercentType.MAX));
+
     @SafeVarargs
     public ConfigValPercentImpl(
             PercentType defaultValue, PercentType disabledValue,
             @Nullable RangeContainer<PercentType> range,
             boolean enableThresholdConfig, boolean enableStandardConfig,
+            boolean useDictionaryThreshold, boolean useDictionaryStandard,
             @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
             @Nullable List<Triple<DisplayName, DisplayName, DisplayName>> additionalStandard,
             @Nullable Function<CustomArithmetic<PercentType>, PercentType> actionIfNotEqualConstraint,
@@ -44,55 +44,29 @@ public class ConfigValPercentImpl extends ConfigValNumberImpl<PercentType> imple
     ) {
         super(
                 defaultValue, disabledValue,
-                range == null ? range = new RangeContainer<>(Range.of(PercentType.MIN, PercentType.MAX)) : range,
-                "0.0%", actionIfNotEqualConstraint, constraints,
-                genValues(
-                        enableThresholdConfig, enableStandardConfig, defaultValue,
-                        range.getMinValue(), range.getMaxValue(), additionalThreshold,
-                        additionalStandard, configureValues
-                )
+                range = range != null ? range : DEFAULT_RANGE,
+                "0.0%", actionIfNotEqualConstraint,
+                enableThresholdConfig, enableStandardConfig,
+                useDictionaryThreshold, useDictionaryStandard,
+                range.getMinValue(), PercentType.NULL, calcStandard(range),
+                additionalThreshold, additionalStandard,
+                constraints, configureValues
         );
     }
 
-    private static PredefinedValue<PercentType>[] genValues(
-            boolean tv, boolean sv, PercentType def, PercentType min, PercentType max,
-            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
-            @Nullable List<Triple<DisplayName, DisplayName, DisplayName>> additionalStandard,
-            @Nullable PredefinedValue<PercentType>... predefinedValues
-    ) {
-        predefinedValues = MouseCollections.map(
-                val -> val.getValue() != null ? val : new PredefinedValueImpl<>(val.getName(), PercentType.NULL),
-                true, predefinedValues
+    private static Triple<PercentType, PercentType, PercentType> calcStandard(RangeContainer<PercentType> range) {
+        PercentType min = range.getMinValue();
+        PercentType max = range.getMaxValue();
+        return Triple.of(
+                PercentType.calcLow(min, max),
+                PercentType.calcMedium(min, max),
+                PercentType.calcHigh(min, max)
         );
+    }
 
-        ArrayList<PredefinedValue<PercentType>> list = new ArrayList<>();
-        if (tv) {
-            list.add(new PredefinedValueImpl<>(new DisplayName("+", "+"), def));
-            list.add(new PredefinedValueImpl<>(new DisplayName("-", "-"), min));
-        }
-        if (additionalThreshold != null) {
-            for (Pair<DisplayName, DisplayName> pair : additionalThreshold) {
-                list.add(new PredefinedValueImpl<>(pair.getLeft(), def));
-                list.add(new PredefinedValueImpl<>(pair.getRight(), min));
-            }
-        }
-        PercentType medium = PercentType.calcMedium(min, max);
-        PercentType low    = PercentType.calcLow(min, max);
-        PercentType high   = PercentType.calcHigh(min, max);
-        if (sv) {
-            list.add(new PredefinedValueImpl<>(new DisplayName("*", "*"), low));
-            list.add(new PredefinedValueImpl<>(new DisplayName("**", "**"), medium));
-            list.add(new PredefinedValueImpl<>(new DisplayName("***", "***"), high));
-        }
-        if (additionalStandard != null) {
-            for (Triple<DisplayName, DisplayName, DisplayName> pair : additionalStandard) {
-                list.add(new PredefinedValueImpl<>(pair.getLeft(), low));
-                list.add(new PredefinedValueImpl<>(pair.getMiddle(), medium));
-                list.add(new PredefinedValueImpl<>(pair.getRight(), high));
-            }
-        }
-        return list.isEmpty() ? predefinedValues
-                : MouseCollections.addAll(PredefinedValue.class, predefinedValues, list);
+    @Override
+    protected Triple<PercentType, PercentType, PercentType> getStandardValues() {
+        return calcStandard(getRange());
     }
 
     @Nonnull @Override

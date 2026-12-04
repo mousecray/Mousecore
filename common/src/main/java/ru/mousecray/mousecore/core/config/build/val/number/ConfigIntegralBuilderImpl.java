@@ -35,6 +35,7 @@ public final class ConfigIntegralBuilderImpl<BUILDER extends AbstractConfigChild
                 new ConfigValIntegralImpl(
                         defaultValue, disabledValue,
                         genRangeContainer(), enableThresholdConfiguration, enableStandardConfiguration,
+                        !disableDictionaryThreshold, !disableDictionaryStandard,
                         genDictionaryThreshold(), genDictionaryStandard(),
                         actionIfNotEqualConstraint,
                         genConstraints(), genConfigure()

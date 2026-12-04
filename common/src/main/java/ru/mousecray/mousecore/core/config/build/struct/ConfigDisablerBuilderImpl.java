@@ -108,11 +108,13 @@ public final class ConfigDisablerBuilderImpl<BUILDER extends AbstractConfigChild
         return this;
     }
 
+    @SuppressWarnings("DataFlowIssue")
     public BUILDER buildDisabler() {
         ConfigParDisablerImpl par = new ConfigParDisablerImpl(
                 name, useDefaultName,
                 new ConfigValDisablerImpl(
                         defaultValue, disabledValue,
+                        !disableAdditionalThreshold,
                         disableAdditionalThreshold ? null :
                                 childBuilder.hasDictionary()
                                         ? childBuilder.getDictionary().getLocalizedDefThresholdForType(ValType.PLUS_MINUS) : null,

@@ -22,13 +22,14 @@ public class ConfigValDisablerImpl extends ConfigValPlusMinusImpl implements Con
     @SafeVarargs
     public ConfigValDisablerImpl(
             PlusMinusType defaultValue, PlusMinusType disabledValue,
+            boolean useDictionaryThreshold,
             @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
             @Nullable Constraint<? extends CustomType<?>>[] constraints,
             @Nullable PredefinedValue<PlusMinusType>... configureValues
     ) {
         super(
-                defaultValue, disabledValue, constraints,
-                additionalThreshold, configureValues
+                defaultValue, disabledValue, useDictionaryThreshold,
+                constraints, additionalThreshold, configureValues
         );
     }
 

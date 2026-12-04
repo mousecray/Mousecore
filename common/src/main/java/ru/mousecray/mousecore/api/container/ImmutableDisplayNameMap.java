@@ -52,9 +52,19 @@ public class ImmutableDisplayNameMap<V> implements Iterable<ImmutableDisplayName
         }
     }
 
+    @SuppressWarnings("unchecked")
     public ImmutableDisplayNameMap(DisplayName name, V value) {
         this(DEFAULT_INITIAL_CAPACITY);
-        put(name, value);
+        Objects.requireNonNull(name);
+        int       cap = initialCapacity;
+        Node<V>[] tab = (Node<V>[]) new Node[cap];
+        table = tab;
+        threshold = cap >= MAXIMUM_CAPACITY ? Integer.MAX_VALUE : (int) (cap * DEFAULT_LOAD_FACTOR);
+        int     hash = hashInternalName(name.getInternalName());
+        Node<V> node = new Node<>(hash, name, value);
+        linkLast(node);
+        tab[hash & (cap - 1)] = node;
+        size = 1;
     }
 
     public ImmutableDisplayNameMap(int initialCapacity) {

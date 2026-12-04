@@ -85,6 +85,10 @@ dependencies {
     implementation(jarJar("io.github.llamalad7:mixinextras-forge:${mixinextras_version}")) {
         jarJar.ranged(it, "[${mixinextras_version},)")
     }
+
+    implementation(jarJar('org.jetbrains.intellij.deps:trove4j:1.0.20200330')) {
+        jarJar.ranged(it, "[1.0.20200330,)")
+    }
 }
 
 mixin {

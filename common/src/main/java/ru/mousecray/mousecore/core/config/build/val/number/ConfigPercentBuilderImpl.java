@@ -35,6 +35,7 @@ public final class ConfigPercentBuilderImpl<BUILDER extends AbstractConfigChildB
                 new ConfigValPercentImpl(
                         defaultValue, disabledValue,
                         genRangeContainer(), enableThresholdConfiguration, enableStandardConfiguration,
+                        !disableDictionaryThreshold, !disableDictionaryStandard,
                         genDictionaryThreshold(), genDictionaryStandard(),
                         actionIfNotEqualConstraint,
                         genConstraints(),

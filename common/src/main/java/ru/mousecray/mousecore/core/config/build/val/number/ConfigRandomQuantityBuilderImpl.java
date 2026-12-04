@@ -43,6 +43,7 @@ public final class ConfigRandomQuantityBuilderImpl<BUILDER extends AbstractConfi
                                 RandomQuantityType.create(PercentType.MAX, IntegralType.create(1000), IntegralType.create(1000))
                         ),
                         enableThresholdConfiguration, enableStandardConfiguration,
+                        !disableDictionaryThreshold, !disableDictionaryStandard,
                         genDictionaryThreshold(), genDictionaryStandard(),
                         actionIfNotEqualConstraint, genConstraints(), genConfigure()
                 )

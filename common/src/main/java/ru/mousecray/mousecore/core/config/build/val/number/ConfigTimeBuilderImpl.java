@@ -1,7 +1,9 @@
-/****************************************************************************
+/*
+ * ***************************************************************************
  * Copyright © 2026 mousecray
  * Licensed under the GNU Lesser General Public License, Version 3.0
- *************************************************************************** */
+ * **************************************************************************
+ */
 
 package ru.mousecray.mousecore.core.config.build.val.number;
 
@@ -34,6 +36,7 @@ public final class ConfigTimeBuilderImpl<BUILDER extends AbstractConfigChildBuil
                 new ConfigValTimeImpl(
                         defaultValue, disabledValue,
                         genRangeContainer(), enableThresholdConfiguration, enableStandardConfiguration,
+                        !disableDictionaryThreshold, !disableDictionaryStandard,
                         genDictionaryThreshold(), genDictionaryStandard(),
                         actionIfNotEqualConstraint,
                         genConstraints(), genConfigure()

@@ -114,7 +114,7 @@ public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extend
 
         RangeType rangeDef = RangeType.create(minRange, maxRange);
         ConfigValRangeImpl rangeVal = new ConfigValRangeImpl(
-                rangeDef, rangeDef, null, null, false, null, null, null, null
+                rangeDef, rangeDef, null, null, false, false, null, null, null
         );
 
         slots.add(new ConfigParGroupPhaseImpl.PhaseSlot<>(

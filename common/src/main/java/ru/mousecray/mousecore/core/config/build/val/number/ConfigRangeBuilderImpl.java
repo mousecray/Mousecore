@@ -60,6 +60,7 @@ public final class ConfigRangeBuilderImpl<BUILDER extends AbstractConfigChildBui
                         span,
                         boundary,
                         enableThresholdConfiguration,
+                        !disableDictionaryThreshold,
                         genDictionaryThreshold(),
                         actionIfNotEqualConstraint,
                         genConstraints(), genConfigure()

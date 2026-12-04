@@ -22,14 +22,11 @@ import ru.mousecray.mousecore.api.customtype.range.RangeContainer;
 import ru.mousecray.mousecore.api.customtype.values.number.DecimalType;
 import ru.mousecray.mousecore.api.customtype.values.number.RangeType;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
-import ru.mousecray.mousecore.api.utils.MouseCollections;
 import ru.mousecray.mousecore.api.utils.QuantityDistribution;
-import ru.mousecray.mousecore.core.config.utils.PredefinedValueImpl;
 import ru.mousecray.mousecore.core.config.val.base.ConfigValNumberImpl;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.function.Function;
@@ -47,6 +44,7 @@ public class ConfigValRangeImpl extends ConfigValNumberImpl<RangeType> implement
             @Nullable RangeContainer<DecimalType> spanRange,
             @Nullable RangeContainer<DecimalType> boundaryRange,
             boolean enableThresholdConfig,
+            boolean useDictionaryThreshold,
             @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
             @Nullable Function<CustomArithmetic<RangeType>, RangeType> actionIfNotEqualConstraint,
             @Nullable Constraint<? extends CustomType<?>>[] constraints,
@@ -58,11 +56,19 @@ public class ConfigValRangeImpl extends ConfigValNumberImpl<RangeType> implement
                 new RangeContainer<>(),
                 "[0; 0]",
                 actionIfNotEqualConstraint != null ? actionIfNotEqualConstraint : arithmetic -> RangeType.ZERO,
-                constraints,
-                genValues(enableThresholdConfig, defaultValue, additionalThreshold, configureValues)
+                enableThresholdConfig, false,
+                useDictionaryThreshold, false,
+                RangeType.ZERO, RangeType.ZERO, null,
+                additionalThreshold, null,
+                constraints, configureValues
         );
         this.boundaryRange = boundaryRange == null ? new RangeContainer<>() : boundaryRange;
         this.spanRange = spanRange == null ? new RangeContainer<>() : spanRange;
+    }
+
+    @Override
+    protected RangeType getThresholdMinValue() {
+        return RangeType.ZERO;
     }
 
     private static RangeType checkValid(
@@ -82,32 +88,6 @@ public class ConfigValRangeImpl extends ConfigValNumberImpl<RangeType> implement
             }
         }
         return val;
-    }
-
-    @Nullable
-    private static PredefinedValue<RangeType>[] genValues(
-            boolean tv, RangeType def,
-            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
-            @Nullable PredefinedValue<RangeType>... predefinedValues
-    ) {
-        predefinedValues = MouseCollections.map(
-                val -> val.getValue() != null ? val : new PredefinedValueImpl<>(val.getName(), RangeType.ZERO),
-                true, predefinedValues
-        );
-
-        List<PredefinedValue<RangeType>> list = new ArrayList<>();
-        if (tv) {
-            list.add(new PredefinedValueImpl<>(new DisplayName("+", "+"), def));
-            list.add(new PredefinedValueImpl<>(new DisplayName("-", "-"), RangeType.ZERO));
-        }
-        if (additionalThreshold != null) {
-            for (Pair<DisplayName, DisplayName> pair : additionalThreshold) {
-                list.add(new PredefinedValueImpl<>(pair.getLeft(), def));
-                list.add(new PredefinedValueImpl<>(pair.getRight(), RangeType.ZERO));
-            }
-        }
-        return list.isEmpty() ? predefinedValues
-                : MouseCollections.addAll(PredefinedValue.class, predefinedValues, list);
     }
 
     @Override

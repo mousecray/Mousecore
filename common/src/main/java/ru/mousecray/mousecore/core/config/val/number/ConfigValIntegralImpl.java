@@ -20,22 +20,22 @@ import ru.mousecray.mousecore.api.customtype.range.Range;
 import ru.mousecray.mousecore.api.customtype.range.RangeContainer;
 import ru.mousecray.mousecore.api.customtype.values.number.IntegralType;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
-import ru.mousecray.mousecore.api.utils.MouseCollections;
-import ru.mousecray.mousecore.core.config.utils.PredefinedValueImpl;
 import ru.mousecray.mousecore.core.config.val.base.ConfigValNumberImpl;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
 public class ConfigValIntegralImpl extends ConfigValNumberImpl<IntegralType> implements ConfigValIntegral {
+    private static final RangeContainer<IntegralType> DEFAULT_RANGE = new RangeContainer<>(Range.of(IntegralType.MIN, IntegralType.MAX));
+
     @SafeVarargs
     public ConfigValIntegralImpl(
             IntegralType defaultValue, IntegralType disabledValue,
             @Nullable RangeContainer<IntegralType> range,
             boolean enableThresholdConfig, boolean enableStandardConfig,
+            boolean useDictionaryThreshold, boolean useDictionaryStandard,
             @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
             @Nullable List<Triple<DisplayName, DisplayName, DisplayName>> additionalStandard,
             @Nullable Function<CustomArithmetic<IntegralType>, IntegralType> actionIfNotEqualConstraint,
@@ -44,55 +44,29 @@ public class ConfigValIntegralImpl extends ConfigValNumberImpl<IntegralType> imp
     ) {
         super(
                 defaultValue, disabledValue,
-                range == null ? range = new RangeContainer<>(Range.of(IntegralType.MIN, IntegralType.MAX)) : range,
-                null, actionIfNotEqualConstraint, constraints,
-                genValues(
-                        enableThresholdConfig, enableStandardConfig, defaultValue,
-                        range.getMinValue(), range.getMaxValue(), additionalThreshold,
-                        additionalStandard, configureValues
-                )
+                range = range != null ? range : DEFAULT_RANGE,
+                null, actionIfNotEqualConstraint,
+                enableThresholdConfig, enableStandardConfig,
+                useDictionaryThreshold, useDictionaryStandard,
+                range.getMinValue(), IntegralType.NULL, calcStandard(range),
+                additionalThreshold, additionalStandard,
+                constraints, configureValues
         );
     }
 
-    private static PredefinedValue<IntegralType>[] genValues(
-            boolean tv, boolean sv, IntegralType def, IntegralType min, IntegralType max,
-            @Nullable List<Pair<DisplayName, DisplayName>> additionalThreshold,
-            @Nullable List<Triple<DisplayName, DisplayName, DisplayName>> additionalStandard,
-            @Nullable PredefinedValue<IntegralType>... predefinedValues
-    ) {
-        predefinedValues = MouseCollections.map(
-                val -> val.getValue() != null ? val : new PredefinedValueImpl<>(val.getName(), IntegralType.NULL),
-                true, predefinedValues
+    private static Triple<IntegralType, IntegralType, IntegralType> calcStandard(RangeContainer<IntegralType> range) {
+        IntegralType min = range.getMinValue();
+        IntegralType max = range.getMaxValue();
+        return Triple.of(
+                IntegralType.calcLow(min, max),
+                IntegralType.calcMedium(min, max),
+                IntegralType.calcHigh(min, max)
         );
+    }
 
-        ArrayList<PredefinedValue<IntegralType>> list = new ArrayList<>();
-        if (tv) {
-            list.add(new PredefinedValueImpl<>(new DisplayName("+", "+"), def));
-            list.add(new PredefinedValueImpl<>(new DisplayName("-", "-"), min));
-        }
-        if (additionalThreshold != null) {
-            for (Pair<DisplayName, DisplayName> pair : additionalThreshold) {
-                list.add(new PredefinedValueImpl<>(pair.getLeft(), def));
-                list.add(new PredefinedValueImpl<>(pair.getRight(), min));
-            }
-        }
-        IntegralType medium = IntegralType.calcMedium(min, max);
-        IntegralType low    = IntegralType.calcLow(min, max);
-        IntegralType high   = IntegralType.calcHigh(min, max);
-        if (sv) {
-            list.add(new PredefinedValueImpl<>(new DisplayName("*", "*"), low));
-            list.add(new PredefinedValueImpl<>(new DisplayName("**", "**"), medium));
-            list.add(new PredefinedValueImpl<>(new DisplayName("***", "***"), high));
-        }
-        if (additionalStandard != null) {
-            for (Triple<DisplayName, DisplayName, DisplayName> pair : additionalStandard) {
-                list.add(new PredefinedValueImpl<>(pair.getLeft(), low));
-                list.add(new PredefinedValueImpl<>(pair.getMiddle(), medium));
-                list.add(new PredefinedValueImpl<>(pair.getRight(), high));
-            }
-        }
-        return list.isEmpty() ? predefinedValues
-                : MouseCollections.addAll(PredefinedValue.class, predefinedValues, list);
+    @Override
+    protected Triple<IntegralType, IntegralType, IntegralType> getStandardValues() {
+        return calcStandard(getRange());
     }
 
     @Nonnull @Override
