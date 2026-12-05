@@ -58,10 +58,12 @@ public final class MocModelBinder {
 
         // 2. Migration when the file schema version is outdated
         Map<String, String> migratedData = null;
+        boolean             hasMigration = false;
         if (fileVersion < targetVersion) {
             ConfigBackupManager.createBackup(configFile, config.getName(), fileVersion, logger);
             Map<String, String> rawFlatData = collectFlatRawData(document, config);
             migratedData = config.getMigrator().migrate(fileVersion, targetVersion, rawFlatData, renamedPaths, logger);
+            hasMigration = config.getMigrator().canMigrate(fileVersion, targetVersion);
         }
 
         // 3. Main AST traversal and binding to MouseConfigImpl
@@ -69,15 +71,15 @@ public final class MocModelBinder {
             if (rootChild instanceof MocSectionNode sectionNode) {
                 ConfigSectImpl matchingSection = findRootSection(config, sectionNode.getName());
                 if (matchingSection != null) {
-                    bindSection(sectionNode, matchingSection, logger);
-                } else {
+                    bindSection(sectionNode, matchingSection, hasMigration, logger);
+                } else if (!hasMigration) {
                     logWarn(logger, "Section '{0}' from config file was not found in schema at {1}",
                             sectionNode.getName(), sectionNode.position());
                 }
             }
         }
 
-        // 4. Applying migration results (renamed or transformed paths)
+        // 4. Applying migration results (renamed, transformed, or newly added paths)
         if (migratedData != null && !migratedData.isEmpty()) {
             applyMigratedEntries(migratedData, config, logger);
         }
@@ -114,7 +116,7 @@ public final class MocModelBinder {
 
     // ==================== Binding AST nodes ====================
 
-    private static void bindSection(MocSectionNode node, ConfigSectImpl section, @Nullable MouseLogger logger) {
+    private static void bindSection(MocSectionNode node, ConfigSectImpl section, boolean hasMigration, @Nullable MouseLogger logger) {
         section.setByConfig = true;
 
         if (node.getDisabler() != null) {
@@ -127,16 +129,16 @@ public final class MocModelBinder {
             } else if (childNode instanceof MocSectionNode subSectionNode) {
                 ConfigSectBaseImpl child = findChild(section, subSectionNode.getName());
                 if (child instanceof ConfigSectImpl childSect) {
-                    bindSection(subSectionNode, childSect, logger);
-                } else {
+                    bindSection(subSectionNode, childSect, hasMigration, logger);
+                } else if (!hasMigration) {
                     logWarn(logger, "SubSection '{0}' was not found in parent '{1}' at {2}",
                             subSectionNode.getName(), section.getFullInternalName(), subSectionNode.position());
                 }
             } else if (childNode instanceof MocGroupNode groupNode) {
                 ConfigSectBaseImpl child = findChild(section, groupNode.getName());
                 if (child instanceof ConfigParGroupImpl<?> group) {
-                    bindGroup(groupNode, group, logger);
-                } else {
+                    bindGroup(groupNode, group, hasMigration, logger);
+                } else if (!hasMigration) {
                     logWarn(logger, "ParameterGroup '{0}' was not found in section '{1}' at {2}",
                             groupNode.getName(), section.getFullInternalName(), groupNode.position());
                 }
@@ -144,7 +146,7 @@ public final class MocModelBinder {
                 ConfigSectBaseImpl child = findChild(section, paramNode.name());
                 if (child instanceof ConfigParImpl<?> par) {
                     bindParameter(paramNode, par, logger);
-                } else {
+                } else if (!hasMigration) {
                     logWarn(logger, "Parameter '{0}' was not found in section '{1}' at {2}",
                             paramNode.name(), section.getFullInternalName(), paramNode.position());
                 }
@@ -163,7 +165,8 @@ public final class MocModelBinder {
         ValueParseResult      result = disPar.setDisabledRaw(node.rawValue());
         disPar.setByConfig = result.isCanBePassed();
         disPar.getConfigVal().setByConfig = result.isCanBePassed();
-        section.setDisabled(disPar.isDisabled());
+        // Do NOT call section.setDisabled() here: loadInternal() runs reloadCacheDirect() after full binding,
+        // which syncs isDisabled & propagates structurally without mid-parse listener/network side effects.
 
         if (result.isError()) {
             logWarn(logger, "Invalid value '{0}' for SectionDisabler '{1}' at {2}",
@@ -171,7 +174,7 @@ public final class MocModelBinder {
         }
     }
 
-    private static void bindGroup(MocGroupNode node, ConfigParGroupImpl<?> group, @Nullable MouseLogger logger) {
+    private static void bindGroup(MocGroupNode node, ConfigParGroupImpl<?> group, boolean hasMigration, @Nullable MouseLogger logger) {
         group.setByConfig = true;
 
         if (node.getDisabler() != null) {
@@ -182,7 +185,7 @@ public final class MocModelBinder {
             if (childNode instanceof MocDisablerNode disablerNode) {
                 bindGroupDisabler(disablerNode, group, logger);
             } else if (childNode instanceof MocParameterNode subParamNode) {
-                bindGroupSubParameter(subParamNode, group, logger);
+                bindGroupSubParameter(subParamNode, group, hasMigration, logger);
             }
         }
     }
@@ -198,7 +201,7 @@ public final class MocModelBinder {
         ValueParseResult      result = disPar.setDisabledRaw(node.rawValue());
         disPar.setByConfig = result.isCanBePassed();
         disPar.getConfigVal().setByConfig = result.isCanBePassed();
-        group.setDisabled(disPar.isDisabled());
+        // Do NOT call group.setDisabled() here: loadInternal() runs reloadCacheDirect() after full binding.
 
         if (result.isError()) {
             logWarn(logger, "Invalid value '{0}' for ParGroupDisabler '{1}' at {2}",
@@ -206,12 +209,15 @@ public final class MocModelBinder {
         }
     }
 
-    private static void bindGroupSubParameter(MocParameterNode node, ConfigParGroupImpl<?> group, @Nullable MouseLogger logger) {
+
+    private static void bindGroupSubParameter(
+            MocParameterNode node, ConfigParGroupImpl<?> group, boolean hasMigration, @Nullable MouseLogger logger
+    ) {
         ConfigVal<?> valChild = findGroupValue(group, node.name());
         if (valChild instanceof ConfigValImpl<?> impl) {
             applyRawToVal(impl, node.rawValue(), node.position(),
                     group.getFullInternalName() + "." + node.name(), logger);
-        } else {
+        } else if (!hasMigration) {
             logWarn(logger, "Value '{0}' of ParameterGroup '{1}' was not found in schema at {2}",
                     node.name(), group.getFullInternalName(), node.position());
         }
@@ -313,12 +319,15 @@ public final class MocModelBinder {
     private static void applyMigratedEntries(Map<String, String> migratedData, MouseConfigImpl config, @Nullable MouseLogger logger) {
         for (Map.Entry<String, String> entry : migratedData.entrySet()) {
             ConfigVal<? extends CustomType<?>> val = config.getVal(entry.getKey());
-            if (val instanceof ConfigValImpl<?> impl && !impl.setByConfig) {
+            if (val instanceof ConfigValImpl<?> impl) {
                 String           normalized = MocValueFormatter.normalizeRawValueForType(impl, entry.getValue());
                 ValueParseResult res        = impl.setValueRaw(normalized);
                 impl.setByConfig = res.isCanBePassed();
                 if (impl.getOwner() != null) {
                     impl.getOwner().setByConfig = true;
+                    if (impl.getOwner().parent != null) {
+                        impl.getOwner().parent.setByConfig = true;
+                    }
                 }
                 if (res.isError()) {
                     logWarn(logger, "Migrated value '{0}' failed to parse for '{1}'", entry.getValue(), entry.getKey());

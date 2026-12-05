@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 @ParametersAreNonnullByDefault
 public abstract class ConfigSectBaseImpl implements ConfigSectBase {
     @Nonnull protected volatile DisplayName                                         name;
-    @Nullable protected         ConfigSectBaseImpl                                  parent;
+    @Nullable public            ConfigSectBaseImpl                                  parent;
     @Nullable protected final   String                                              comment;
     protected                   ImmutableDisplayNameMap.Mutable<ConfigSectBaseImpl> children;
     protected final             boolean                                             canBeDisabled;

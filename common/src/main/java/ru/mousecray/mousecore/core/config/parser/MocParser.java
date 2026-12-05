@@ -94,12 +94,18 @@ public final class MocParser {
             i++;
         }
 
-        if (i >= lineTokens.size()) return;
+        if (i >= lineTokens.size()) {
+            // Empty continuation line inside a multi-line parameter (depth is greater than param's depth)
+            if (lastAppendedNode instanceof MocParameterNode paramNode && depth > paramNode.depth()) {
+                appendMultilineContinuation(paramNode, "", true);
+            }
+            return;
+        }
 
         MocToken       first   = lineTokens.get(i);
         SourcePosition linePos = first.position();
 
-        // 1. File header headers (⚑ Schema version / 🌏️ Language)
+        // 1. File headers (⚑ Schema version / 🌏️ Language)
         if (first.is(MocTokenType.HEADER_SCHEMA)) {
             parseSchemaHeader(lineTokens, i + 1);
             return;
@@ -112,6 +118,7 @@ public final class MocParser {
         // 2. Closing a section and a group
         if (first.is(MocTokenType.SECTION_CORNER)) {
             closeSectionAtDepth(depth);
+            pendingMetadata = new MocMetadata();
             lastAppendedNode = null;
             return;
         }
@@ -119,6 +126,7 @@ public final class MocParser {
             if (!groupStack.isEmpty()) {
                 groupStack.pop().setClosed(true);
             }
+            pendingMetadata = new MocMetadata();
             lastAppendedNode = null;
             return;
         }
@@ -152,7 +160,7 @@ public final class MocParser {
             parseParameter(decl.type(), lineTokens, i + 1, depth, inlineStates, linePos);
         } else if (first.is(MocTokenType.RAW_VALUE) && lastAppendedNode instanceof MocParameterNode paramNode) {
             // Continuation line of a multi-line value
-            appendMultilineContinuation(paramNode, first.text());
+            appendMultilineContinuation(paramNode, first.text(), false);
         }
     }
 
@@ -224,12 +232,13 @@ public final class MocParser {
         MocMetadata  meta  = consumePendingMetadata(inlineStates);
         MocGroupNode group = new MocGroupNode(name, depth, meta, pos);
 
-        MocSectionNode parentSection = findParentSection(depth);
-        if (parentSection == null && depth > 0) parentSection = findParentSection(depth - 1);
+        MocSectionNode parentSection = depth > 0 ? findParentSection(depth - 1) : null;
 
         if (parentSection != null) parentSection.addChild(group);
         else document.addChild(group);
 
+        // Groups cannot be nested; recover cleanly if previous group missed '⟫'
+        groupStack.clear();
         groupStack.push(group);
         lastAppendedNode = group;
     }
@@ -263,8 +272,7 @@ public final class MocParser {
         if (kind.isSubParameter() && !groupStack.isEmpty()) {
             groupStack.peek().addChild(param);
         } else {
-            MocSectionNode parentSection = findParentSection(depth);
-            if (parentSection == null && depth > 0) parentSection = findParentSection(depth - 1);
+            MocSectionNode parentSection = depth > 0 ? findParentSection(depth - 1) : null;
 
             if (parentSection != null) parentSection.addChild(param);
             else document.addChild(param);
@@ -291,9 +299,9 @@ public final class MocParser {
         return MocContainerKind.NONE;
     }
 
-    private void appendMultilineContinuation(MocParameterNode param, String extraLine) {
-        if (extraLine.isEmpty()) return;
-        String combined = param.rawValue().isEmpty() ? extraLine : param.rawValue() + "\n" + extraLine;
+    private void appendMultilineContinuation(MocParameterNode param, String extraLine, boolean allowEmpty) {
+        if (!allowEmpty && extraLine.isEmpty()) return;
+        String combined = param.rawValue().isEmpty() && !allowEmpty ? extraLine : param.rawValue() + "\n" + extraLine;
 
         MocParameterNode updated = new MocParameterNode(
                 param.name(), combined, param.kind(),
@@ -301,20 +309,12 @@ public final class MocParser {
         );
 
         if (param.kind().isSubParameter() && !groupStack.isEmpty()) {
-            replaceLastChild(groupStack.peek().getChildren(), updated);
+            groupStack.peek().replaceLastChild(updated);
         } else {
-            MocSectionNode sect = findParentSection(param.depth());
-            if (sect == null && param.depth() > 0) sect = findParentSection(param.depth() - 1);
-            if (sect != null) replaceLastChild(sect.getChildren(), updated);
+            MocSectionNode sect = param.depth() > 0 ? findParentSection(param.depth() - 1) : null;
+            if (sect != null) sect.replaceLastChild(updated);
         }
         lastAppendedNode = updated;
-    }
-
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    private void replaceLastChild(List list, MocNode newNode) {
-        if (list instanceof ArrayList al && !al.isEmpty()) {
-            al.set(al.size() - 1, newNode);
-        }
     }
 
     private void parseCommentOrMetadata(List<MocToken> line, int idx, SourcePosition pos) {
@@ -411,7 +411,7 @@ public final class MocParser {
     private void closeSectionAtDepth(int depth) {
         MocSectionNode sec = sectionDepthMap.get(depth);
         if (sec != null) sec.setClosed(true);
-        sectionDepthMap.keySet().removeIf(d -> d > depth);
+        sectionDepthMap.keySet().removeIf(d -> d >= depth);
     }
 
     private void cleanDeeperSections(int currentDepth) {

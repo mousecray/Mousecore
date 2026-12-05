@@ -48,4 +48,9 @@ public final class MocGroupNode implements MocNode {
 
     public boolean isClosed()                                   { return isClosed; }
     public void setClosed(boolean closed)                       { isClosed = closed; }
+
+    public void replaceLastChild(MocNode newNode) {
+        Objects.requireNonNull(newNode);
+        if (!children.isEmpty()) children.set(children.size() - 1, newNode);
+    }
 }

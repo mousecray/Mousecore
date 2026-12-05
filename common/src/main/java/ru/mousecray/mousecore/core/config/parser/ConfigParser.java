@@ -152,10 +152,7 @@ public final class ConfigParser {
 
                                 // 1. Section comment
                                 if (fullSect.getComment() != null) {
-                                    for (String s : MouseStrings.splitWordsBaseOnLength(fullSect.getComment(), delimiter, 120)) {
-                                        fileWriter.write(MouseStrings.format("{0}{1} {2}", bordersTab, comment, s));
-                                        fileWriter.newLine();
-                                    }
+                                    writeCommentLines(fileWriter, bordersTab, fullSect.getComment());
                                 }
 
                                 // 2. Explicitly specified Side and States of the section
@@ -185,10 +182,7 @@ public final class ConfigParser {
 
                                 boolean hasComment = par.getComment() != null;
                                 if (hasComment) {
-                                    for (String s : MouseStrings.splitWordsBaseOnLength(par.getComment(), delimiter, 120)) {
-                                        fileWriter.write(MouseStrings.format("{0}{1} {2}", bordersTab, comment, s));
-                                        fileWriter.newLine();
-                                    }
+                                    writeCommentLines(fileWriter, bordersTab, par.getComment());
                                 }
 
                                 if (section instanceof ConfigParImpl<?> parImpl) {
@@ -340,7 +334,8 @@ public final class ConfigParser {
     ) throws IOException {
         PlusMinusType      def       = disablePar.getValue().getDefaultValue();
         PredefinedValue<?> configure = disablePar.getValue().getCurrConfigureFromValue(def);
-        String             defString = configure != null ? configure.getName().getDisplayName() : def.toString();
+        String defString = (configure != null ? configure.getName().getDisplayName() : def.toString())
+                .replace("\r\n", " ").replace("\n", " ");
 
         writer.write(MouseStrings.format("{0}{1} {2}{3} {4}",
                 prefixTab, comment,
@@ -359,10 +354,43 @@ public final class ConfigParser {
             }
         }
 
+        if (disablePar.getValue().saveConstraints()) {
+            List<? extends Constraint> constraints = disablePar.getValue().getConstraints();
+            if (!constraints.isEmpty()) {
+                for (String s : groupConstraintsBaseOnLength(
+                        config,
+                        dictionary.getLocaleForLocale(disablePar.getValue().getConstraintsLocaleType()),
+                        parEqual, delimiter,
+                        dictionary.getLocaleForLocale(ConfigLocaleType.DISABLED_STATE),
+                        constrDisabled, constrRelation,
+                        constrEqual, constrLess, constrMore, constrLessOrEqual, constrMoreOrEqual, constrNotEqual,
+                        constraints, 120
+                )) {
+                    writer.write(MouseStrings.format("{0}{1} {2}", prefixTab, comment, s));
+                    writer.newLine();
+                }
+            }
+        }
+
         writer.write(MouseStrings.format("{0}{1} {2} {3} {4}",
                 prefixTab, icon,
                 disablePar.getName().getDisplayName(), parEqual, disablePar.getValue().value.toString()));
         writer.newLine();
+    }
+
+    @SuppressWarnings("DataFlowIssue")
+    private static void writeCommentLines(BufferedWriter writer, String prefix, String commentText) throws IOException {
+        for (String paragraph : commentText.split("\\r?\\n")) {
+            if (paragraph.isEmpty()) {
+                writer.write(prefix + comment);
+                writer.newLine();
+            } else {
+                for (String s : MouseStrings.splitWordsBaseOnLength(paragraph, delimiter, 120)) {
+                    writer.write(MouseStrings.format("{0}{1} {2}", prefix, comment, s));
+                    writer.newLine();
+                }
+            }
+        }
     }
 
     @SuppressWarnings("DataFlowIssue")
@@ -440,9 +468,10 @@ public final class ConfigParser {
             }
             CustomType<?>      def       = (CustomType<?>) configVal.getDefaultValue();
             PredefinedValue<?> configure = configVal.getCurrConfigureFromValue(def);
-            String defString = configure != null
+            String defString = (configure != null
                     ? configure.getName().getDisplayName()
-                    : MouseNumbers.formatObjectIfNumber(def, false, true);
+                    : MouseNumbers.formatObjectIfNumber(def, false, true))
+                    .replace("\r\n", " ").replace("\n", " ");
 
             writer.write(MouseStrings.format("{0}{1} {2}{3} {4}",
                     bordersTab, comment,
@@ -710,8 +739,10 @@ public final class ConfigParser {
         lines.add(title != null ? title + ": " : "");
         boolean first = true;
         for (Map.Entry<Object, List<String>> entry : groups.entrySet()) {
+            String formattedKey = MouseNumbers.formatObjectIfNumber(entry.getKey(), false, true)
+                    .replace("\r\n", " ").replace("\n", " ");
             String valLine = entry.getValue().stream().map(s -> "[" + s + "]").collect(Collectors.joining(", ", "«", "»"))
-                    + " " + equal + " " + MouseNumbers.formatObjectIfNumber(entry.getKey(), false, true);
+                    + " " + equal + " " + formattedKey;
             int    lineIndex = lines.size() - 1;
             String line      = lines.get(lineIndex);
             if (line.isEmpty()) lines.set(lineIndex, valLine);
@@ -722,13 +753,14 @@ public final class ConfigParser {
         return lines;
     }
 
+    @SuppressWarnings("rawtypes")
     private static List<String> groupConstraintsBaseOnLength(
             MouseConfigImpl config,
             @Nullable String title, @Nullable String equal, @Nullable String delimiter, @Nullable String disabledState,
             @Nullable String constrDisabled, @Nullable String constrRelation, @Nullable String constrEqual,
             @Nullable String constrLess, @Nullable String constrMore, @Nullable String constrLessOrEqual,
             @Nullable String constrMoreOrEqual, @Nullable String constrNotEqual,
-            List<Constraint<? extends CustomType<?>>> constraints, int maxLength
+            List<? extends Constraint> constraints, int maxLength
     ) {
         if (constraints.isEmpty()) return Collections.emptyList();
 

@@ -54,9 +54,7 @@ public final class MocLexer {
     public List<MocToken> tokenize() {
         List<MocToken> tokens = new ArrayList<>();
 
-        while (!isAtEnd()) {
-            tokenizeLine(tokens);
-        }
+        while (!isAtEnd()) tokenizeLine(tokens);
 
         tokens.add(new MocToken(MocTokenType.EOF, "", currentPosition()));
         return tokens;
@@ -69,7 +67,9 @@ public final class MocLexer {
         if (consumeNewlineIfPresent(out)) return;
 
         // 1. Indents '│'
+        boolean hasBorder = false;
         while (!isAtEnd() && match(MocTokenType.SECTION_BORDER.getSymbol())) {
+            hasBorder = true;
             out.add(new MocToken(MocTokenType.SECTION_BORDER, MocTokenType.SECTION_BORDER.getSymbol(),
                     new SourcePosition(line, column - 1)));
             skipInlineWhitespace();
@@ -88,12 +88,6 @@ public final class MocLexer {
         }
         if (match(MocTokenType.HEADER_LANG.getSymbol())) {
             if (!isAtEnd() && peek() == (char) 0xFE0F) advance();
-            out.add(new MocToken(MocTokenType.HEADER_LANG, MocTokenType.HEADER_LANG.getSymbol(), pos));
-            emitRestOfLineAsRaw(out);
-            consumeNewlineIfPresent(out);
-            return;
-        }
-        if (match(MocTokenType.HEADER_LANG.getSymbol())) {
             out.add(new MocToken(MocTokenType.HEADER_LANG, MocTokenType.HEADER_LANG.getSymbol(), pos));
             emitRestOfLineAsRaw(out);
             consumeNewlineIfPresent(out);
@@ -152,17 +146,14 @@ public final class MocLexer {
 
         if (declType != null) {
             out.add(new MocToken(declType, declType.getSymbol(), declPos));
-            if (declType == MocTokenType.SECTION_START) {
-                tokenizeSectionHeaderRest(out);
-            } else {
-                tokenizeArrowHeaderRest(out);
-            }
+            if (declType == MocTokenType.SECTION_START) tokenizeSectionHeaderRest(out);
+            else tokenizeArrowHeaderRest(out);
             consumeNewlineIfPresent(out);
             return;
         }
 
-        // 7. Decorative header divider (───...) is ignored if it is in the header
-        if (peek() == '─' || peek() == '═') {
+        // 7. Decorative header divider (───...) is ignored only at root level (header)
+        if (!hasBorder && (peek() == '─' || peek() == '═')) {
             skipRestOfLine();
             consumeNewlineIfPresent(out);
             return;
@@ -219,7 +210,10 @@ public final class MocLexer {
                 String valPart = trim(rest.substring(asciiArrowIdx + 2));
                 out.add(new MocToken(MocTokenType.IDENTIFIER, name, namePos));
                 out.add(new MocToken(MocTokenType.ARROW, "->", new SourcePosition(line, namePos.column() + asciiArrowIdx)));
-                if (!valPart.isEmpty()) {
+                if (valPart.equals(MocTokenType.GROUP_OPEN.getSymbol())) {
+                    out.add(new MocToken(MocTokenType.GROUP_OPEN, MocTokenType.GROUP_OPEN.getSymbol(),
+                            new SourcePosition(line, namePos.column() + asciiArrowIdx + 2)));
+                } else if (!valPart.isEmpty()) {
                     out.add(new MocToken(MocTokenType.RAW_VALUE, valPart,
                             new SourcePosition(line, namePos.column() + asciiArrowIdx + 2)));
                 }

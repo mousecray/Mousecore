@@ -211,8 +211,7 @@ public final class MocValueFormatter {
 
         // If this is a predefined name (alias), return it as is for matching in setValueRaw
         if (configVal.canBeConfigured()) {
-            for (Object pvObj : configVal.getConfigureValues()) {
-                PredefinedValue<?> pv = (PredefinedValue<?>) pvObj;
+            for (PredefinedValue<?> pv : configVal.getConfigureValues()) {
                 if (pv.getName().matches(clean)) return clean;
             }
         }
@@ -222,7 +221,9 @@ public final class MocValueFormatter {
             String s = stripPrefix(clean, ConfigParser.mapStart);
             s = s.replace(ConfigParser.mapOpen, "{")
                     .replace(ConfigParser.mapClose, "}")
-                    .replace(ConfigParser.mapArrow, "->");
+                    .replace(ConfigParser.mapArrow, "->")
+                    .replace("\r\n", " ")
+                    .replace("\n", " ");
             return s.trim();
         }
 
@@ -230,7 +231,9 @@ public final class MocValueFormatter {
         if (configVal instanceof ConfigValTableImpl || configVal instanceof ConfigValMatrixImpl) {
             String s = stripPrefix(clean, ConfigParser.tableStart);
             s = s.replace(ConfigParser.tableOpen, "[")
-                    .replace(ConfigParser.tableClose, "]");
+                    .replace(ConfigParser.tableClose, "]")
+                    .replace("\r\n", " ")
+                    .replace("\n", " ");
             // Insert ';' between adjacent rows ⟧ ⟦ if they are on the same line
             s = s.replaceAll(ConfigParser.rowClose + "\\s*" + ConfigParser.rowOpen, "); (");
             s = s.replace(ConfigParser.rowOpen, "(")
@@ -244,7 +247,9 @@ public final class MocValueFormatter {
             String s = stripPrefix(clean, ConfigParser.tupleStart);
             s = s.replace(ConfigParser.rowOpen, "(")
                     .replace(ConfigParser.rowClose, ")")
-                    .replace(ConfigParser.columnSep, ",");
+                    .replace(ConfigParser.columnSep, ",")
+                    .replace("\r\n", " ")
+                    .replace("\n", " ");
             return s.trim();
         }
 
