@@ -76,5 +76,5 @@ public class ConfigValPercentImpl extends ConfigValNumberImpl<PercentType> imple
         } catch (ValueFormatException ignore) { return VariableValue.create(); }
     }
 
-    @Override protected boolean saveRules() { return false; }
+    @Override public boolean saveRules() { return false; }
 }

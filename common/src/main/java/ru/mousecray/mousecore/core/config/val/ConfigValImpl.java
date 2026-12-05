@@ -64,8 +64,8 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
     protected final     List<Constraint<? extends CustomType<?>>> constraints     = new ArrayList<>();
 
     protected volatile boolean isNewState;
-    protected volatile boolean setByConfig;
-    protected volatile V       value;
+    public volatile    boolean setByConfig;
+    public volatile    V       value;
     protected volatile V       constrainedValue;
     protected volatile boolean constrainedDisabled;
 
@@ -164,22 +164,22 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
         return isValueDisabled() ? disabledValue : constrainedValue;
     }
 
-    @Override public final V getDisabledValue()                              { return disabledValue; }
-    @Override public final V getDefaultValue()                               { return defaultValue; }
-    protected final V getConstrainedValue()                                  { return constrainedValue; }
+    @Override public final V getDisabledValue()                           { return disabledValue; }
+    @Override public final V getDefaultValue()                            { return defaultValue; }
+    protected final V getConstrainedValue()                               { return constrainedValue; }
 
-    @Nullable @Override public ConfigParBaseImpl<?> getOwner()               { return owner; }
-    @Nullable protected PredefinedValue<V> getCurrentConfigure()             { return currentConfigure; }
-    @Nullable protected Function<ConfigVal<V>, String> getSpecificDataType() { return specificDataType; }
+    @Nullable @Override public ConfigParBaseImpl<?> getOwner()            { return owner; }
+    @Nullable protected PredefinedValue<V> getCurrentConfigure()          { return currentConfigure; }
+    @Nullable public Function<ConfigVal<V>, String> getSpecificDataType() { return specificDataType; }
 
-    protected final ImmutableList<Constraint> getConstraints()               { return ImmutableList.copyOf(constraints); }
-    protected final ImmutableList<PredefinedValue<V>> getConfigureValues()   { return ImmutableList.copyOf(configureValues); }
+    public final ImmutableList<Constraint> getConstraints()               { return ImmutableList.copyOf(constraints); }
+    public final ImmutableList<PredefinedValue<V>> getConfigureValues()   { return ImmutableList.copyOf(configureValues); }
 
-    @Override public boolean canBeConfigured()                               { return !configureValues.isEmpty(); }
-    @Override public boolean canBeConstrained()                              { return !constraints.isEmpty(); }
-    @Override public boolean canBeDisabled()                                 { return (owner != null && owner.canBeDisabled()) || hasDisablingConstraints(); }
-    @Override public boolean isDisabled()                                    { return isValueDisabled(); }
-    public boolean isConstrainedDisabled()                                   { return constrainedDisabled; }
+    @Override public boolean canBeConfigured()                            { return !configureValues.isEmpty(); }
+    @Override public boolean canBeConstrained()                           { return !constraints.isEmpty(); }
+    @Override public boolean canBeDisabled()                              { return (owner != null && owner.canBeDisabled()) || hasDisablingConstraints(); }
+    @Override public boolean isDisabled()                                 { return isValueDisabled(); }
+    public boolean isConstrainedDisabled()                                { return constrainedDisabled; }
 
     public boolean hasDisablingConstraints() {
         for (Constraint<? extends CustomType<?>> c : constraints) if (c.getType() == Constraint.ConstraintType.DISABLED) return true;
@@ -874,12 +874,12 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
         }
     }
 
-    protected boolean saveType()            { return true; }
-    protected boolean saveDefaultValue()    { return true; }
-    protected boolean saveDisabledValue()   { return true; }
-    protected boolean saveConfigureValues() { return !configureValues.isEmpty(); }
-    protected boolean saveConstraints()     { return !constraints.isEmpty(); }
-    protected boolean saveRules()           { return true; }
+    public boolean saveType()             { return true; }
+    public boolean saveDefaultValue()     { return true; }
+    protected boolean saveDisabledValue() { return true; }
+    public boolean saveConfigureValues()  { return !configureValues.isEmpty(); }
+    public boolean saveConstraints()      { return !constraints.isEmpty(); }
+    public boolean saveRules()            { return true; }
 
     @Override
     public String toString() {
@@ -899,12 +899,12 @@ public abstract class ConfigValImpl<V extends CustomType<?>> implements ConfigVa
     @Override public boolean isLoaded()                                             { return owner != null && owner.isLoaded(); }
     public void setOwner(@Nullable ConfigParBaseImpl<?> owner)                      { this.owner = owner; }
 
-    protected ILocaleType getConstraintsLocaleType()                                { return ConfigLocaleType.CONSTRAINTS; }
-    protected ILocaleType getPredefinedLocaleType()                                 { return ConfigLocaleType.PREDEFINED; }
-    protected ILocaleType getDefaultLocaleType()                                    { return ConfigLocaleType.DEFAULT; }
+    public ILocaleType getConstraintsLocaleType()                                   { return ConfigLocaleType.CONSTRAINTS; }
+    public ILocaleType getPredefinedLocaleType()                                    { return ConfigLocaleType.PREDEFINED; }
+    public ILocaleType getDefaultLocaleType()                                       { return ConfigLocaleType.DEFAULT; }
     protected ILocaleType getDisabledLocaleType()                                   { return ConfigLocaleType.DISABLED; }
-    protected ILocaleType getTypeLocaleType()                                       { return ConfigLocaleType.TYPE; }
-    protected ILocaleType getTypeLocaleRules()                                      { return ConfigLocaleType.RULES; }
+    public ILocaleType getTypeLocaleType()                                          { return ConfigLocaleType.TYPE; }
+    public ILocaleType getTypeLocaleRules()                                         { return ConfigLocaleType.RULES; }
 
     @Override public boolean hasConfig()                                            { return owner != null && owner.getConfig() != null; }
     @SuppressWarnings("DataFlowIssue") @Override public MouseConfigImpl getConfig() { return owner.getConfig(); }

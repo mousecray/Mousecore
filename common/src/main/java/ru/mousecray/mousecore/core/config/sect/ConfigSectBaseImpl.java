@@ -53,7 +53,7 @@ public abstract class ConfigSectBaseImpl implements ConfigSectBase {
 
     protected final Map<ConfigLang, String> localizedComments = new EnumMap<>(ConfigLang.class);
 
-    protected volatile boolean setByConfig;
+    public volatile    boolean setByConfig;
     protected volatile boolean isDisabled;
     protected volatile boolean isStructurallyDisabled;
 

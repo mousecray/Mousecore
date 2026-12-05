@@ -39,6 +39,7 @@ import ru.mousecray.mousecore.core.config.migration.ConfigStructureMeta;
 import ru.mousecray.mousecore.core.config.par.ConfigParBaseImpl;
 import ru.mousecray.mousecore.core.config.par.ConfigParImpl;
 import ru.mousecray.mousecore.core.config.par.group.ConfigParGroupImpl;
+import ru.mousecray.mousecore.core.config.parser.ConfigParser;
 import ru.mousecray.mousecore.core.config.sect.ConfigSectBaseImpl;
 import ru.mousecray.mousecore.core.config.sect.ConfigSectImpl;
 import ru.mousecray.mousecore.core.config.sync.ConfigSyncManager;
@@ -75,7 +76,7 @@ import java.util.stream.Stream;
 public class MouseConfigImpl implements MouseConfig {
     protected final          String                                          name;
     protected final          File                                            path;
-    protected final          ImmutableDisplayNameMap.Mutable<ConfigSectImpl> sections      = new ImmutableDisplayNameMap.Mutable<>();
+    public final             ImmutableDisplayNameMap.Mutable<ConfigSectImpl> sections      = new ImmutableDisplayNameMap.Mutable<>();
     public final             ConfigParser                                    parser;
     @Nullable public         MouseLogger                                     logger;
     @Nonnull protected final ConfigDictionaryImpl                            dictionary;
@@ -275,8 +276,7 @@ public class MouseConfigImpl implements MouseConfig {
         return section;
     }
 
-    @SuppressWarnings({ "DataFlowIssue" }) @Nullable
-    protected ConfigVal<? extends CustomType<?>> getVal(@Nullable String fullName) {
+    @SuppressWarnings({ "DataFlowIssue" }) @Nullable public ConfigVal<? extends CustomType<?>> getVal(@Nullable String fullName) {
         if (fullName == null) return null;
         fullName = MouseStrings.trimWith(fullName, true, '.');
         if (fullName.isEmpty()) return null;
@@ -600,7 +600,7 @@ public class MouseConfigImpl implements MouseConfig {
     }
 
 
-    void write(Consumer<ConfigSectBaseImpl> startAction, Consumer<ConfigSectBaseImpl> endAction) {
+    public void write(Consumer<ConfigSectBaseImpl> startAction, Consumer<ConfigSectBaseImpl> endAction) {
         sections.forEach((key, section) -> section.write(startAction, endAction));
     }
 

@@ -241,8 +241,8 @@ public abstract class ConfigValNumberImpl<
     @Override public VariableValue<T> getMinValue() { return getRange().isEmpty() ? create() : create(getRange().getMinValue()); }
     @Override public VariableValue<T> getMaxValue() { return getRange().isEmpty() ? create() : create(getRange().getMaxValue()); }
 
-    protected ILocaleType getRangeLocaleType()      { return ConfigLocaleType.RANGE; }
-    protected boolean saveRange()                   { return true; }
+    public ILocaleType getRangeLocaleType()         { return ConfigLocaleType.RANGE; }
+    public boolean saveRange()                      { return true; }
 
     @Override
     protected T adaptValue(T value) {

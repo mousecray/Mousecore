@@ -127,5 +127,5 @@ public class ConfigValPlusMinusImpl extends ConfigValLogicalImpl<PlusMinusType> 
         } catch (ValueFormatException ignore) { return VariableValue.create(); }
     }
 
-    @Override protected boolean saveRules() { return false; }
+    @Override public boolean saveRules() { return false; }
 }

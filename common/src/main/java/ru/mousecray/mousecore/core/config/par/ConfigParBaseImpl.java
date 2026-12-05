@@ -30,7 +30,7 @@ import java.util.Objects;
 
 @ParametersAreNonnullByDefault
 public abstract class ConfigParBaseImpl<T extends CustomType<?>> extends ConfigSectBaseImpl implements ConfigParBase<T> {
-    @Nonnull protected final ImmutableDisplayNameMap<ConfigVal<?>> values = new ImmutableDisplayNameMap.Mutable<>();
+    @Nonnull public final    ImmutableDisplayNameMap<ConfigVal<?>> values = new ImmutableDisplayNameMap.Mutable<>();
     @Nonnull protected final DisplayName                           firstValName;
 
     public ConfigParBaseImpl(
