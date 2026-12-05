@@ -1,9 +1,11 @@
-/*******************************************************************************
+/*
+ * ***************************************************************************
  * Copyright © 2026 mousecray
  * Licensed under the GNU Lesser General Public License, Version 3.0
- ******************************************************************************/
+ * **************************************************************************
+ */
 
-package ru.mousecray.mousecore.api.client.gui.component.texture;
+package ru.mousecray.mousecore.core.client.gui.component.texture;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;

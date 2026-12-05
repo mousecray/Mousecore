@@ -1,9 +1,11 @@
-/*******************************************************************************
+/*
+ * ***************************************************************************
  * Copyright © 2026 mousecray
  * Licensed under the GNU Lesser General Public License, Version 3.0
- ******************************************************************************/
+ * **************************************************************************
+ */
 
-package ru.mousecray.mousecore.api.client.gui.component.lang;
+package ru.mousecray.mousecore.core.client.gui.component.lang;
 
 import net.minecraft.client.resources.I18n;
 import net.minecraftforge.fml.relauncher.Side;
