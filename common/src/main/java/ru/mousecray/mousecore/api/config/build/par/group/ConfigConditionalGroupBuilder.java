@@ -8,14 +8,14 @@
 package ru.mousecray.mousecore.api.config.build.par.group;
 
 import ru.mousecray.mousecore.api.DisplayName;
-import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.IConfigListOwnerBuilder;
 import ru.mousecray.mousecore.api.config.build.val.ConfigListBuilder;
 import ru.mousecray.mousecore.api.config.build.val.list.ConfigOtherListBuilder;
 import ru.mousecray.mousecore.api.config.val.ConfigVal;
 import ru.mousecray.mousecore.api.customtype.CustomType;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 
-public interface ConfigConditionalGroupBuilder<VAL extends CustomType<?>, TARGET extends CustomType<?>> extends AbstractConfigChildBuilder {
+public interface ConfigConditionalGroupBuilder<VAL extends CustomType<?>, TARGET extends CustomType<?>> extends IConfigListOwnerBuilder {
     ConfigConditionalGroupBuilder<VAL, TARGET> setMainValue(DisplayName name, ConfigVal<VAL> value, VAL fallback);
     ConfigConditionalGroupBuilder<VAL, TARGET> setMainValue(String displayName, ConfigVal<VAL> value, VAL fallback);
     ConfigConditionalGroupBuilder<VAL, TARGET> setMainValueKey(String translationKey, ConfigVal<VAL> value, VAL fallback);

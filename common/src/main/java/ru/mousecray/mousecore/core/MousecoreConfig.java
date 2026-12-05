@@ -7,21 +7,227 @@
 
 package ru.mousecray.mousecore.core;
 
-public class MousecoreConfig {
-    public static final Dump BLOCK_STATE_CACHE            = new Dump();
-    public static final Dump BLOCK_STATE_CACHE_DATA       = new Dump();
-    public static final Dump ITEM_STATE_CACHE             = new Dump();
-    public static final Dump ITEM_STATE_CACHE_DATA        = new Dump();
-    public static final Dump ENTITY_STATE_CACHE           = new Dump();
-    public static final Dump ENTITY_STATE_CACHE_DATA      = new Dump();
-    public static final Dump EFFECT_STATE_CACHE           = new Dump();
-    public static final Dump EFFECT_STATE_CACHE_DATA      = new Dump();
-    public static final Dump ENCHANTMENT_STATE_CACHE      = new Dump();
-    public static final Dump ENCHANTMENT_STATE_CACHE_DATA = new Dump();
+import ru.mousecray.mousecore.api.anno.FieldsAreNonnullByDefault;
+import ru.mousecray.mousecore.api.config.MouseConfig;
+import ru.mousecray.mousecore.api.config.utils.ConfigLang;
+import ru.mousecray.mousecore.api.config.val.logic.ConfigValPlusMinus;
+import ru.mousecray.mousecore.api.log.MouseLogger;
 
-    public static class Dump {
-        public boolean getBooleanAnyway() {
-            return true;
-        }
+@FieldsAreNonnullByDefault
+public class MousecoreConfig {
+    private final MouseConfig internal;
+
+    public final ConfigValPlusMinus BLOCK_STATE_CACHE;
+    public final ConfigValPlusMinus BLOCK_STATE_CACHE_DATA;
+    public final ConfigValPlusMinus ITEM_STATE_CACHE;
+    public final ConfigValPlusMinus ITEM_STATE_CACHE_DATA;
+    public final ConfigValPlusMinus ENTITY_STATE_CACHE;
+    public final ConfigValPlusMinus ENTITY_STATE_CACHE_DATA;
+    public final ConfigValPlusMinus EFFECT_STATE_CACHE;
+    public final ConfigValPlusMinus EFFECT_STATE_CACHE_DATA;
+    public final ConfigValPlusMinus ENCHANTMENT_STATE_CACHE;
+    public final ConfigValPlusMinus ENCHANTMENT_STATE_CACHE_DATA;
+
+    @SuppressWarnings("DataFlowIssue")
+    public MousecoreConfig(String modId, String folderName, MouseLogger logger) {
+        //@formatter:off
+        internal =
+        MouseConfig
+        .create(modId, Const.FILE_GENERAL_NAME, "config/" + folderName, logger)
+            .setAutoDisable()
+
+            .createDictionary()
+                .setDefaults()
+            .buildDictionary()
+
+            /* SECTIONS */
+            .createSection(null, Const.SECT_CACHE_NAME, "Cache")
+                .setDisplayName(ConfigLang.RU_RU, "Кэширование")
+                .setComment("Global settings for caching Mousecore state wrappers and their computed Minecraft properties.")
+                .setComment(ConfigLang.RU_RU, "Глобальные настройки кэширования обёрток состояний Mousecore и их вычисляемых свойств Minecraft.")
+                .createDisabler()
+                .buildDisabler()
+            .buildSection()
+
+            /* SUB-SECTIONS */
+            .createSection(Const.SECT_CACHE, Const.SECT_CACHE_BLOCK_STATE_NAME, "BlockState")
+                .setDisplayName(ConfigLang.RU_RU, "Состояния блоков (BlockState)")
+                .setComment("Caching settings for MouseBlockState wrappers and block properties (hardness, shapes, tags, etc.).")
+                .setComment(ConfigLang.RU_RU, "Настройки кэширования обёрток MouseBlockState и свойств блоков (прочность, коллизия, теги и т.д.).")
+                .createDisabler()
+                .buildDisabler()
+            .buildSection()
+
+            .createSection(Const.SECT_CACHE, Const.SECT_CACHE_ITEM_STATE_NAME, "ItemState")
+                .setDisplayName(ConfigLang.RU_RU, "Состояния предметов (ItemState)")
+                .setComment("Caching settings for MouseItemState wrappers and item properties.")
+                .setComment(ConfigLang.RU_RU, "Настройки кэширования обёрток MouseItemState и свойств предметов.")
+                .createDisabler()
+                .buildDisabler()
+            .buildSection()
+
+            .createSection(Const.SECT_CACHE, Const.SECT_CACHE_ENTITY_STATE_NAME, "Entity")
+                .setDisplayName(ConfigLang.RU_RU, "Сущности (Entity)")
+                .setComment("Caching settings for MouseEntityState wrappers and entity type properties.")
+                .setComment(ConfigLang.RU_RU, "Настройки кэширования обёрток MouseEntityState и свойств типов сущностей.")
+                .createDisabler()
+                .buildDisabler()
+            .buildSection()
+
+            .createSection(Const.SECT_CACHE, Const.SECT_CACHE_EFFECT_STATE_NAME, "PotionEffect")
+                .setDisplayName(ConfigLang.RU_RU, "Эффекты зелий (PotionEffect)")
+                .setComment("Caching settings for MouseEffectState wrappers and mob effect properties.")
+                .setComment(ConfigLang.RU_RU, "Настройки кэширования обёрток MouseEffectState и свойств эффектов зелий.")
+                .createDisabler()
+                .buildDisabler()
+            .buildSection()
+
+            .createSection(Const.SECT_CACHE, Const.SECT_CACHE_ENCHANTMENT_STATE_NAME, "Enchantment")
+                .setDisplayName(ConfigLang.RU_RU, "Зачарования (Enchantment)")
+                .setComment("Caching settings for MouseEnchantmentState wrappers and enchantment properties.")
+                .setComment(ConfigLang.RU_RU, "Настройки кэширования обёрток MouseEnchantmentState и свойств зачарований.")
+                .createDisabler()
+                .buildDisabler()
+            .buildSection()
+
+            /* PARAMETERS */
+            .createParameter(Const.SECT_CACHE_BLOCK_STATE, Const.PAR_CACHE_BLOCK_STATE_NAME, "BlockState Cache")
+                .setDisplayName(ConfigLang.RU_RU, "Кэш обёрток BlockState")
+                .setComment("Reuses MouseBlockState instances via a soft-reference cache instead of allocating a new wrapper every time.")
+                .setComment(ConfigLang.RU_RU, "Переиспользует экземпляры MouseBlockState через кэш мягких ссылок вместо создания нового объекта при каждом вызове.")
+                .createPlusMinus()
+                .buildPlusMinus()
+            .buildParameter()
+
+            .createParameter(Const.SECT_CACHE_BLOCK_STATE, Const.PAR_CACHE_BLOCK_STATE_DATA_NAME, "BlockState Data Cache")
+                .setDisplayName(ConfigLang.RU_RU, "Кэш данных BlockState")
+                .setComment("Lazily caches computed block properties (air, leaves, hardness, shapes, etc.) inside each MouseBlockState instance.")
+                .setComment(ConfigLang.RU_RU, "Лениво кэширует вычисляемые свойства блока (прочность, форма, теги и т.д.) внутри каждого экземпляра MouseBlockState.")
+                .createPlusMinus()
+                .buildPlusMinus()
+            .buildParameter()
+
+            .createParameter(Const.SECT_CACHE_ITEM_STATE, Const.PAR_CACHE_ITEM_STATE_NAME, "ItemState Cache")
+                .setDisplayName(ConfigLang.RU_RU, "Кэш обёрток ItemState")
+                .setComment("Reuses MouseItemState instances via a soft-reference cache instead of allocating a new wrapper every time.")
+                .setComment(ConfigLang.RU_RU, "Переиспользует экземпляры MouseItemState через кэш мягких ссылок вместо создания нового объекта при каждом вызове.")
+                .createPlusMinus()
+                .buildPlusMinus()
+            .buildParameter()
+
+            .createParameter(Const.SECT_CACHE_ITEM_STATE, Const.PAR_CACHE_ITEM_STATE_DATA_NAME, "ItemState Data Cache")
+                .setDisplayName(ConfigLang.RU_RU, "Кэш данных ItemState")
+                .setComment("Lazily caches computed item properties inside each MouseItemState instance.")
+                .setComment(ConfigLang.RU_RU, "Лениво кэширует вычисляемые свойства предмета внутри каждого экземпляра MouseItemState.")
+                .createPlusMinus()
+                .buildPlusMinus()
+            .buildParameter()
+
+            .createParameter(Const.SECT_CACHE_ENTITY_STATE, Const.PAR_CACHE_ENTITY_STATE_NAME, "Entity Cache")
+                .setDisplayName(ConfigLang.RU_RU, "Кэш обёрток Entity")
+                .setComment("Reuses MouseEntityState instances via a soft-reference cache instead of allocating a new wrapper every time.")
+                .setComment(ConfigLang.RU_RU, "Переиспользует экземпляры MouseEntityState через кэш мягких ссылок вместо создания нового объекта при каждом вызове.")
+                .createPlusMinus()
+                .buildPlusMinus()
+            .buildParameter()
+
+            .createParameter(Const.SECT_CACHE_ENTITY_STATE, Const.PAR_CACHE_ENTITY_STATE_DATA_NAME, "Entity Data Cache")
+                .setDisplayName(ConfigLang.RU_RU, "Кэш данных Entity")
+                .setComment("Lazily caches computed entity type properties inside each MouseEntityState instance.")
+                .setComment(ConfigLang.RU_RU, "Лениво кэширует вычисляемые свойства сущности внутри каждого экземпляра MouseEntityState.")
+                .createPlusMinus()
+                .buildPlusMinus()
+            .buildParameter()
+
+            .createParameter(Const.SECT_CACHE_EFFECT_STATE, Const.PAR_CACHE_EFFECT_STATE_NAME, "PotionEffect Cache")
+                .setDisplayName(ConfigLang.RU_RU, "Кэш обёрток PotionEffect")
+                .setComment("Reuses MouseEffectState instances via a soft-reference cache instead of allocating a new wrapper every time.")
+                .setComment(ConfigLang.RU_RU, "Переиспользует экземпляры MouseEffectState через кэш мягких ссылок вместо создания нового объекта при каждом вызове.")
+                .createPlusMinus()
+                .buildPlusMinus()
+            .buildParameter()
+
+            .createParameter(Const.SECT_CACHE_EFFECT_STATE, Const.PAR_CACHE_EFFECT_STATE_DATA_NAME, "PotionEffect Data Cache")
+                .setDisplayName(ConfigLang.RU_RU, "Кэш данных PotionEffect")
+                .setComment("Lazily caches computed mob effect properties inside each MouseEffectState instance.")
+                .setComment(ConfigLang.RU_RU, "Лениво кэширует вычисляемые свойства эффекта зелья внутри каждого экземпляра MouseEffectState.")
+                .createPlusMinus()
+                .buildPlusMinus()
+            .buildParameter()
+
+            .createParameter(Const.SECT_CACHE_ENCHANTMENT_STATE, Const.PAR_CACHE_ENCHANTMENT_STATE_NAME, "Enchantment Cache")
+                .setDisplayName(ConfigLang.RU_RU, "Кэш обёрток Enchantment")
+                .setComment("Reuses MouseEnchantmentState instances via a soft-reference cache instead of allocating a new wrapper every time.")
+                .setComment(ConfigLang.RU_RU, "Переиспользует экземпляры MouseEnchantmentState через кэш мягких ссылок вместо создания нового объекта при каждом вызове.")
+                .createPlusMinus()
+                .buildPlusMinus()
+            .buildParameter()
+
+            .createParameter(Const.SECT_CACHE_ENCHANTMENT_STATE, Const.PAR_CACHE_ENCHANTMENT_STATE_DATA_NAME, "Enchantment Data Cache")
+                .setDisplayName(ConfigLang.RU_RU, "Кэш данных Enchantment")
+                .setComment("Lazily caches computed enchantment properties inside each MouseEnchantmentState instance.")
+                .setComment(ConfigLang.RU_RU, "Лениво кэширует вычисляемые свойства зачарования внутри каждого экземпляра MouseEnchantmentState.")
+                .createPlusMinus()
+                .buildPlusMinus()
+            .buildParameter()
+        .buildConfig();
+        //@formatter:on
+
+        BLOCK_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_BLOCK_STATE);
+        BLOCK_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_BLOCK_STATE_DATA);
+        ITEM_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_ITEM_STATE);
+        ITEM_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_ITEM_STATE_DATA);
+        ENTITY_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_ENTITY_STATE);
+        ENTITY_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_ENTITY_STATE_DATA);
+        EFFECT_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_EFFECT_STATE);
+        EFFECT_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_EFFECT_STATE_DATA);
+        ENCHANTMENT_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_ENCHANTMENT_STATE);
+        ENCHANTMENT_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_ENCHANTMENT_STATE_DATA);
+
+        internal.load();
+        internal.save(false);
+    }
+
+    public MouseConfig getInternal() { return internal; }
+
+    private static class Const {
+        static final String FILE_GENERAL_NAME = "general";
+
+        static final String SECT_CACHE_NAME                   = "cache";
+        static final String SECT_CACHE_BLOCK_STATE_NAME       = "cache_block_state";
+        static final String SECT_CACHE_ITEM_STATE_NAME        = "cache_item_state";
+        static final String SECT_CACHE_ENTITY_STATE_NAME      = "cache_entity_state";
+        static final String SECT_CACHE_EFFECT_STATE_NAME      = "cache_effect_state";
+        static final String SECT_CACHE_ENCHANTMENT_STATE_NAME = "cache_enchantment_state";
+
+        static final String PAR_CACHE_BLOCK_STATE_NAME            = "block_state_cache";
+        static final String PAR_CACHE_BLOCK_STATE_DATA_NAME       = "block_state_cache_data";
+        static final String PAR_CACHE_ITEM_STATE_NAME             = "item_state_cache";
+        static final String PAR_CACHE_ITEM_STATE_DATA_NAME        = "item_state_cache_data";
+        static final String PAR_CACHE_ENTITY_STATE_NAME           = "entity_state_cache";
+        static final String PAR_CACHE_ENTITY_STATE_DATA_NAME      = "entity_state_cache_data";
+        static final String PAR_CACHE_EFFECT_STATE_NAME           = "effect_state_cache";
+        static final String PAR_CACHE_EFFECT_STATE_DATA_NAME      = "effect_state_cache_data";
+        static final String PAR_CACHE_ENCHANTMENT_STATE_NAME      = "enchantment_state_cache";
+        static final String PAR_CACHE_ENCHANTMENT_STATE_DATA_NAME = "enchantment_state_cache_data";
+
+        static final String SECT_CACHE = SECT_CACHE_NAME;
+
+        static final String SECT_CACHE_BLOCK_STATE       = SECT_CACHE + "." + SECT_CACHE_BLOCK_STATE_NAME;
+        static final String SECT_CACHE_ITEM_STATE        = SECT_CACHE + "." + SECT_CACHE_ITEM_STATE_NAME;
+        static final String SECT_CACHE_ENTITY_STATE      = SECT_CACHE + "." + SECT_CACHE_ENTITY_STATE_NAME;
+        static final String SECT_CACHE_EFFECT_STATE      = SECT_CACHE + "." + SECT_CACHE_EFFECT_STATE_NAME;
+        static final String SECT_CACHE_ENCHANTMENT_STATE = SECT_CACHE + "." + SECT_CACHE_ENCHANTMENT_STATE_NAME;
+
+        static final String PAR_CACHE_BLOCK_STATE            = SECT_CACHE_BLOCK_STATE + "." + PAR_CACHE_BLOCK_STATE_NAME;
+        static final String PAR_CACHE_BLOCK_STATE_DATA       = SECT_CACHE_BLOCK_STATE + "." + PAR_CACHE_BLOCK_STATE_DATA_NAME;
+        static final String PAR_CACHE_ITEM_STATE             = SECT_CACHE_ITEM_STATE + "." + PAR_CACHE_ITEM_STATE_NAME;
+        static final String PAR_CACHE_ITEM_STATE_DATA        = SECT_CACHE_ITEM_STATE + "." + PAR_CACHE_ITEM_STATE_DATA_NAME;
+        static final String PAR_CACHE_ENTITY_STATE           = SECT_CACHE_ENTITY_STATE + "." + PAR_CACHE_ENTITY_STATE_NAME;
+        static final String PAR_CACHE_ENTITY_STATE_DATA      = SECT_CACHE_ENTITY_STATE + "." + PAR_CACHE_ENTITY_STATE_DATA_NAME;
+        static final String PAR_CACHE_EFFECT_STATE           = SECT_CACHE_EFFECT_STATE + "." + PAR_CACHE_EFFECT_STATE_NAME;
+        static final String PAR_CACHE_EFFECT_STATE_DATA      = SECT_CACHE_EFFECT_STATE + "." + PAR_CACHE_EFFECT_STATE_DATA_NAME;
+        static final String PAR_CACHE_ENCHANTMENT_STATE      = SECT_CACHE_ENCHANTMENT_STATE + "." + PAR_CACHE_ENCHANTMENT_STATE_NAME;
+        static final String PAR_CACHE_ENCHANTMENT_STATE_DATA = SECT_CACHE_ENCHANTMENT_STATE + "." + PAR_CACHE_ENCHANTMENT_STATE_DATA_NAME;
     }
 }

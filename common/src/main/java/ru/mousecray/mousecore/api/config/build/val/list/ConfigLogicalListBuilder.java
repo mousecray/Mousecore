@@ -7,11 +7,11 @@
 
 package ru.mousecray.mousecore.api.config.build.val.list;
 
-import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.IConfigListOwnerBuilder;
 import ru.mousecray.mousecore.api.config.build.val.base.AbstractConfigSimpleListBuilder;
 import ru.mousecray.mousecore.api.customtype.LogicalType;
 
-public interface ConfigLogicalListBuilder<T extends LogicalType<?>, BUILDER extends AbstractConfigChildBuilder>
+public interface ConfigLogicalListBuilder<T extends LogicalType<?>, BUILDER extends IConfigListOwnerBuilder>
         extends AbstractConfigSimpleListBuilder<BUILDER, T, ConfigLogicalListBuilder<T, BUILDER>> {
     BUILDER buildLogicalList();
 }

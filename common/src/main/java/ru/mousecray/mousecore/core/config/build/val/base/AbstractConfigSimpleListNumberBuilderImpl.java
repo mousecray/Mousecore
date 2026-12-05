@@ -1,6 +1,6 @@
 package ru.mousecray.mousecore.core.config.build.val.base;
 
-import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.IConfigListOwnerBuilder;
 import ru.mousecray.mousecore.api.config.build.val.base.AbstractConfigSimpleListNumberBuilder;
 import ru.mousecray.mousecore.api.config.val.base.ConfigValSimpleList;
 import ru.mousecray.mousecore.api.customtype.NumberType;
@@ -16,7 +16,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 public abstract class AbstractConfigSimpleListNumberBuilderImpl<
-        BUILDER extends AbstractConfigChildBuilder,
+        BUILDER extends IConfigListOwnerBuilder,
         LIST_COMPONENT_TYPE extends NumberType<?>,
         SELF extends AbstractConfigSimpleListNumberBuilder<BUILDER, LIST_COMPONENT_TYPE, SELF>>
         extends AbstractConfigSimpleListBuilderImpl<BUILDER, LIST_COMPONENT_TYPE, SELF>

@@ -11,6 +11,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.config.build.par.group.ConfigTransformerGroupBuilder;
+import ru.mousecray.mousecore.api.config.utils.ConfigDictionary;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ConfigLocaleType;
 import ru.mousecray.mousecore.api.config.val.ConfigVal;
@@ -19,7 +20,7 @@ import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
 import ru.mousecray.mousecore.api.customtype.values.logic.ConditionType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
+import ru.mousecray.mousecore.core.config.build.MouseConfigBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.ConfigListBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.list.ConfigOtherListBuilderImpl;
 import ru.mousecray.mousecore.core.config.par.group.ConfigParGroupTransformerImpl;
@@ -37,7 +38,7 @@ import java.util.function.Function;
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
 public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CONTEXT extends CustomType<?>>
-        extends AbstractConfigChildBuilderImpl implements ConfigTransformerGroupBuilder<T, CONTEXT> {
+        implements ConfigTransformerGroupBuilder<T, CONTEXT> {
 
     private final ConfigParameterGroupBuilderImpl<T> parentGroupBuilder;
     private final IValType                           contextValType;
@@ -61,7 +62,6 @@ public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CO
             Class<CONTEXT> contextClass,
             @Nullable Function<String, CONTEXT> contextCreator
     ) {
-        super(parentGroupBuilder.configBuilder, parentGroupBuilder.path, parentGroupBuilder.name);
         this.parentGroupBuilder = Objects.requireNonNull(parentGroupBuilder);
         this.contextValType = Objects.requireNonNull(contextValType);
         this.contextClass = Objects.requireNonNull(contextClass);
@@ -84,7 +84,7 @@ public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CO
     @Override public ConfigTransformerGroupBuilderImpl<T, CONTEXT> setReplacementKey(String translationKey, ConfigVal<T> replacementVal) {
         DisplayName name = new DisplayName("internal$replacement", translationKey);
         setReplacement(name, replacementVal);
-        configBuilder.requestTranslation(translationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (replacementPar != null) replacementPar = Pair.of(replacementPar.getKey().withLocalizations(trans), replacementPar.getValue());
                 if (builtGroup != null) builtGroup.updateReplacementLocalizations(trans);
@@ -112,7 +112,7 @@ public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CO
     @Override public ConfigTransformerGroupBuilderImpl<T, CONTEXT> configureConditionKey(String translationKey) {
         DisplayName name = new DisplayName("internal$condition", translationKey);
         configureCondition(name);
-        configBuilder.requestTranslation(translationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (conditionName != null) conditionName = conditionName.withLocalizations(trans);
                 if (builtGroup != null) builtGroup.updateConditionLocalizations(trans);
@@ -139,7 +139,7 @@ public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CO
     public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilder<T, CONTEXT>> configureTargetListKey(String translationKey) {
         DisplayName                                                              name    = new DisplayName("internal$list", translationKey);
         ConfigOtherListBuilderImpl<O, ConfigTransformerGroupBuilder<T, CONTEXT>> builder = configureTargetList(name);
-        configBuilder.requestTranslation(translationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (listName != null) listName = listName.withLocalizations(trans);
                 if (listPar != null) listPar = Pair.of(listPar.getKey().withLocalizations(trans), listPar.getValue());
@@ -178,7 +178,7 @@ public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CO
     @Override public ConfigListBuilderImpl<ConfigTransformerGroupBuilder<T, CONTEXT>> configureCustomListKey(String translationKey) {
         DisplayName                                                      name    = new DisplayName("internal$list", translationKey);
         ConfigListBuilderImpl<ConfigTransformerGroupBuilder<T, CONTEXT>> builder = configureCustomList(name);
-        configBuilder.requestTranslation(translationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (listName != null) listName = listName.withLocalizations(trans);
                 if (listPar != null) listPar = Pair.of(listPar.getKey().withLocalizations(trans), listPar.getValue());
@@ -235,4 +235,8 @@ public final class ConfigTransformerGroupBuilderImpl<T extends CustomType<?>, CO
         parentGroupBuilder.setGroup(group);
         return parentGroupBuilder;
     }
+
+    public MouseConfigBuilderImpl getConfigBuilder()   { return parentGroupBuilder.configBuilder; }
+    private boolean hasDictionary()                    { return parentGroupBuilder.hasDictionary(); }
+    @Nullable private ConfigDictionary getDictionary() { return parentGroupBuilder.getDictionary(); }
 }

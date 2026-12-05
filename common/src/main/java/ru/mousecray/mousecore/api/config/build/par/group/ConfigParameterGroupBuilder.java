@@ -11,6 +11,8 @@ import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.config.build.MouseConfigBuilder;
 import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
 import ru.mousecray.mousecore.api.config.build.struct.ConfigDisablerBuilder;
+import ru.mousecray.mousecore.api.config.utils.ConfigLang;
+import ru.mousecray.mousecore.api.config.utils.ConfigSide;
 import ru.mousecray.mousecore.api.customtype.CustomType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 
@@ -42,6 +44,19 @@ public interface ConfigParameterGroupBuilder<T extends CustomType<?>> extends Ab
     <CONTEXT extends CustomType<?>> ConfigTransformerGroupBuilder<T, CONTEXT> createTransformer(
             IValType contextType, Class<CONTEXT> contextClass
     );
-    <T2 extends IConfigCustomParGroupBuilder<T, ConfigParameterGroupBuilder<T>>> T2 createGroup(T2 builder);
+    <T2 extends IConfigCustomParGroupBuilder<T, ? extends ConfigParameterGroupBuilder<T>>> T2 createGroup(T2 builder);
     MouseConfigBuilder buildParameterGroup();
+
+    @Override ConfigParameterGroupBuilder<T> setComment(@Nullable String comment);
+    @Override ConfigParameterGroupBuilder<T> setComment(ConfigLang lang, String comment);
+    @Override ConfigParameterGroupBuilder<T> setCommentKey(String translationKey);
+    @Override ConfigParameterGroupBuilder<T> setDisplayName(String displayName);
+    @Override ConfigParameterGroupBuilder<T> setDisplayName(ConfigLang lang, String displayName);
+    @Override ConfigParameterGroupBuilder<T> setDisplayNameKey(String translationKey);
+    @Override ConfigParameterGroupBuilder<T> setCanBeDisabled();
+    @Override ConfigParameterGroupBuilder<T> setSide(@Nullable ConfigSide side);
+    @Override ConfigParameterGroupBuilder<T> markDeprecated();
+    @Override ConfigParameterGroupBuilder<T> markUnused();
+    @Override ConfigParameterGroupBuilder<T> markExperimental();
+    @Override ConfigParameterGroupBuilder<T> setThreadSafe();
 }

@@ -11,6 +11,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.config.build.par.group.ConfigConditionalGroupBuilder;
+import ru.mousecray.mousecore.api.config.utils.ConfigDictionary;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ConfigLocaleType;
 import ru.mousecray.mousecore.api.config.val.ConfigVal;
@@ -19,7 +20,7 @@ import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
 import ru.mousecray.mousecore.api.customtype.values.logic.ConditionType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
+import ru.mousecray.mousecore.core.config.build.MouseConfigBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.ConfigListBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.list.ConfigOtherListBuilderImpl;
 import ru.mousecray.mousecore.core.config.par.group.ConfigParGroupConditionalImpl;
@@ -36,8 +37,7 @@ import java.util.function.Function;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, TARGET extends CustomType<?>>
-        extends AbstractConfigChildBuilderImpl implements ConfigConditionalGroupBuilder<VAL, TARGET> {
+public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, TARGET extends CustomType<?>> implements ConfigConditionalGroupBuilder<VAL, TARGET> {
 
     private final ConfigParameterGroupBuilderImpl<VAL> parentGroupBuilder;
     private final IValType                             targetValType;
@@ -62,7 +62,6 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
             Class<TARGET> targetClass,
             @Nullable Function<String, TARGET> targetCreator
     ) {
-        super(parentGroupBuilder.configBuilder, parentGroupBuilder.path, parentGroupBuilder.name);
         this.parentGroupBuilder = Objects.requireNonNull(parentGroupBuilder);
         this.targetValType = Objects.requireNonNull(targetValType);
         this.targetClass = Objects.requireNonNull(targetClass);
@@ -86,7 +85,7 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
     @Override public ConfigConditionalGroupBuilderImpl<VAL, TARGET> setMainValueKey(String translationKey, ConfigVal<VAL> value, VAL fallback) {
         DisplayName name = new DisplayName("internal$main", translationKey);
         setMainValue(name, value, fallback);
-        configBuilder.requestTranslation(translationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (mainPar != null) mainPar = Pair.of(mainPar.getKey().withLocalizations(trans), mainPar.getValue());
                 if (builtGroup != null) builtGroup.updateMainLocalizations(trans);
@@ -114,7 +113,7 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
     @Override public ConfigConditionalGroupBuilderImpl<VAL, TARGET> configureConditionKey(String translationKey) {
         DisplayName name = new DisplayName("internal$condition", translationKey);
         configureCondition(name);
-        configBuilder.requestTranslation(translationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (conditionName != null) conditionName = conditionName.withLocalizations(trans);
                 if (builtGroup != null) builtGroup.updateConditionLocalizations(trans);
@@ -141,7 +140,7 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
     public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilder<VAL, TARGET>> configureTargetListKey(String translationKey) {
         DisplayName                                                               name    = new DisplayName("internal$list", translationKey);
         ConfigOtherListBuilderImpl<O, ConfigConditionalGroupBuilder<VAL, TARGET>> builder = configureTargetList(name);
-        configBuilder.requestTranslation(translationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (listName != null) listName = listName.withLocalizations(trans);
                 if (listPar != null) listPar = Pair.of(listPar.getKey().withLocalizations(trans), listPar.getValue());
@@ -181,7 +180,7 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
     @Override public ConfigListBuilderImpl<ConfigConditionalGroupBuilder<VAL, TARGET>> configureCustomListKey(String translationKey) {
         DisplayName                                                       name    = new DisplayName("internal$list", translationKey);
         ConfigListBuilderImpl<ConfigConditionalGroupBuilder<VAL, TARGET>> builder = configureCustomList(name);
-        configBuilder.requestTranslation(translationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (listName != null) listName = listName.withLocalizations(trans);
                 if (listPar != null) listPar = Pair.of(listPar.getKey().withLocalizations(trans), listPar.getValue());
@@ -238,4 +237,8 @@ public final class ConfigConditionalGroupBuilderImpl<VAL extends CustomType<?>, 
         parentGroupBuilder.setGroup(group);
         return parentGroupBuilder;
     }
+
+    public MouseConfigBuilderImpl getConfigBuilder()   { return parentGroupBuilder.configBuilder; }
+    private boolean hasDictionary()                    { return parentGroupBuilder.hasDictionary(); }
+    @Nullable private ConfigDictionary getDictionary() { return parentGroupBuilder.getDictionary(); }
 }

@@ -44,7 +44,7 @@ public class MouseEnchantmentState implements Comparable<MouseEnchantmentState> 
     @Nullable
     public static MouseEnchantmentState create(@Nullable Enchantment enchantment) {
         if (enchantment == null) return null;
-        if (Mousecore.getInstance().getConfig().ENCHANTMENT_STATE_CACHE.getBooleanAnyway()) {
+        if (Mousecore.getInstance().getConfig().ENCHANTMENT_STATE_CACHE.isTrue()) {
             return cache.computeIfAbsent(enchantment, MouseEnchantmentState::new);
         } else return new MouseEnchantmentState(enchantment);
     }
@@ -153,7 +153,7 @@ public class MouseEnchantmentState implements Comparable<MouseEnchantmentState> 
     }
 
     private static boolean checkCacheDisabled() {
-        return !Mousecore.getInstance().getConfig().ENCHANTMENT_STATE_CACHE_DATA.getBooleanAnyway();
+        return !Mousecore.getInstance().getConfig().ENCHANTMENT_STATE_CACHE_DATA.isTrue();
     }
 
     @Override

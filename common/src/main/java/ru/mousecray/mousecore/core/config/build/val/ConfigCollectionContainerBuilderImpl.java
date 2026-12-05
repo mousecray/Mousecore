@@ -1,6 +1,6 @@
 package ru.mousecray.mousecore.core.config.build.val;
 
-import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.IConfigListOwnerBuilder;
 import ru.mousecray.mousecore.api.config.build.val.ConfigCollectionContainerBuilder;
 import ru.mousecray.mousecore.api.config.build.val.base.AbstractConfigSimpleListBuilder;
 import ru.mousecray.mousecore.api.customtype.CustomType;
@@ -13,7 +13,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 public final class ConfigCollectionContainerBuilderImpl<
-        BUILDER extends AbstractConfigChildBuilder,
+        BUILDER extends IConfigListOwnerBuilder,
         LIST_COMPONENT_TYPE extends CustomType<?>,
         LIST_BUILDER extends AbstractConfigSimpleListBuilder<BUILDER, LIST_COMPONENT_TYPE, LIST_BUILDER>
         > implements ConfigCollectionContainerBuilder<BUILDER, LIST_COMPONENT_TYPE, LIST_BUILDER> {
@@ -27,7 +27,7 @@ public final class ConfigCollectionContainerBuilderImpl<
     }
 
     public static <
-            BUILDER extends AbstractConfigChildBuilder,
+            BUILDER extends IConfigListOwnerBuilder,
             LIST_COMPONENT_TYPE extends CustomType<?>,
             LIST_BUILDER extends AbstractConfigSimpleListBuilder<BUILDER, LIST_COMPONENT_TYPE, LIST_BUILDER>
             > ConfigCollectionContainerBuilderImpl<BUILDER, LIST_COMPONENT_TYPE, LIST_BUILDER> create(

@@ -7,7 +7,7 @@
 
 package ru.mousecray.mousecore.api.config.build.val;
 
-import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.IConfigListOwnerBuilder;
 import ru.mousecray.mousecore.api.config.build.val.list.ConfigLogicalListBuilder;
 import ru.mousecray.mousecore.api.config.build.val.list.ConfigNumberListBuilder;
 import ru.mousecray.mousecore.api.config.build.val.list.ConfigOtherListBuilder;
@@ -25,7 +25,7 @@ import ru.mousecray.mousecore.api.customtype.values.vec3.Vector3dType;
 
 import java.util.function.Function;
 
-public interface ConfigListBuilder<BUILDER extends AbstractConfigChildBuilder> {
+public interface ConfigListBuilder<BUILDER extends IConfigListOwnerBuilder> {
     <T extends NumberType<?>> ConfigNumberListBuilder<T, BUILDER> setNumberType(IValType valType, Function<String, T> creator);
     <T extends LogicalType<?>> ConfigLogicalListBuilder<T, BUILDER> setLogicalType(IValType valType, Function<String, T> creator);
     <T extends OtherType<?>> ConfigOtherListBuilder<T, BUILDER> setOtherType(IValType valType, Function<String, T> creator);

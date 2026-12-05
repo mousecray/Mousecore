@@ -192,7 +192,7 @@ public final class ConfigParameterBuilderImpl extends AbstractConfigChildBuilder
 
     @SuppressWarnings("unchecked")
     @Override
-    public <T2 extends IConfigValueBuilder<?, ConfigParameterBuilder>> T2 createValue(T2 builder) {
+    public <T2 extends IConfigValueBuilder<?, ? extends ConfigParameterBuilder>> T2 createValue(T2 builder) {
         Objects.requireNonNull(builder);
         if (builder instanceof ConfigValueBuilder<?, ?> coreBuilder) {
             ((ConfigValueBuilder<?, ConfigParameterBuilderImpl>) coreBuilder).parBuilder = this;

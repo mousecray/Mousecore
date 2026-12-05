@@ -63,7 +63,7 @@ public class MouseBlockState implements Comparable<MouseBlockState> {
 
     public static MouseBlockState create(BlockState state) {
         if (state == null) return null;
-        if (Mousecore.getInstance().getConfig().BLOCK_STATE_CACHE.getBooleanAnyway()) {
+        if (Mousecore.getInstance().getConfig().BLOCK_STATE_CACHE.isTrue()) {
             return cache.computeIfAbsent(state, MouseBlockState::new);
         } else return new MouseBlockState(state);
     }
@@ -257,7 +257,7 @@ public class MouseBlockState implements Comparable<MouseBlockState> {
 
     public boolean isEqual(MouseBlockState other) { return other != null && (other == this || state == other.state); }
 
-    private static boolean checkCacheDisabled()   { return !Mousecore.getInstance().getConfig().BLOCK_STATE_CACHE_DATA.getBooleanAnyway(); }
+    private static boolean checkCacheDisabled()   { return !Mousecore.getInstance().getConfig().BLOCK_STATE_CACHE_DATA.isTrue(); }
 
     @Override
     public boolean equals(Object o) {

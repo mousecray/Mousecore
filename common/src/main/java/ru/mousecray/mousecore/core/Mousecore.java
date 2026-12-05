@@ -18,8 +18,7 @@ public final class Mousecore {
 
     private Mousecore() {
         logger = new MouseLogger(LogManager.getLogger(MOD_ID), "[${value}]", ConsoleColor.PURPLE);
-//        TODO: config = new MousecoreConfig(MOD_NAME, logger); see MouseBlockState and MouseItemState
-        config = null;
+        config = new MousecoreConfig(MOD_ID, MOD_ID, logger);
     }
 
     public MouseLogger getLogger()     { return logger; }

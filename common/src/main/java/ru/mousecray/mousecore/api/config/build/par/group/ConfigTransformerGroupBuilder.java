@@ -8,14 +8,14 @@
 package ru.mousecray.mousecore.api.config.build.par.group;
 
 import ru.mousecray.mousecore.api.DisplayName;
-import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.IConfigListOwnerBuilder;
 import ru.mousecray.mousecore.api.config.build.val.ConfigListBuilder;
 import ru.mousecray.mousecore.api.config.build.val.list.ConfigOtherListBuilder;
 import ru.mousecray.mousecore.api.config.val.ConfigVal;
 import ru.mousecray.mousecore.api.customtype.CustomType;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 
-public interface ConfigTransformerGroupBuilder<T extends CustomType<?>, CONTEXT extends CustomType<?>> extends AbstractConfigChildBuilder {
+public interface ConfigTransformerGroupBuilder<T extends CustomType<?>, CONTEXT extends CustomType<?>> extends IConfigListOwnerBuilder {
     ConfigTransformerGroupBuilder<T, CONTEXT> setReplacement(DisplayName name, ConfigVal<T> replacementVal);
     ConfigTransformerGroupBuilder<T, CONTEXT> setReplacement(String displayName, ConfigVal<T> replacementVal);
     ConfigTransformerGroupBuilder<T, CONTEXT> setReplacementKey(String translationKey, ConfigVal<T> replacementVal);

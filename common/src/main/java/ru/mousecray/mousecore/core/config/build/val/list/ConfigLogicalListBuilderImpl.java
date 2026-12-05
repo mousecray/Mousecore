@@ -5,7 +5,7 @@
 
 package ru.mousecray.mousecore.core.config.build.val.list;
 
-import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.IConfigListOwnerBuilder;
 import ru.mousecray.mousecore.api.config.build.val.list.ConfigLogicalListBuilder;
 import ru.mousecray.mousecore.api.config.val.base.ConfigValSimpleList;
 import ru.mousecray.mousecore.api.customtype.LogicalType;
@@ -18,7 +18,7 @@ import java.util.Collections;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public final class ConfigLogicalListBuilderImpl<T extends LogicalType<?>, BUILDER extends AbstractConfigChildBuilder>
+public final class ConfigLogicalListBuilderImpl<T extends LogicalType<?>, BUILDER extends IConfigListOwnerBuilder>
         extends AbstractConfigSimpleListBuilderImpl<BUILDER, T, ConfigLogicalListBuilder<T, BUILDER>>
         implements ConfigLogicalListBuilder<T, BUILDER> {
 
@@ -31,7 +31,7 @@ public final class ConfigLogicalListBuilderImpl<T extends LogicalType<?>, BUILDE
         this.valCreator = valCreator;
     }
 
-    public static <T extends LogicalType<?>, BUILDER extends AbstractConfigChildBuilder> ConfigLogicalListBuilderImpl<T, BUILDER> create(
+    public static <T extends LogicalType<?>, BUILDER extends IConfigListOwnerBuilder> ConfigLogicalListBuilderImpl<T, BUILDER> create(
             BUILDER pb, IValType valType, Function<String, T> valCreator, Consumer<ConfigValSimpleList<?>> oc) {
         return new ConfigLogicalListBuilderImpl<>(pb, valType, valCreator, oc);
     }

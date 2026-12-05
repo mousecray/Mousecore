@@ -11,6 +11,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.config.build.par.group.ConfigBranchGroupBuilder;
+import ru.mousecray.mousecore.api.config.utils.ConfigDictionary;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ConfigLocaleType;
 import ru.mousecray.mousecore.api.config.val.ConfigVal;
@@ -19,7 +20,7 @@ import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
 import ru.mousecray.mousecore.api.customtype.values.logic.ConditionType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
+import ru.mousecray.mousecore.core.config.build.MouseConfigBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.ConfigListBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.list.ConfigOtherListBuilderImpl;
 import ru.mousecray.mousecore.core.config.par.group.ConfigParGroupBranchImpl;
@@ -37,7 +38,7 @@ import java.util.function.Function;
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
 public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGET extends CustomType<?>>
-        extends AbstractConfigChildBuilderImpl implements ConfigBranchGroupBuilder<VAL, TARGET> {
+        implements ConfigBranchGroupBuilder<VAL, TARGET> {
 
     private final ConfigParameterGroupBuilderImpl<VAL> parentGroupBuilder;
     private final IValType                             targetValType;
@@ -63,7 +64,6 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
             Class<TARGET> targetClass,
             @Nullable Function<String, TARGET> targetCreator
     ) {
-        super(parentGroupBuilder.configBuilder, parentGroupBuilder.path, parentGroupBuilder.name);
         this.parentGroupBuilder = Objects.requireNonNull(parentGroupBuilder);
         this.targetValType = Objects.requireNonNull(targetValType);
         this.targetClass = Objects.requireNonNull(targetClass);
@@ -103,13 +103,13 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
 
         setValues(matchName, matchVal, elseName, elseVal);
 
-        configBuilder.requestTranslation(matchTranslationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(matchTranslationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (matchPar != null) matchPar = Pair.of(matchPar.getKey().withLocalizations(trans), matchPar.getValue());
                 if (builtGroup != null) builtGroup.updateMatchLocalizations(trans);
             }
         });
-        configBuilder.requestTranslation(elseTranslationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(elseTranslationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (elsePar != null) elsePar = Pair.of(elsePar.getKey().withLocalizations(trans), elsePar.getValue());
                 if (builtGroup != null) builtGroup.updateElseLocalizations(trans);
@@ -142,7 +142,7 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
     @Override public ConfigBranchGroupBuilderImpl<VAL, TARGET> configureConditionKey(String translationKey) {
         DisplayName name = new DisplayName("internal$condition", translationKey);
         configureCondition(name);
-        configBuilder.requestTranslation(translationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (conditionName != null) conditionName = conditionName.withLocalizations(trans);
                 if (builtGroup != null) builtGroup.updateConditionLocalizations(trans);
@@ -155,9 +155,10 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
     public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilder<VAL, TARGET>> configureTargetList(DisplayName name) {
         listName = Objects.requireNonNull(name);
         listLocaleType = null;
-        return ConfigOtherListBuilderImpl.create(this, targetValType, (Function<String, O>) targetCreator, listVal -> {
-            listPar = Pair.of(listName, (ConfigValSimpleListImpl<TARGET>) listVal);
-        });
+        return ConfigOtherListBuilderImpl.create(
+                this, targetValType, (Function<String, O>) targetCreator,
+                listVal -> listPar = Pair.of(listName, (ConfigValSimpleListImpl<TARGET>) listVal)
+        );
     }
 
     @Override public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilder<VAL, TARGET>> configureTargetList(String displayName) {
@@ -168,7 +169,7 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
     public <O extends OtherType<?>> ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilder<VAL, TARGET>> configureTargetListKey(String translationKey) {
         DisplayName                                                          name    = new DisplayName("internal$list", translationKey);
         ConfigOtherListBuilderImpl<O, ConfigBranchGroupBuilder<VAL, TARGET>> builder = configureTargetList(name);
-        configBuilder.requestTranslation(translationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (listName != null) listName = listName.withLocalizations(trans);
                 if (listPar != null) listPar = Pair.of(listPar.getKey().withLocalizations(trans), listPar.getValue());
@@ -207,7 +208,7 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
     @Override public ConfigListBuilderImpl<ConfigBranchGroupBuilder<VAL, TARGET>> configureCustomListKey(String translationKey) {
         DisplayName                                                  name    = new DisplayName("internal$list", translationKey);
         ConfigListBuilderImpl<ConfigBranchGroupBuilder<VAL, TARGET>> builder = configureCustomList(name);
-        configBuilder.requestTranslation(translationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (listName != null) listName = listName.withLocalizations(trans);
                 if (listPar != null) listPar = Pair.of(listPar.getKey().withLocalizations(trans), listPar.getValue());
@@ -265,4 +266,8 @@ public final class ConfigBranchGroupBuilderImpl<VAL extends CustomType<?>, TARGE
         parentGroupBuilder.setGroup(group);
         return parentGroupBuilder;
     }
+
+    public MouseConfigBuilderImpl getConfigBuilder()   { return parentGroupBuilder.configBuilder; }
+    private boolean hasDictionary()                    { return parentGroupBuilder.hasDictionary(); }
+    @Nullable private ConfigDictionary getDictionary() { return parentGroupBuilder.getDictionary(); }
 }

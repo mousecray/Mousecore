@@ -45,7 +45,7 @@ public class MouseEntityState implements Comparable<MouseEntityState> {
     @Nullable
     public static MouseEntityState create(@Nullable EntityType<?> entityType) {
         if (entityType == null) return null;
-        if (Mousecore.getInstance().getConfig().ENTITY_STATE_CACHE.getBooleanAnyway()) {
+        if (Mousecore.getInstance().getConfig().ENTITY_STATE_CACHE.isTrue()) {
             return cache.computeIfAbsent(entityType, MouseEntityState::new);
         } else return new MouseEntityState(entityType);
     }
@@ -158,7 +158,7 @@ public class MouseEntityState implements Comparable<MouseEntityState> {
     }
 
     private static boolean checkCacheDisabled() {
-        return !Mousecore.getInstance().getConfig().ENTITY_STATE_CACHE_DATA.getBooleanAnyway();
+        return !Mousecore.getInstance().getConfig().ENTITY_STATE_CACHE_DATA.isTrue();
     }
 
     @Override

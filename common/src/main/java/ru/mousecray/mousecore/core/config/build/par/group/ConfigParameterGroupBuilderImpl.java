@@ -162,7 +162,7 @@ public final class ConfigParameterGroupBuilderImpl<T extends CustomType<?>> exte
 
     @SuppressWarnings("unchecked")
     @Override
-    public <T2 extends IConfigCustomParGroupBuilder<T, ConfigParameterGroupBuilder<T>>> T2 createGroup(T2 builder) {
+    public <T2 extends IConfigCustomParGroupBuilder<T, ? extends ConfigParameterGroupBuilder<T>>> T2 createGroup(T2 builder) {
         Objects.requireNonNull(builder);
         if (builder instanceof ConfigCustomParGroupBuilder<?, ?> coreBuilder) {
             ((ConfigCustomParGroupBuilder<T, ConfigParameterGroupBuilderImpl<T>>) coreBuilder).parBuilder = this;

@@ -8,11 +8,10 @@
 package ru.mousecray.mousecore.api.config.build.par.group;
 
 import ru.mousecray.mousecore.api.DisplayName;
-import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
 import ru.mousecray.mousecore.api.config.val.ConfigVal;
 import ru.mousecray.mousecore.api.customtype.CustomType;
 
-public interface ConfigPhaseGroupBuilder<VAL extends CustomType<?>> extends AbstractConfigChildBuilder {
+public interface ConfigPhaseGroupBuilder<VAL extends CustomType<?>> {
     ConfigPhaseGroupBuilder<VAL> setFallback(DisplayName name, ConfigVal<VAL> fallbackVal);
     ConfigPhaseGroupBuilder<VAL> setFallback(String displayName, ConfigVal<VAL> fallbackVal);
     ConfigPhaseGroupBuilder<VAL> setFallbackKey(String translationKey, ConfigVal<VAL> fallbackVal);

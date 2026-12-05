@@ -41,7 +41,7 @@ public class MouseItemState implements Comparable<MouseItemState> {
 
     public static MouseItemState create(Item item) {
         if (item == null) return null;
-        if (Mousecore.getInstance().getConfig().ITEM_STATE_CACHE.getBooleanAnyway()) {
+        if (Mousecore.getInstance().getConfig().ITEM_STATE_CACHE.isTrue()) {
             return cache.computeIfAbsent(item, MouseItemState::new);
         } else return new MouseItemState(item);
     }
@@ -132,7 +132,7 @@ public class MouseItemState implements Comparable<MouseItemState> {
     public ItemStack getItemStack(int stackSize) { return new ItemStack(item, Math.min(stackSize, getMaxStackSize())); }
     public ItemStack getItemStack()              { return new ItemStack(item, 1); }
     public boolean isEqual(MouseItemState other) { return other != null && (other == this || item == other.item); }
-    private static boolean checkCacheDisabled()  { return !Mousecore.getInstance().getConfig().ITEM_STATE_CACHE_DATA.getBooleanAnyway(); }
+    private static boolean checkCacheDisabled()  { return !Mousecore.getInstance().getConfig().ITEM_STATE_CACHE_DATA.isTrue(); }
 
     @Override
     public boolean equals(Object o) {

@@ -1,7 +1,7 @@
 package ru.mousecray.mousecore.core.config.build.val.base;
 
 import ru.mousecray.mousecore.api.DisplayName;
-import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.IConfigListOwnerBuilder;
 import ru.mousecray.mousecore.api.config.build.val.base.AbstractConfigSimpleListBuilder;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.utils.PredefinedValue;
@@ -11,7 +11,11 @@ import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.values.collection.SimpleListType;
 import ru.mousecray.mousecore.api.customtype.values.logic.ConditionalValType;
 import ru.mousecray.mousecore.api.utils.MouseCollections;
-import ru.mousecray.mousecore.core.config.build.par.ConfigParameterBuilderImpl;
+import ru.mousecray.mousecore.core.config.build.MouseConfigBuilderImpl;
+import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
+import ru.mousecray.mousecore.core.config.build.par.group.ConfigBranchGroupBuilderImpl;
+import ru.mousecray.mousecore.core.config.build.par.group.ConfigConditionalGroupBuilderImpl;
+import ru.mousecray.mousecore.core.config.build.par.group.ConfigTransformerGroupBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.ConfigCollectionContainerBuilderImpl;
 import ru.mousecray.mousecore.core.config.utils.PredefinedValueImpl;
 
@@ -23,7 +27,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public abstract class AbstractConfigSimpleListBuilderImpl<
-        BUILDER extends AbstractConfigChildBuilder,
+        BUILDER extends IConfigListOwnerBuilder,
         LIST_COMPONENT_TYPE extends CustomType<?>,
         SELF extends AbstractConfigSimpleListBuilder<BUILDER, LIST_COMPONENT_TYPE, SELF>
         > implements AbstractConfigSimpleListBuilder<BUILDER, LIST_COMPONENT_TYPE, SELF> {
@@ -78,12 +82,24 @@ public abstract class AbstractConfigSimpleListBuilderImpl<
         if (configureValues == null) configureValues = new ArrayList<>();
         configureValues.add(pv);
 
-        ((ConfigParameterBuilderImpl) parBuilder).configBuilder.requestTranslation(translationKey, translations -> {
-            if (!translations.isEmpty()) {
-                pv.updateName(current -> current.withLocalizations(translations));
-            }
-        });
+        MouseConfigBuilderImpl rootBuilder = resolveConfigBuilder();
+        if (rootBuilder != null) {
+            rootBuilder.requestTranslation(translationKey, translations -> {
+                if (!translations.isEmpty()) {
+                    pv.updateName(current -> current.withLocalizations(translations));
+                }
+            });
+        }
         return self();
+    }
+
+    @Nullable
+    private MouseConfigBuilderImpl resolveConfigBuilder() {
+        if (parBuilder instanceof AbstractConfigChildBuilderImpl cbi) return cbi.configBuilder;
+        if (parBuilder instanceof ConfigBranchGroupBuilderImpl<?, ?> bg) return bg.getConfigBuilder();
+        if (parBuilder instanceof ConfigConditionalGroupBuilderImpl<?, ?> cg) return cg.getConfigBuilder();
+        if (parBuilder instanceof ConfigTransformerGroupBuilderImpl<?, ?> tg) return tg.getConfigBuilder();
+        return null;
     }
 
     @Override public SELF addConfigureValueKey(String translationKey, SimpleListType<LIST_COMPONENT_TYPE> value) {

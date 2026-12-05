@@ -17,7 +17,7 @@ import ru.mousecray.mousecore.api.config.utils.ConfigLocaleType;
 import ru.mousecray.mousecore.api.config.val.ConfigVal;
 import ru.mousecray.mousecore.api.customtype.CustomType;
 import ru.mousecray.mousecore.api.customtype.values.number.RangeType;
-import ru.mousecray.mousecore.core.config.build.par.AbstractConfigChildBuilderImpl;
+import ru.mousecray.mousecore.core.config.build.MouseConfigBuilderImpl;
 import ru.mousecray.mousecore.core.config.par.group.ConfigParGroupPhaseImpl;
 import ru.mousecray.mousecore.core.config.val.ConfigValImpl;
 import ru.mousecray.mousecore.core.config.val.number.ConfigValRangeImpl;
@@ -28,7 +28,7 @@ import java.util.*;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
-public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extends AbstractConfigChildBuilderImpl implements ConfigPhaseGroupBuilder<VAL> {
+public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> implements ConfigPhaseGroupBuilder<VAL> {
     private final     ConfigParameterGroupBuilderImpl<VAL>         parentGroupBuilder;
     private           Pair<DisplayName, ConfigValImpl<VAL>>        fallbackPar;
     @Nullable private ConfigLocaleType                             fallbackLocaleType;
@@ -38,7 +38,6 @@ public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extend
     @Nullable private ConfigParGroupPhaseImpl<VAL> builtGroup;
 
     public ConfigPhaseGroupBuilderImpl(ConfigParameterGroupBuilderImpl<VAL> parentGroupBuilder) {
-        super(parentGroupBuilder.configBuilder, parentGroupBuilder.path, parentGroupBuilder.name);
         this.parentGroupBuilder = Objects.requireNonNull(parentGroupBuilder);
     }
 
@@ -55,7 +54,7 @@ public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extend
     @Override public ConfigPhaseGroupBuilderImpl<VAL> setFallbackKey(String translationKey, ConfigVal<VAL> fallbackVal) {
         DisplayName name = new DisplayName("internal$fallback", translationKey);
         setFallback(name, fallbackVal);
-        configBuilder.requestTranslation(translationKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(translationKey, trans -> {
             if (!trans.isEmpty()) {
                 if (fallbackPar != null) fallbackPar = Pair.of(fallbackPar.getKey().withLocalizations(trans), fallbackPar.getValue());
                 if (builtGroup != null) builtGroup.updateFallbackLocalizations(trans);
@@ -142,7 +141,7 @@ public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extend
 
         addPhase(rawName, phaseValue, minRange, maxRange);
 
-        configBuilder.requestTranslation(phaseNameKey, trans -> {
+        parentGroupBuilder.configBuilder.requestTranslation(phaseNameKey, trans -> {
             if (!trans.isEmpty()) {
                 if (builtGroup != null) {
                     builtGroup.updatePhaseBaseLocalizations(currentSlotIndex, trans);
@@ -185,4 +184,8 @@ public final class ConfigPhaseGroupBuilderImpl<VAL extends CustomType<?>> extend
         parentGroupBuilder.setGroup(group);
         return parentGroupBuilder;
     }
+
+    public MouseConfigBuilderImpl getConfigBuilder()   { return parentGroupBuilder.configBuilder; }
+    private boolean hasDictionary()                    { return parentGroupBuilder.hasDictionary(); }
+    @Nullable private ConfigDictionary getDictionary() { return parentGroupBuilder.getDictionary(); }
 }

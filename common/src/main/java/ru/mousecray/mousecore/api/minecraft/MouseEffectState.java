@@ -39,7 +39,7 @@ public class MouseEffectState implements Comparable<MouseEffectState> {
     @Nullable
     public static MouseEffectState create(@Nullable MobEffect effect) {
         if (effect == null) return null;
-        if (Mousecore.getInstance().getConfig().EFFECT_STATE_CACHE.getBooleanAnyway()) {
+        if (Mousecore.getInstance().getConfig().EFFECT_STATE_CACHE.isTrue()) {
             return cache.computeIfAbsent(effect, MouseEffectState::new);
         } else return new MouseEffectState(effect);
     }
@@ -130,7 +130,7 @@ public class MouseEffectState implements Comparable<MouseEffectState> {
     }
 
     private static boolean checkCacheDisabled() {
-        return !Mousecore.getInstance().getConfig().EFFECT_STATE_CACHE_DATA.getBooleanAnyway();
+        return !Mousecore.getInstance().getConfig().EFFECT_STATE_CACHE_DATA.isTrue();
     }
 
     @Override

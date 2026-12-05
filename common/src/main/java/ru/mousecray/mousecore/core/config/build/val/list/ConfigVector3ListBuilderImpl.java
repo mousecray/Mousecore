@@ -7,7 +7,7 @@
 
 package ru.mousecray.mousecore.core.config.build.val.list;
 
-import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.IConfigListOwnerBuilder;
 import ru.mousecray.mousecore.api.config.build.val.list.ConfigVector3ListBuilder;
 import ru.mousecray.mousecore.api.config.val.base.ConfigValSimpleList;
 import ru.mousecray.mousecore.api.customtype.NumberType;
@@ -28,7 +28,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public final class ConfigVector3ListBuilderImpl<N extends NumberType<?>, T extends Vector3Type<N, T>, BUILDER extends AbstractConfigChildBuilder>
+public final class ConfigVector3ListBuilderImpl<N extends NumberType<?>, T extends Vector3Type<N, T>, BUILDER extends IConfigListOwnerBuilder>
         extends AbstractConfigSimpleListBuilderImpl<BUILDER, T, ConfigVector3ListBuilder<N, T, BUILDER>>
         implements ConfigVector3ListBuilder<N, T, BUILDER> {
 
@@ -47,7 +47,7 @@ public final class ConfigVector3ListBuilderImpl<N extends NumberType<?>, T exten
         this.vectorFactory = vectorFactory;
     }
 
-    public static <N extends NumberType<?>, T extends Vector3Type<N, T>, BUILDER extends AbstractConfigChildBuilder> ConfigVector3ListBuilderImpl<N, T, BUILDER> create(
+    public static <N extends NumberType<?>, T extends Vector3Type<N, T>, BUILDER extends IConfigListOwnerBuilder> ConfigVector3ListBuilderImpl<N, T, BUILDER> create(
             BUILDER pb, IValType valType, Function<String, T> valCreator, ConfigValSimpleListVector3Impl.VectorFactory<N, T> vectorFactory, Consumer<ConfigValSimpleList<?>> oc) {
         return new ConfigVector3ListBuilderImpl<>(pb, valType, valCreator, vectorFactory, oc);
     }

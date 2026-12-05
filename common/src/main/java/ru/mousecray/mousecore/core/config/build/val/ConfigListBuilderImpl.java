@@ -1,6 +1,6 @@
 package ru.mousecray.mousecore.core.config.build.val;
 
-import ru.mousecray.mousecore.api.config.build.par.AbstractConfigChildBuilder;
+import ru.mousecray.mousecore.api.config.build.IConfigListOwnerBuilder;
 import ru.mousecray.mousecore.api.config.build.val.ConfigListBuilder;
 import ru.mousecray.mousecore.api.config.val.base.ConfigValSimpleList;
 import ru.mousecray.mousecore.api.customtype.CustomType;
@@ -24,7 +24,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public final class ConfigListBuilderImpl<BUILDER extends AbstractConfigChildBuilder> implements ConfigListBuilder<BUILDER> {
+public final class ConfigListBuilderImpl<BUILDER extends IConfigListOwnerBuilder> implements ConfigListBuilder<BUILDER> {
     private final BUILDER                          parBuilder;
     private final Consumer<ConfigValSimpleList<?>> onComplete;
 
@@ -33,7 +33,7 @@ public final class ConfigListBuilderImpl<BUILDER extends AbstractConfigChildBuil
         this.onComplete = onComplete;
     }
 
-    public static <BUILDER extends AbstractConfigChildBuilder> ConfigListBuilderImpl<BUILDER> create(BUILDER parBuilder, Consumer<ConfigValSimpleList<?>> onComplete) {
+    public static <BUILDER extends IConfigListOwnerBuilder> ConfigListBuilderImpl<BUILDER> create(BUILDER parBuilder, Consumer<ConfigValSimpleList<?>> onComplete) {
         return new ConfigListBuilderImpl<>(Objects.requireNonNull(parBuilder), onComplete);
     }
 
