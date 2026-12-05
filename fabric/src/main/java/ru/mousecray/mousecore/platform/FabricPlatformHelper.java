@@ -20,19 +20,14 @@ import java.util.Locale;
 public class FabricPlatformHelper extends PlatformHelper {
     private static volatile MinecraftServer currentServer;
 
-    /*
-     * TODO: Вызвать 1 раз в ModInitializer (Fabric):
-     * ServerLifecycleEvents.SERVER_STARTING.register(FabricPlatformHelper::setCurrentServer);
-     * ServerLifecycleEvents.SERVER_STOPPED.register(s -> FabricPlatformHelper.setCurrentServer(null));
-     */
     public static void setCurrentServer(@Nullable MinecraftServer server) { currentServer = server; }
 
-    @Override public String getPlatformName()           { return "Fabric"; }
-    @Override public boolean isModLoaded(String modId)  { return FabricLoader.getInstance().isModLoaded(modId); }
-    @Override public boolean isDevelopmentEnvironment() { return FabricLoader.getInstance().isDevelopmentEnvironment(); }
-    @Override public boolean isClientSide()             { return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT; }
-    @Override public boolean isServerRunning()          { return currentServer != null; }
-    @Override public boolean isOnClientThread()         { return isClientSide() && FabricClientExecutor.isOnClientThread(); }
+    @Override public String getPlatformName()                             { return "Fabric"; }
+    @Override public boolean isModLoaded(String modId)                    { return FabricLoader.getInstance().isModLoaded(modId); }
+    @Override public boolean isDevelopmentEnvironment()                   { return FabricLoader.getInstance().isDevelopmentEnvironment(); }
+    @Override public boolean isClientSide()                               { return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT; }
+    @Override public boolean isServerRunning()                            { return currentServer != null; }
+    @Override public boolean isOnClientThread()                           { return isClientSide() && FabricClientExecutor.isOnClientThread(); }
 
     @Override
     public boolean isOnServerThread() {

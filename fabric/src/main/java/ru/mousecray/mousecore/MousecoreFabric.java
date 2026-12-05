@@ -5,6 +5,7 @@ import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
 import ru.mousecray.mousecore.core.Mousecore;
 import ru.mousecray.mousecore.event.PlayerEvents;
+import ru.mousecray.mousecore.event.ServerEvents;
 
 public class MousecoreFabric implements ModInitializer {
     @Override
@@ -13,7 +14,8 @@ public class MousecoreFabric implements ModInitializer {
                 .withPrefix(LogPrefixes.INIT)
                 .withStyle(ConsoleColor.GREEN_BG)
                 .log("Initialize Fabric library");
-        
+
         PlayerEvents.registerAll();
+        ServerEvents.registerAll();
     }
 }
