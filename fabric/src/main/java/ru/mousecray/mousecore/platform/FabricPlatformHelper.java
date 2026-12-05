@@ -10,6 +10,7 @@ package ru.mousecray.mousecore.platform;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
+import org.jetbrains.annotations.NotNull;
 import ru.mousecray.mousecore.api.platform.PlatformHelper;
 
 import javax.annotation.Nonnull;
@@ -55,7 +56,7 @@ public class FabricPlatformHelper extends PlatformHelper {
     }
 
     @Nonnull @Override
-    public String getGameLocale() {
+    public @NotNull String getGameLocale() {
         if (isClientSide()) {
             String clientLang = FabricClientExecutor.getLanguage();
             if (clientLang != null) return clientLang;

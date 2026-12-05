@@ -3,8 +3,8 @@
  * Licensed under the GNU Lesser General Public License, Version 3.0
  ******************************************************************************/
 
-@API(owner = Mousecore.MOD_ID, provides = Mousecore.API_ID, apiVersion = Mousecore.API_VERSION)
+@API(owner = MouseStaticData.MOUSECORE_MOD_ID, provides = MouseStaticData.MOUSECORE_API_ID, apiVersion = MouseStaticData.MOUSECORE_API_VERSION)
 package ru.mousecray.mousecore.api;
 
 import ru.mousecray.mousecore.api.anno.API;
-import ru.mousecray.mousecore.core.Mousecore;
+import ru.mousecray.mousecore.api.utils.MouseStaticData;

@@ -29,7 +29,7 @@ public abstract class PlatformHelper {
                             ===============================================================
                             [Mousecore API] Critical error: PlatformHelper implementation is missing!
                             Neither 'mousecore-fabric' nor 'mousecore-forge' platform service was loaded.
-                            Please, verify your mod installation or META-INF/services registration.
+                            Please, verify your mod installation, META-INF/services registration contact the author.
                             ==============================================================="""
             ));
 
