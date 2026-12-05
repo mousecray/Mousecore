@@ -25,7 +25,7 @@ public class MouseLambdas {
     @SuppressWarnings("unchecked") public static <T> T TO_DOUBLE(String val)  { return (T) MouseNumbers.tryParseDouble(val); }
     @SuppressWarnings("unchecked") public static <T> T TO_FLOAT(String val)   { return (T) MouseNumbers.tryParseFloat(val); }
 
-    public static <T> T TO_CUSTOM(Class<T> clazz, String val) {
+    public static <T extends CustomType<?>> T TO_CUSTOM(Class<T> clazz, String val) {
         return CustomType.parse(clazz, val);
     }
 }

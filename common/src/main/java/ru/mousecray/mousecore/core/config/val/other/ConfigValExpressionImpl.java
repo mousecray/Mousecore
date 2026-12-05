@@ -81,5 +81,9 @@ public class ConfigValExpressionImpl extends ConfigValOtherImpl<ExpressionType> 
 
     @Override public IntegralType evaluateIntegral(@Nullable Map<String, ? extends NumberType<?>> varValues) { return getValue().evaluateIntegral(varValues); }
 
-    @Override public void setExpression(String expression)                                                   { setValue(ExpressionType.create(expression)); }
+    @Override public void setExpression(String expression) {
+        ExpressionType parsed = ExpressionType.create(expression);
+        parsed.validateVariables(allowedVariables);
+        setValue(parsed);
+    }
 }

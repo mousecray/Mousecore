@@ -6,12 +6,11 @@
 package ru.mousecray.mousecore.api.utils;
 
 import net.minecraft.resources.ResourceLocation;
-import ru.mousecray.mousecore.api.client.gui.dim.GuiVector;
 import ru.mousecray.mousecore.core.Mousecore;
 
 public class MouseStaticData {
     public static final ResourceLocation CONTROLS_TEXTURES;
-    public static final GuiVector        CONTROLS_TEXTURES_SIZE = GuiVector.of(256);
+//    public static final GuiVector        CONTROLS_TEXTURES_SIZE = GuiVector.of(256);
 
     static {
         CONTROLS_TEXTURES = ResourceLocation.tryBuild(Mousecore.MOD_ID, "textures/gui/controls.png");

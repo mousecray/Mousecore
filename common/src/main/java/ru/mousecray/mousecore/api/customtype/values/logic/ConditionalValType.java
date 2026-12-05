@@ -79,16 +79,19 @@ public final class ConditionalValType<T extends CustomType<?>> extends CustomTyp
     }
 
     public ConditionalValType<T> createType(CustomType<?> value, PlusMinusType isAnti) {
-        return (ConditionalValType<T>) create(this.value.getCastPipeline().asValue(value.getClass()), isAnti.asBoolean());
+        return createType(value, isAnti.asBoolean());
     }
 
     private ConditionalValType<T> createType(CustomType<?> value, boolean isAnti) {
-        return (ConditionalValType<T>) create(this.value.getCastPipeline().asValue(value.getClass()), isAnti);
+        T resolved = (this.value != null && !this.value.getClass().isInstance(value))
+                ? (T) value.getCastPipeline().asValue((Class<? extends CustomType<?>>) this.value.getClass())
+                : (T) value;
+        return create(resolved, isAnti);
     }
 
     @Override public String toString() { return anti ? '!' + value.toString() : value.toString(); }
     @Override public int hashCode()    { return Objects.hash(value, anti); }
-    
+
     @SuppressWarnings("EqualsDoesntCheckParameterClass") @Override
     public boolean equals(Object o) { return EQUATOR.test(this, o); }
 

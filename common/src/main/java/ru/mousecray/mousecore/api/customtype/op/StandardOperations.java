@@ -142,10 +142,10 @@ public class StandardOperations {
 
         OperationRegistry.registerBinary(RangeType.class, RangeType.class, BitwiseOperator.Binary.AND,
                 (r1, r2) -> {
-                    double                                                     min1 = r1.getMinDouble(), min2 = r2.getMinDouble();
-                    double max1                           = r1.getMaxDouble(), max2 = r2.getMaxDouble();
-                    double                                                     newMin                         = Math.max(min1, min2);
-                    double                                                     newMax                         = Math.min(max1, max2);
+                    double min1                                                       = r1.getMinDouble(), min2 = r2.getMinDouble();
+                    double                             max1 = r1.getMaxDouble(), max2 = r2.getMaxDouble();
+                    double                             newMin                         = Math.max(min1, min2);
+                    double                             newMax                         = Math.min(max1, max2);
                     if (newMin > newMax) return RangeType.ZERO;
                     boolean incMin = min1 == newMin ? r1.isIncludeMin() : r2.isIncludeMin();
                     boolean incMax = max1 == newMax ? r1.isIncludeMax() : r2.isIncludeMax();
@@ -188,13 +188,31 @@ public class StandardOperations {
         OperationRegistry.registerBinary(NumberType.class, NumberType.class, BitwiseOperator.Binary.XOR,
                 (left, right) -> left.createType(MouseNumbers.xor(left.asNumber(), right.asNumber())));
 
-        OperationRegistry.registerShift(NumberType.class, BitwiseOperator.Shift.LEFT_SHIFT,
-                (target, shiftAmount) -> target.createType(MouseNumbers.leftShift(target.asNumber(), shiftAmount)));
-        OperationRegistry.registerShift(NumberType.class, BitwiseOperator.Shift.RIGHT_SHIFT,
-                (target, shiftAmount) -> target.createType(MouseNumbers.rightShift(target.asNumber(), shiftAmount)));
-        OperationRegistry.registerShift(NumberType.class, BitwiseOperator.Shift.U_RIGHT_SHIFT,
-                (target, shiftAmount) -> target.createType(MouseNumbers.uRightShift(target.asNumber(), shiftAmount)));
-
+        /* DO NOT CONVERT TO LAMBDA, javac can't determine generic type */
+        //noinspection Convert2Lambda
+        OperationRegistry.<NumberType, NumberType>registerShift(NumberType.class, BitwiseOperator.Shift.LEFT_SHIFT,
+                new ShiftOperation<>() {
+                    @Override
+                    public NumberType execute(NumberType target, int shiftAmount) {
+                        return target.createType(MouseNumbers.leftShift(target.asNumber(), shiftAmount));
+                    }
+                });
+        //noinspection Convert2Lambda
+        OperationRegistry.<NumberType, NumberType>registerShift(NumberType.class, BitwiseOperator.Shift.RIGHT_SHIFT,
+                new ShiftOperation<>() {
+                    @Override
+                    public NumberType execute(NumberType target, int shiftAmount) {
+                        return target.createType(MouseNumbers.rightShift(target.asNumber(), shiftAmount));
+                    }
+                });
+        //noinspection Convert2Lambda
+        OperationRegistry.<NumberType, NumberType>registerShift(NumberType.class, BitwiseOperator.Shift.U_RIGHT_SHIFT,
+                new ShiftOperation<>() {
+                    @Override
+                    public NumberType execute(NumberType target, int shiftAmount) {
+                        return target.createType(MouseNumbers.uRightShift(target.asNumber(), shiftAmount));
+                    }
+                });
         OperationRegistry.registerUnary(NumberType.class, ArithmeticOperator.Unary.INVERT,
                 target -> target.createType(MouseNumbers.invert(target.asNumber())));
         OperationRegistry.registerUnary(NumberType.class, ArithmeticOperator.Unary.INCREMENT,
@@ -306,8 +324,8 @@ public class StandardOperations {
                         throw new UnsupportedValException("Cannot add matrices of different dimensions: "
                                 + m1.rowCount() + "x" + m1.columnCount() + " and " + m2.rowCount() + "x" + m2.columnCount());
                     }
-                    int r = m1.rowCount(), c = m1.columnCount();
-                    double[][]             res                  = new double[r][c];
+                    int r                        = m1.rowCount(), c = m1.columnCount();
+                    double[][]               res = new double[r][c];
                     for (int i = 0; i < r; i++) for (int j = 0; j < c; j++) res[i][j] = m1.getDouble(i, j) + m2.getDouble(i, j);
                     return SimpleMatrixType.create(res);
                 });
@@ -318,24 +336,24 @@ public class StandardOperations {
                         throw new UnsupportedValException("Cannot subtract matrices of different dimensions: "
                                 + m1.rowCount() + "x" + m1.columnCount() + " and " + m2.rowCount() + "x" + m2.columnCount());
                     }
-                    int r = m1.rowCount(), c = m1.columnCount();
-                    double[][]             res                  = new double[r][c];
+                    int r                        = m1.rowCount(), c = m1.columnCount();
+                    double[][]               res = new double[r][c];
                     for (int i = 0; i < r; i++) for (int j = 0; j < c; j++) res[i][j] = m1.getDouble(i, j) - m2.getDouble(i, j);
                     return SimpleMatrixType.create(res);
                 });
 
         OperationRegistry.registerBinary(MatrixType.class, NumberType.class, ArithmeticOperator.Binary.MULTIPLY,
                 (m, n) -> {
-                    int r = m.rowCount(), c = m.columnCount();
-                    double                scalar              = n.asDouble();
-                    double[][]            res                 = new double[r][c];
+                    int r                             = m.rowCount(), c           = m.columnCount();
+                    double                     scalar = n.asDouble();
+                    double[][]                 res    = new double[r][c];
                     for (int i = 0; i < r; i++) for (int j = 0; j < c; j++) res[i][j] = m.getDouble(i, j) * scalar;
                     return SimpleMatrixType.create(res);
                 });
 
         OperationRegistry.registerBinary(NumberType.class, MatrixType.class, ArithmeticOperator.Binary.MULTIPLY,
                 (n, m) -> {
-                    int r                             = m.rowCount(), c = m.columnCount();
+                    int r                             = m.rowCount(), c           = m.columnCount();
                     double                     scalar = n.asDouble();
                     double[][]                 res    = new double[r][c];
                     for (int i = 0; i < r; i++) for (int j = 0; j < c; j++) res[i][j] = m.getDouble(i, j) * scalar;
@@ -348,8 +366,8 @@ public class StandardOperations {
                         throw new UnsupportedValException("Cannot multiply matrices: columns of A ("
                                 + m1.columnCount() + ") must equal rows of B (" + m2.rowCount() + ")");
                     }
-                    int r = m1.rowCount(), c = m2.columnCount(), kLen = m1.columnCount();
-                    double[][]                                   res                                           = new double[r][c];
+                    int r                                              = m1.rowCount(), c                           = m2.columnCount(), kLen = m1.columnCount();
+                    double[][]                                     res = new double[r][c];
                     for (int i = 0; i < r; i++) {
                         for (int j = 0; j < c; j++) {
                             double sum = 0.0D;

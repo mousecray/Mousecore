@@ -9,7 +9,6 @@ package ru.mousecray.mousecore.core.config.parser;
 
 import ru.mousecray.mousecore.api.DisplayName;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
-import ru.mousecray.mousecore.api.config.sect.ConfigSect;
 import ru.mousecray.mousecore.api.config.sect.ConfigSectBase;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.ValueParseResult;
@@ -93,6 +92,16 @@ public final class MocModelBinder {
             activeMeta = oldMeta;
         } else {
             boolean isFresh = (oldMeta == null);
+            if (!renamedPaths.isEmpty()) {
+                Set<String> expanded = new HashSet<>(renamedPaths);
+                for (String path : renamedPaths) {
+                    ConfigSectBase sect = config.getSectionBase(path);
+                    if (sect instanceof ConfigParBaseImpl<?> par) {
+                        par.getValues().forEach((dn, v) -> expanded.add(par.getFullInternalName() + "." + dn.getInternalName()));
+                    }
+                }
+                renamedPaths.addAll(expanded);
+            }
             activeMeta = ConfigStructureMeta.createForVersionTransition(targetVersion, currentPaths, oldMeta, renamedPaths, isFresh);
             activeMeta.save(metaFile, logger);
         }
@@ -379,11 +388,11 @@ public final class MocModelBinder {
 
     @Nullable
     private static ConfigSectImpl findRootSection(MouseConfigImpl config, String name) {
-        ConfigSect direct = config.getSection(new DisplayName(name, name));
-        if (direct instanceof ConfigSectImpl impl) return impl;
+        ConfigSectImpl byDisplay = config.sections.getByDisplayName(name);
+        if (byDisplay != null) return byDisplay;
 
-        ConfigSectBase byInternal = config.getSectionBase(name);
-        if (byInternal instanceof ConfigSectImpl impl) return impl;
+        ConfigSectImpl byInternal = config.sections.getByInternalName(name);
+        if (byInternal != null) return byInternal;
 
         for (ImmutableDisplayNameMap.Entry<ConfigSectImpl> entry : config.sections) {
             DisplayName dn = entry.key();

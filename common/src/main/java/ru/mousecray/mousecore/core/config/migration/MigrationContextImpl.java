@@ -31,18 +31,24 @@ public final class MigrationContextImpl implements MigrationContext {
         this.rawData = new LinkedHashMap<>(Objects.requireNonNull(rawData));
     }
 
-    @Override public int getFromVersion()                 { return fromVersion; }
-    @Override public int getToVersion()                   { return toVersion; }
+    @Override public int getFromVersion()     { return fromVersion; }
+    @Override public int getToVersion()       { return toVersion; }
 
-    @Override public boolean has(String path)             { return rawData.containsKey(path); }
-    @Nullable @Override public String getRaw(String path) { return rawData.get(path); }
+    @Override public boolean has(String path) { return resolveExistingKey(path) != null; }
+
+    @Nullable @Override
+    public String getRaw(String path) {
+        String key = resolveExistingKey(path);
+        return key != null ? rawData.get(key) : null;
+    }
 
     @Override
     public void rename(String oldPath, String newPath) {
         Objects.requireNonNull(oldPath);
         Objects.requireNonNull(newPath);
-        if (rawData.containsKey(oldPath)) {
-            String value = rawData.remove(oldPath);
+        String resolved = resolveExistingKey(oldPath);
+        if (resolved != null) {
+            String value = rawData.remove(resolved);
             rawData.put(newPath, value);
             renames.put(oldPath, newPath);
         }
@@ -52,18 +58,32 @@ public final class MigrationContextImpl implements MigrationContext {
     public void transform(String path, Function<String, String> transformer) {
         Objects.requireNonNull(path);
         Objects.requireNonNull(transformer);
-        if (rawData.containsKey(path)) {
-            String current     = rawData.get(path);
+        String resolved = resolveExistingKey(path);
+        if (resolved != null) {
+            String current     = rawData.get(resolved);
             String transformed = transformer.apply(current);
-            if (transformed != null) rawData.put(path, transformed);
-            else rawData.remove(path);
+            if (transformed != null) rawData.put(resolved, transformed);
+            else rawData.remove(resolved);
         }
     }
 
     @Override
     public void remove(String path) {
         Objects.requireNonNull(path);
-        rawData.remove(path);
+        String resolved = resolveExistingKey(path);
+        if (resolved != null) rawData.remove(resolved);
+    }
+
+    @Nullable
+    private String resolveExistingKey(String path) {
+        if (rawData.containsKey(path)) return path;
+        String targetNorm = normalizePath(path);
+        for (String existing : rawData.keySet()) if (normalizePath(existing).equals(targetNorm)) return existing;
+        return null;
+    }
+
+    private static String normalizePath(String path) {
+        return path.replace(" ", "").replace("_", "").toLowerCase(java.util.Locale.ROOT);
     }
 
     @Override

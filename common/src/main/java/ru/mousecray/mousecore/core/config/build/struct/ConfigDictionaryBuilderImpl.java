@@ -176,7 +176,7 @@ public final class ConfigDictionaryBuilderImpl implements ru.mousecray.mousecore
                 setLocaleForLocale(language, ConfigLocaleType.SCHEMA_VERSION, "Версия схемы");
             }
 
-            case EN_US, default -> {
+            default -> {
                 setLocaleForLocale(language, ConfigLocaleType.DEFAULT, "Default");
                 setLocaleForLocale(language, ConfigLocaleType.DISABLED, "Disabled");
                 setLocaleForLocale(language, ConfigLocaleType.PREDEFINED, "Predefined");

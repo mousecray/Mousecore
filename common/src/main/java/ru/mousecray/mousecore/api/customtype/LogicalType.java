@@ -15,10 +15,18 @@ import java.util.Objects;
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault
 public abstract class LogicalType<T extends Comparable<T>> extends CustomType<LogicalType<?>> {
-    private static final MouseUtils.Equator<LogicalType<?>> EQUATOR = MouseUtils.Equator
+    private static final MouseUtils.Equator<LogicalType<?>> EQUATOR       = MouseUtils.Equator
             .<LogicalType<?>>equaling(LogicalType::getValue)
             .thenEqualing(LogicalType::getYesVal)
             .thenEqualing(LogicalType::getNoVal);
+    @SuppressWarnings({ "rawtypes", "unchecked", "RedundantSuppression" })
+    private static final Comparator<Object>                 NATURAL_ORDER = (a, b) -> ((Comparable) a).compareTo(b);
+
+    @SuppressWarnings({ "rawtypes", "unchecked", "RedundantSuppression" })
+    private static final Comparator<LogicalType<?>> COMPARATOR = Comparator
+            .<LogicalType<?>, Object>comparing(LogicalType::getValue, NATURAL_ORDER)
+            .thenComparing(LogicalType::getYesVal, NATURAL_ORDER)
+            .thenComparing(LogicalType::getNoVal, NATURAL_ORDER);
 
     private final T yesVal;
     private final T noVal;
@@ -44,13 +52,5 @@ public abstract class LogicalType<T extends Comparable<T>> extends CustomType<Lo
 
     @SuppressWarnings("EqualsWhichDoesntCheckParameterClass") @Override
     public boolean equals(Object o) { return EQUATOR.test(this, o); }
-
-    @Override
-    public int compareTo(LogicalType<?> o) {
-        return Comparator
-                .<LogicalType<?>, Comparable>comparing(LogicalType::getValue)
-                .thenComparing(LogicalType::getYesVal)
-                .thenComparing(LogicalType::getNoVal)
-                .compare(this, o);
-    }
+    @Override public int compareTo(LogicalType<?> o) { return COMPARATOR.compare(this, o); }
 }

@@ -72,11 +72,20 @@ public final class ConfigListBuilderImpl<BUILDER extends AbstractConfigChildBuil
         return setNumberType(ValType.TIME, str -> CustomType.parse(TimeType.class, str));
     }
 
-    @Override public ConfigVector3ListBuilderImpl<DecimalType, Vector3dType, BUILDER> setVector3dType() {
-        return ConfigVector3ListBuilderImpl.create(parBuilder, ValType.VECTOR3D, str -> CustomType.parse(Vector3dType.class, str), Vector3dType::create, onComplete);
+    /*DO NOT REMOVE TYPE ARGUMENTS FROM .create - javac can't determine correct method overload*/
+    @SuppressWarnings("RedundantTypeArguments") @Override
+    public ConfigVector3ListBuilderImpl<DecimalType, Vector3dType, BUILDER> setVector3dType() {
+        return ConfigVector3ListBuilderImpl.<DecimalType, Vector3dType, BUILDER>create(
+                parBuilder, ValType.VECTOR3D, Vector3dType::parse, Vector3dType::create, onComplete
+        );
     }
-    @Override public ConfigVector3ListBuilderImpl<IntegralType, BlockPosType, BUILDER> setBlockPosType() {
-        return ConfigVector3ListBuilderImpl.create(parBuilder, ValType.BLOCK_POS, str -> CustomType.parse(BlockPosType.class, str), BlockPosType::create, onComplete);
+
+    /*DO NOT REMOVE TYPE ARGUMENTS FROM .create - javac can't determine correct method overload*/
+    @SuppressWarnings("RedundantTypeArguments") @Override
+    public ConfigVector3ListBuilderImpl<IntegralType, BlockPosType, BUILDER> setBlockPosType() {
+        return ConfigVector3ListBuilderImpl.<IntegralType, BlockPosType, BUILDER>create(
+                parBuilder, ValType.BLOCK_POS, BlockPosType::parse, BlockPosType::create, onComplete
+        );
     }
 
     @Override public ConfigOtherListBuilderImpl<StringType, BUILDER> setStringType() {

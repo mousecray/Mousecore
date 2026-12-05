@@ -75,7 +75,7 @@ import java.util.stream.Stream;
 @ParametersAreNonnullByDefault
 public class MouseConfigImpl implements MouseConfig {
     protected final          String                                          name;
-    protected final          File                                            path;
+    public final             File                                            path;
     public final             ImmutableDisplayNameMap.Mutable<ConfigSectImpl> sections      = new ImmutableDisplayNameMap.Mutable<>();
     public final             ConfigParser                                    parser;
     @Nullable public         MouseLogger                                     logger;
