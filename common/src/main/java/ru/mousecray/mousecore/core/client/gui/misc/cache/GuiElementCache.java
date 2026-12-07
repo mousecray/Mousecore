@@ -7,10 +7,8 @@
 
 package ru.mousecray.mousecore.core.client.gui.misc.cache;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
-import ru.mousecray.mouseproject.api.client.gui.MGuiScreen;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
+import ru.mousecray.mousecore.core.client.gui.MGuiScreen;
 
 import java.lang.ref.SoftReference;
 import java.util.HashMap;
@@ -18,7 +16,6 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-@SideOnly(Side.CLIENT)
 public class GuiElementCache {
     public static final GuiElementCache INSTANCE = new GuiElementCache();
 

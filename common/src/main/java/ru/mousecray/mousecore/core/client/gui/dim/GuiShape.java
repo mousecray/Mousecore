@@ -7,13 +7,9 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
 import javax.annotation.Nonnull;
 import java.util.Objects;
 
-@SideOnly(Side.CLIENT)
 public final class GuiShape implements IGuiShape {
     public static final GuiShape ZERO = new GuiShape(0f, 0f, 0f, 0f);
 
@@ -47,7 +43,7 @@ public final class GuiShape implements IGuiShape {
     @Override public GuiShape withHeight(float h)         { return new GuiShape(pos.x(), pos.y(), size.x(), h); }
     @Override public GuiShape withPos(IGuiVector p)       { return new GuiShape(p.x(), p.y(), size.x(), size.y()); }
     @Override public GuiShape withSize(IGuiVector s)      { return new GuiShape(pos.x(), pos.y(), s.x(), s.y()); }
-    @Override public IGuiShape withShape(IGuiShape shape) { return new GuiShape(this); }
+    @Override public IGuiShape withShape(IGuiShape shape) { return new GuiShape(shape); }
     @Override public GuiShape offset(float dx, float dy)  { return new GuiShape(pos.x() + dx, pos.y() + dy, size.x(), size.y()); }
 
     @Override

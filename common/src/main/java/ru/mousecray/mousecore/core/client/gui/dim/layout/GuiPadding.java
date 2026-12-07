@@ -7,10 +7,6 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim.layout;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
-@SideOnly(Side.CLIENT)
 public class GuiPadding extends GuiMargin {
     public static GuiPadding ZERO()                                     { return new GuiPadding(0); }
 

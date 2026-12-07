@@ -7,11 +7,8 @@
 
 package ru.mousecray.mousecore.core.client.gui.component.lang;
 
-import net.minecraft.client.resources.I18n;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraft.client.resources.language.I18n;
 
-@SideOnly(Side.CLIENT)
 public class MLocalizedString implements MGuiString {
     private final String   key;
     private final Object[] args;

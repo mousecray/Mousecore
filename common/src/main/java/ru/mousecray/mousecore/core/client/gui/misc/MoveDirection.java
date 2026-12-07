@@ -7,13 +7,10 @@
 
 package ru.mousecray.mousecore.core.client.gui.misc;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.event.GuiMouseMoveEvent;
+import ru.mousecray.mousecore.core.client.gui.event.GuiMouseMoveEvent;
 
 import javax.annotation.Nullable;
 
-@SideOnly(Side.CLIENT)
 public enum MoveDirection {
     HORIZONTAL_RIGHT,
     HORIZONTAL_LEFT,

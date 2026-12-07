@@ -7,9 +7,9 @@
 
 package ru.mousecray.mousecore.core.client.gui.misc.cache;
 
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
-import ru.mousecray.mouseproject.api.client.gui.MGuiPanel;
-import ru.mousecray.mouseproject.api.client.gui.MGuiScreen;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
+import ru.mousecray.mousecore.core.client.gui.MGuiPanel;
+import ru.mousecray.mousecore.core.client.gui.MGuiScreen;
 
 import java.lang.ref.WeakReference;
 import java.util.function.Supplier;

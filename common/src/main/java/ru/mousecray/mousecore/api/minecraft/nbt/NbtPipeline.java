@@ -5,7 +5,7 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.api.nbt;
+package ru.mousecray.mousecore.api.minecraft.nbt;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;

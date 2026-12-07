@@ -5,7 +5,7 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.api.nbt;
+package ru.mousecray.mousecore.api.minecraft.nbt;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;

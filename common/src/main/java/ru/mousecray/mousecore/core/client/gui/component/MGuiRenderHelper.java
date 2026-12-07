@@ -8,28 +8,28 @@
 package ru.mousecray.mousecore.core.client.gui.component;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderSystem;
+import net.minecraft.client.renderer.Tesselator;
 import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.RenderHelper;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.util.math.Vec3d;
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
-import ru.mousecray.mouseproject.api.client.gui.dim.IGuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.IGuiVector;
-import ru.mousecray.mouseproject.api.client.gui.dim.MutableGuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.MutableGuiVector;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiMargin;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiPadding;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiScaleRules;
-import ru.mousecray.mouseproject.api.client.gui.misc.FontSize;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormat;
+import net.minecraft.client.renderer.vertex.VertexFormat;
+import net.minecraft.client.renderer.vertex.VertexFormatElement;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
+import ru.mousecray.mousecore.core.client.gui.dim.IGuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.IGuiVector;
+import ru.mousecray.mousecore.core.client.gui.dim.MutableGuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.MutableGuiVector;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiMargin;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiPadding;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiScaleRules;
+import ru.mousecray.mousecore.core.client.gui.misc.FontSize;
 
 import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
 
 public class MGuiRenderHelper {
     private static final Vec3d LIGHT0_POS = (new Vec3d(0.20000000298023224D, 1.0D, -0.699999988079071D)).normalize();

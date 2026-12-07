@@ -7,11 +7,11 @@
 
 package ru.mousecray.mousecore.core.client.gui.misc.cache;
 
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
-import ru.mousecray.mouseproject.api.client.gui.MGuiPanel;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiVector;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.AnchorPos;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiMargin;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
+import ru.mousecray.mousecore.core.client.gui.MGuiPanel;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiVector;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.AnchorPos;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiMargin;
 
 public class GuiSimpleCacheBuilder<T extends MGuiElement<?>, D extends MGuiPanel<?>> extends GuiCacheBuilder<T, D, GuiSimpleCacheBuilder<T, D>> {
     @Override

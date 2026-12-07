@@ -8,15 +8,11 @@
 package ru.mousecray.mousecore.core.client.gui.component.texture;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.component.MGuiRenderHelper;
-import ru.mousecray.mouseproject.api.client.gui.dim.IGuiVector;
+import net.minecraft.resources.ResourceLocation;
+import ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper;
+import ru.mousecray.mousecore.core.client.gui.dim.IGuiVector;
 
-@SideOnly(Side.CLIENT)
 public class MGuiTexture {
     private final ResourceLocation      texture;
     private final IGuiVector            textureSize;

@@ -7,13 +7,9 @@
 
 package ru.mousecray.mousecore.core.client.gui.component.texture;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
 import java.util.EnumSet;
 import java.util.Set;
 
-@SideOnly(Side.CLIENT)
 public enum MGuiTextureScaleType {
     STRETCH(0),
     FILL(1),

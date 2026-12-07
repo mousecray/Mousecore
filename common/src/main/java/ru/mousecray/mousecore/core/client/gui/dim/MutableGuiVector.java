@@ -7,10 +7,6 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
-@SideOnly(Side.CLIENT)
 public final class MutableGuiVector implements IGuiVector {
     private float x;
     private float y;

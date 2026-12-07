@@ -9,14 +9,11 @@ package ru.mousecray.mousecore.core.client.gui.component.sound;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
-import net.minecraft.init.SoundEvents;
-import net.minecraft.util.SoundEvent;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 
 import javax.annotation.Nullable;
 
-@SideOnly(Side.CLIENT)
 public class MGuiSoundPack {
     public static MGuiSoundPack EMPTY() { return new MGuiSoundPack(new Object2ObjectArrayMap<>()); }
 
@@ -30,7 +27,6 @@ public class MGuiSoundPack {
 
     @Nullable public SoundEvent getSound(MSoundSourceType sourceType)            { return sounds.get(sourceType); }
 
-    @SideOnly(Side.CLIENT)
     public static class Builder {
         private final Object2ObjectMap<MSoundSourceType, SoundEvent> sounds = new Object2ObjectArrayMap<>();
 

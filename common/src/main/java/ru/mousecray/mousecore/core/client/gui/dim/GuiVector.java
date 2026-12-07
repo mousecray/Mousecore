@@ -7,10 +7,6 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
-@SideOnly(Side.CLIENT)
 public final class GuiVector implements IGuiVector {
     public static final GuiVector ZERO = new GuiVector(0f, 0f);
 
@@ -39,7 +35,7 @@ public final class GuiVector implements IGuiVector {
 
     @Override public GuiVector withX(float newX)              { return GuiVector.of(newX, y); }
     @Override public GuiVector withY(float newY)              { return GuiVector.of(x, newY); }
-    @Override public IGuiVector withVector(IGuiVector newVec) { return GuiVector.of(x, y); }
+    @Override public IGuiVector withVector(IGuiVector newVec) { return GuiVector.of(newVec.x(), newVec.y()); }
     @Override public GuiVector add(IGuiVector other)          { return GuiVector.of(x + other.x(), y + other.y()); }
     @Override public GuiVector sub(IGuiVector other)          { return GuiVector.of(x - other.x(), y - other.y()); }
     @Override public GuiVector mul(float scalar)              { return GuiVector.of(x * scalar, y * scalar); }

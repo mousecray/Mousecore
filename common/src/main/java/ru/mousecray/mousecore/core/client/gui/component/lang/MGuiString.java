@@ -7,11 +7,8 @@
 
 package ru.mousecray.mousecore.core.client.gui.component.lang;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.Tags;
+import ru.mousecray.mousecore.api.utils.MouseStaticData;
 
-@SideOnly(Side.CLIENT)
 public interface MGuiString {
     static MGuiString EMPTY() { return simple(""); }
 
@@ -26,6 +23,6 @@ public interface MGuiString {
     }
 
     static MGuiString localizedGuiTag(String key, Object... args) {
-        return localized("gui." + Tags.MOD_ID + "." + key, args);
+        return localized("gui." + MouseStaticData.MOUSECORE_MOD_ID + "." + key, args);
     }
 }

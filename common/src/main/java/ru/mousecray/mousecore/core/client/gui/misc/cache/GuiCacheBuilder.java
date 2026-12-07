@@ -7,13 +7,12 @@
 
 package ru.mousecray.mousecore.core.client.gui.misc.cache;
 
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
-import ru.mousecray.mouseproject.api.client.gui.MGuiPanel;
-import ru.mousecray.mouseproject.api.client.gui.MGuiScreen;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiVector;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.AnchorPos;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiMargin;
-import ru.mousecray.mouseproject.core.MouseProject;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
+import ru.mousecray.mousecore.core.client.gui.MGuiPanel;
+import ru.mousecray.mousecore.core.client.gui.MGuiScreen;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiVector;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.AnchorPos;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiMargin;
 
 import java.lang.ref.WeakReference;
 import java.util.Objects;

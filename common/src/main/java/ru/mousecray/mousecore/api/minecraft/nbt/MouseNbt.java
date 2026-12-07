@@ -5,7 +5,7 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.api.nbt;
+package ru.mousecray.mousecore.api.minecraft.nbt;
 
 /**
  * Entry point for creating an isolated {@link NbtSupermodBox} namespace for a mod.

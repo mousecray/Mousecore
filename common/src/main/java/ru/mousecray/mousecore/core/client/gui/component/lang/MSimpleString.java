@@ -7,10 +7,6 @@
 
 package ru.mousecray.mousecore.core.client.gui.component.lang;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
-@SideOnly(Side.CLIENT)
 public class MSimpleString implements MGuiString {
     private final String text;
 

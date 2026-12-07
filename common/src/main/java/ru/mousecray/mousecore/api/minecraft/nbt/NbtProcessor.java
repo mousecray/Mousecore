@@ -5,7 +5,7 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.api.nbt;
+package ru.mousecray.mousecore.api.minecraft.nbt;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;

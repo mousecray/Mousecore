@@ -7,10 +7,6 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
-@SideOnly(Side.CLIENT)
 public interface IGuiShape {
 
     float x();

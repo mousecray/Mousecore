@@ -9,20 +9,17 @@ package ru.mousecray.mousecore.core.client.gui.component.texture;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementState;
-import ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementStateManager;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiVector;
-import ru.mousecray.mouseproject.api.client.gui.dim.IGuiVector;
+import net.minecraft.resources.ResourceLocation;
+import ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState;
+import ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementStateManager;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiVector;
+import ru.mousecray.mousecore.core.client.gui.dim.IGuiVector;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-@SideOnly(Side.CLIENT)
 public class MGuiTexturePack {
     public static MGuiTexturePack EMPTY() { return new MGuiTexturePack(new Int2ObjectArrayMap<>()); }
 
@@ -55,7 +52,6 @@ public class MGuiTexturePack {
         return bestTextures != null ? bestTextures : Collections.emptyList();
     }
 
-    @SideOnly(Side.CLIENT)
     public static class Builder {
         private final Int2ObjectMap<List<MGuiTexture>> textures = new Int2ObjectArrayMap<>();
         private final ResourceLocation                 baseTexture;

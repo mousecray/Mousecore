@@ -7,7 +7,7 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim.layout;
 
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiVector;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiVector;
 
 import javax.annotation.Nullable;
 

@@ -9,12 +9,9 @@ package ru.mousecray.mousecore.core.client.gui.component.color;
 
 import it.unimi.dsi.fastutil.ints.Int2IntArrayMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementState;
-import ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementStateManager;
+import ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState;
+import ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementStateManager;
 
-@SideOnly(Side.CLIENT)
 public class MGuiColorPack {
     public static MGuiColorPack EMPTY() {
         return Builder.create(0).build();
