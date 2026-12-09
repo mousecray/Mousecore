@@ -10,6 +10,7 @@ package ru.mousecray.mousecore.core;
 import ru.mousecray.mousecore.api.anno.FieldsAreNonnullByDefault;
 import ru.mousecray.mousecore.api.config.MouseConfig;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
+import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.val.logic.ConfigValPlusMinus;
 import ru.mousecray.mousecore.api.log.MouseLogger;
 
@@ -28,11 +29,42 @@ public class MousecoreConfig {
     public final ConfigValPlusMinus ENCHANTMENT_STATE_CACHE;
     public final ConfigValPlusMinus ENCHANTMENT_STATE_CACHE_DATA;
 
+    public final ConfigValPlusMinus GUI_DEBUG_CONTAINERS_PAD;
+    public final ConfigValPlusMinus GUI_DEBUG_CONTAINERS_LEGEND;
+    public final ConfigValPlusMinus GUI_DEBUG_CONTAINERS_SIZE;
+    public final ConfigValPlusMinus GUI_DEBUG_CONTAINERS_LAYOUT;
+
     @SuppressWarnings("DataFlowIssue")
     public MousecoreConfig(String modId, String folderName, MouseLogger logger) {
-        //@formatter:off
-        internal =
-        MouseConfig
+        internal = setupStructure(modId, folderName, logger);
+
+        BLOCK_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_BLOCK_STATE);
+        BLOCK_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_BLOCK_STATE_DATA);
+
+        ITEM_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_ITEM_STATE);
+        ITEM_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_ITEM_STATE_DATA);
+
+        ENTITY_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_ENTITY_STATE);
+        ENTITY_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_ENTITY_STATE_DATA);
+
+        EFFECT_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_EFFECT_STATE);
+        EFFECT_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_EFFECT_STATE_DATA);
+
+        ENCHANTMENT_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_ENCHANTMENT_STATE);
+        ENCHANTMENT_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_ENCHANTMENT_STATE_DATA);
+
+        GUI_DEBUG_CONTAINERS_PAD = internal.getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_PAD);
+        GUI_DEBUG_CONTAINERS_LEGEND = internal.getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_LEGEND);
+        GUI_DEBUG_CONTAINERS_SIZE = internal.getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_SIZE);
+        GUI_DEBUG_CONTAINERS_LAYOUT = internal.getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_LAYOUT);
+
+        internal.load();
+        internal.save(false);
+    }
+
+    private MouseConfig setupStructure(String modId, String folderName, MouseLogger logger) {
+        return MouseConfig
+                //@formatter:off
         .create(modId, Const.FILE_GENERAL_NAME, "config/" + folderName, logger)
             .setAutoDisable()
 
@@ -45,6 +77,14 @@ public class MousecoreConfig {
                 .setDisplayName(ConfigLang.RU_RU, "Кэширование")
                 .setComment("Global settings for caching Mousecore state wrappers and their computed Minecraft properties.")
                 .setComment(ConfigLang.RU_RU, "Глобальные настройки кэширования обёрток состояний Mousecore и их вычисляемых свойств Minecraft.")
+                .createDisabler()
+                .buildDisabler()
+            .buildSection()
+
+            .createSection(null, Const.SECT_DEBUG_NAME, "Debug")
+                .setDisplayName(ConfigLang.RU_RU, "Отладка")
+                .setComment("Debugging settings for Mousecore systems.")
+                .setComment(ConfigLang.RU_RU, "Настройки отладки для систем Mousecore.")
                 .createDisabler()
                 .buildDisabler()
             .buildSection()
@@ -86,6 +126,14 @@ public class MousecoreConfig {
                 .setDisplayName(ConfigLang.RU_RU, "Зачарования (Enchantment)")
                 .setComment("Caching settings for MouseEnchantmentState wrappers and enchantment properties.")
                 .setComment(ConfigLang.RU_RU, "Настройки кэширования обёрток MouseEnchantmentState и свойств зачарований.")
+                .createDisabler()
+                .buildDisabler()
+            .buildSection()
+
+            .createSection(Const.SECT_DEBUG, Const.SECT_DEBUG_GUI_NAME, "Gui")
+                .setDisplayName(ConfigLang.RU_RU, "Gui")
+                .setComment("Debug settings for Mousecore gui.")
+                .setComment(ConfigLang.RU_RU, "Настройки отладки для Mousecore gui.")
                 .createDisabler()
                 .buildDisabler()
             .buildSection()
@@ -170,22 +218,41 @@ public class MousecoreConfig {
                 .createPlusMinus()
                 .buildPlusMinus()
             .buildParameter()
+
+            .createParameter(Const.SECT_DEBUG_GUI, Const.PAR_DEBUG_GUI_CONTAINERS_PAD_NAME, "Borders")
+                .setDisplayName(ConfigLang.RU_RU, "Границы")
+                .setComment("Colored borders, padding and margins in Mousecore gui containers and elements.")
+                .setComment(ConfigLang.RU_RU, "Раскраска границ, отступов и полей в gui-контейнерах и gui-элементах Mousecore.")
+                .createPlusMinus()
+                .buildPlusMinus()
+                .buildParameter()
+
+            .createParameter(Const.SECT_DEBUG_GUI, Const.PAR_DEBUG_GUI_CONTAINERS_LEGEND_NAME, "Legend")
+                .setDisplayName(ConfigLang.RU_RU, "Легенда")
+                .setComment("Display a legend with color values for borders and padding in Mousecore gui containers and gui elements.")
+                .setComment(ConfigLang.RU_RU, "Отображение легенды со значениями цветов для границ и отступов в gui-контейнерах и gui-элементах Mousecore.")
+                .createPlusMinus()
+                    .addConstraint(Constraint.Builder.create().setDisabledType(Const.PAR_DEBUG_GUI_CONTAINERS_LAYOUT).setLogicalType().setConditionDisabled())
+                .buildPlusMinus()
+            .buildParameter()
+
+            .createParameter(Const.SECT_DEBUG_GUI, Const.PAR_DEBUG_GUI_CONTAINERS_SIZE_NAME, "Dimensions and coordinates")
+                .setDisplayName(ConfigLang.RU_RU, "Размеры и координаты")
+                .setComment("Display the sizes and coordinates of Mousecore gui containers and gui elements on hover.")
+                .setComment(ConfigLang.RU_RU, "Отображение размеров и координат gui-контейнеров и gui-элементов Mousecore при наведении.")
+                .createPlusMinus()
+                .buildPlusMinus()
+            .buildParameter()
+
+            .createParameter(Const.SECT_DEBUG_GUI, Const.PAR_DEBUG_GUI_CONTAINERS_LAYOUT_NAME, "Layout")
+                .setDisplayName(ConfigLang.RU_RU, "Компановка")
+                .setComment("Displaying layout of Mousecore gui containers and gui elements on hover.")
+                .setComment(ConfigLang.RU_RU, "Отображение компановки gui-контейнеров и gui-элементов Mousecore при наведении.")
+                .createPlusMinus()
+                .buildPlusMinus()
+            .buildParameter()
         .buildConfig();
         //@formatter:on
-
-        BLOCK_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_BLOCK_STATE);
-        BLOCK_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_BLOCK_STATE_DATA);
-        ITEM_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_ITEM_STATE);
-        ITEM_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_ITEM_STATE_DATA);
-        ENTITY_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_ENTITY_STATE);
-        ENTITY_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_ENTITY_STATE_DATA);
-        EFFECT_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_EFFECT_STATE);
-        EFFECT_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_EFFECT_STATE_DATA);
-        ENCHANTMENT_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_ENCHANTMENT_STATE);
-        ENCHANTMENT_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_ENCHANTMENT_STATE_DATA);
-
-        internal.load();
-        internal.save(false);
     }
 
     public MouseConfig getInternal() { return internal; }
@@ -199,6 +266,8 @@ public class MousecoreConfig {
         static final String SECT_CACHE_ENTITY_STATE_NAME      = "cache_entity_state";
         static final String SECT_CACHE_EFFECT_STATE_NAME      = "cache_effect_state";
         static final String SECT_CACHE_ENCHANTMENT_STATE_NAME = "cache_enchantment_state";
+        static final String SECT_DEBUG_NAME                   = "debug";
+        static final String SECT_DEBUG_GUI_NAME               = "debug_gui";
 
         static final String PAR_CACHE_BLOCK_STATE_NAME            = "block_state_cache";
         static final String PAR_CACHE_BLOCK_STATE_DATA_NAME       = "block_state_cache_data";
@@ -210,14 +279,20 @@ public class MousecoreConfig {
         static final String PAR_CACHE_EFFECT_STATE_DATA_NAME      = "effect_state_cache_data";
         static final String PAR_CACHE_ENCHANTMENT_STATE_NAME      = "enchantment_state_cache";
         static final String PAR_CACHE_ENCHANTMENT_STATE_DATA_NAME = "enchantment_state_cache_data";
+        static final String PAR_DEBUG_GUI_CONTAINERS_PAD_NAME     = "gui_debug_containers_pad";
+        static final String PAR_DEBUG_GUI_CONTAINERS_LEGEND_NAME  = "gui_debug_containers_legend";
+        static final String PAR_DEBUG_GUI_CONTAINERS_SIZE_NAME    = "gui_debug_containers_size";
+        static final String PAR_DEBUG_GUI_CONTAINERS_LAYOUT_NAME  = "gui_debug_containers_layout";
 
         static final String SECT_CACHE = SECT_CACHE_NAME;
+        static final String SECT_DEBUG = SECT_DEBUG_NAME;
 
         static final String SECT_CACHE_BLOCK_STATE       = SECT_CACHE + "." + SECT_CACHE_BLOCK_STATE_NAME;
         static final String SECT_CACHE_ITEM_STATE        = SECT_CACHE + "." + SECT_CACHE_ITEM_STATE_NAME;
         static final String SECT_CACHE_ENTITY_STATE      = SECT_CACHE + "." + SECT_CACHE_ENTITY_STATE_NAME;
         static final String SECT_CACHE_EFFECT_STATE      = SECT_CACHE + "." + SECT_CACHE_EFFECT_STATE_NAME;
         static final String SECT_CACHE_ENCHANTMENT_STATE = SECT_CACHE + "." + SECT_CACHE_ENCHANTMENT_STATE_NAME;
+        static final String SECT_DEBUG_GUI               = SECT_DEBUG + "." + SECT_DEBUG_GUI_NAME;
 
         static final String PAR_CACHE_BLOCK_STATE            = SECT_CACHE_BLOCK_STATE + "." + PAR_CACHE_BLOCK_STATE_NAME;
         static final String PAR_CACHE_BLOCK_STATE_DATA       = SECT_CACHE_BLOCK_STATE + "." + PAR_CACHE_BLOCK_STATE_DATA_NAME;
@@ -229,5 +304,10 @@ public class MousecoreConfig {
         static final String PAR_CACHE_EFFECT_STATE_DATA      = SECT_CACHE_EFFECT_STATE + "." + PAR_CACHE_EFFECT_STATE_DATA_NAME;
         static final String PAR_CACHE_ENCHANTMENT_STATE      = SECT_CACHE_ENCHANTMENT_STATE + "." + PAR_CACHE_ENCHANTMENT_STATE_NAME;
         static final String PAR_CACHE_ENCHANTMENT_STATE_DATA = SECT_CACHE_ENCHANTMENT_STATE + "." + PAR_CACHE_ENCHANTMENT_STATE_DATA_NAME;
+
+        static final String PAR_DEBUG_GUI_CONTAINERS_PAD    = SECT_DEBUG_GUI + "." + PAR_DEBUG_GUI_CONTAINERS_PAD_NAME;
+        static final String PAR_DEBUG_GUI_CONTAINERS_LEGEND = SECT_DEBUG_GUI + "." + PAR_DEBUG_GUI_CONTAINERS_LEGEND_NAME;
+        static final String PAR_DEBUG_GUI_CONTAINERS_SIZE   = SECT_DEBUG_GUI + "." + PAR_DEBUG_GUI_CONTAINERS_SIZE_NAME;
+        static final String PAR_DEBUG_GUI_CONTAINERS_LAYOUT = SECT_DEBUG_GUI + "." + PAR_DEBUG_GUI_CONTAINERS_LAYOUT_NAME;
     }
 }

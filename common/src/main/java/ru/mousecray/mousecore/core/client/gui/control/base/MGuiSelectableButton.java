@@ -7,17 +7,14 @@
 
 package ru.mousecray.mousecore.core.client.gui.control.base;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.component.lang.MGuiString;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiShape;
-import ru.mousecray.mouseproject.api.client.gui.event.GuiMouseClickEvent;
+import ru.mousecray.mousecore.core.client.gui.component.lang.MGuiString;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiShape;
+import ru.mousecray.mousecore.core.client.gui.event.GuiMouseClickEvent;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-import static ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementState.SELECTED;
+import static ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState.SELECTED;
 
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
 public abstract class MGuiSelectableButton<T extends MGuiSelectableButton<T>> extends MGuiBaseButton<T> {
     public MGuiSelectableButton(GuiShape shape, MGuiString text) {

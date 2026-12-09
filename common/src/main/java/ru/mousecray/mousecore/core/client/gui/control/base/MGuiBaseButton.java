@@ -7,23 +7,20 @@
 
 package ru.mousecray.mousecore.core.client.gui.control.base;
 
-import mcp.MethodsReturnNonnullByDefault;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiButton;
-import ru.mousecray.mouseproject.api.client.gui.component.lang.MGuiString;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiShape;
-import ru.mousecray.mouseproject.api.client.gui.event.GuiMouseClickEvent;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.core.client.gui.MGuiButton;
+import ru.mousecray.mousecore.core.client.gui.component.lang.MGuiString;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiShape;
+import ru.mousecray.mousecore.core.client.gui.event.GuiMouseClickEvent;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.function.Consumer;
 
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@MethodReturnsNonnullByDefault
 public abstract class MGuiBaseButton<T extends MGuiBaseButton<T>> extends MGuiButton<T> {
-    private Consumer<GuiMouseClickEvent<T>> onClickListener;
+    @Nullable private Consumer<GuiMouseClickEvent<T>> onClickListener;
 
     public MGuiBaseButton(GuiShape shape, MGuiString text) {
         super(shape);
@@ -31,7 +28,7 @@ public abstract class MGuiBaseButton<T extends MGuiBaseButton<T>> extends MGuiBu
     }
 
     public void setOnClickListener(@Nullable Consumer<GuiMouseClickEvent<T>> listener) { onClickListener = listener; }
-    public Consumer<GuiMouseClickEvent<T>> getOnClickListener()                        { return onClickListener; }
+    @Nullable public Consumer<GuiMouseClickEvent<T>> getOnClickListener()              { return onClickListener; }
 
     @Override
     public void onClick(GuiMouseClickEvent<T> event) {

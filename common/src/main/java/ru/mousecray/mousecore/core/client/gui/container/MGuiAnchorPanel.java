@@ -7,23 +7,20 @@
 
 package ru.mousecray.mousecore.core.client.gui.container;
 
-import mcp.MethodsReturnNonnullByDefault;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
-import ru.mousecray.mouseproject.api.client.gui.MGuiPanel;
-import ru.mousecray.mouseproject.api.client.gui.component.MGuiRenderHelper;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.IGuiVector;
-import ru.mousecray.mouseproject.api.client.gui.dim.MutableGuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.AnchorPos;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiLayoutParams;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
+import ru.mousecray.mousecore.core.client.gui.MGuiPanel;
+import ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.IGuiVector;
+import ru.mousecray.mousecore.core.client.gui.dim.MutableGuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.AnchorPos;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiLayoutParams;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@MethodReturnsNonnullByDefault
 public class MGuiAnchorPanel extends MGuiPanel<MGuiAnchorPanel> {
 
     public MGuiAnchorPanel(GuiShape elementShape) { super(elementShape); }

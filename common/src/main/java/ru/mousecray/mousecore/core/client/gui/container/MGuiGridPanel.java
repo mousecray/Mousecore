@@ -7,22 +7,19 @@
 
 package ru.mousecray.mousecore.core.client.gui.container;
 
-import mcp.MethodsReturnNonnullByDefault;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
-import ru.mousecray.mouseproject.api.client.gui.MGuiPanel;
-import ru.mousecray.mouseproject.api.client.gui.dim.*;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.*;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
+import ru.mousecray.mousecore.core.client.gui.MGuiPanel;
+import ru.mousecray.mousecore.core.client.gui.dim.*;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.*;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 
-import static ru.mousecray.mouseproject.api.client.gui.component.MGuiRenderHelper.*;
+import static ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper.*;
 
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@MethodReturnsNonnullByDefault
 public class MGuiGridPanel extends MGuiPanel<MGuiGridPanel> {
     private static final GridPos GRID_POS_ZERO = new GridPos(0, 0);
 

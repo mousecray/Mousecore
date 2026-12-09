@@ -7,34 +7,32 @@
 
 package ru.mousecray.mousecore.core.client.gui.control.base;
 
-import mcp.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
-import net.minecraft.init.SoundEvents;
-import net.minecraft.util.math.MathHelper;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiButton;
-import ru.mousecray.mouseproject.api.client.gui.MGuiPanel;
-import ru.mousecray.mouseproject.api.client.gui.component.sound.MGuiSoundPack;
-import ru.mousecray.mouseproject.api.client.gui.component.sound.MSoundSourceType;
-import ru.mousecray.mouseproject.api.client.gui.component.texture.MGuiTexturePack;
-import ru.mousecray.mouseproject.api.client.gui.dim.*;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiOrientation;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiScaleRules;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiScaleType;
-import ru.mousecray.mouseproject.api.client.gui.event.GuiEventFactory;
-import ru.mousecray.mouseproject.api.client.gui.event.GuiMouseClickEvent;
-import ru.mousecray.mouseproject.api.client.gui.event.GuiMouseDragEvent;
-import ru.mousecray.mouseproject.api.client.gui.event.GuiSliderChangedEvent;
-import ru.mousecray.mouseproject.core.MouseProject;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.log.ConsoleColor;
+import ru.mousecray.mousecore.api.log.LogPrefixes;
+import ru.mousecray.mousecore.core.client.gui.MGuiButton;
+import ru.mousecray.mousecore.core.client.gui.MGuiPanel;
+import ru.mousecray.mousecore.core.client.gui.component.sound.MGuiSoundPack;
+import ru.mousecray.mousecore.core.client.gui.component.sound.MSoundSourceType;
+import ru.mousecray.mousecore.core.client.gui.component.texture.MGuiTexturePack;
+import ru.mousecray.mousecore.core.client.gui.dim.*;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiOrientation;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiScaleRules;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiScaleType;
+import ru.mousecray.mousecore.core.client.gui.event.GuiEventFactory;
+import ru.mousecray.mousecore.core.client.gui.event.GuiMouseClickEvent;
+import ru.mousecray.mousecore.core.client.gui.event.GuiMouseDragEvent;
+import ru.mousecray.mousecore.core.client.gui.event.GuiSliderChangedEvent;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.function.Consumer;
 
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@MethodReturnsNonnullByDefault
 public class MGuiBaseSlider<T extends MGuiBaseSlider<T>> extends MGuiPanel<T> {
     private final MGuiButton<?> knob;
     private final MGuiButton<?> track;
@@ -50,9 +48,9 @@ public class MGuiBaseSlider<T extends MGuiBaseSlider<T>> extends MGuiPanel<T> {
 
     private final GuiSliderChangedEvent<T> sliderChangedEvent = new GuiSliderChangedEvent<>();
 
-    private Consumer<GuiSliderChangedEvent<T>> onSliderChangedListener = null;
+    @Nullable private Consumer<GuiSliderChangedEvent<T>> onSliderChangedListener = null;
 
-    private IGuiVector lastParentDefaultSize, lastParentContentSize;
+    @Nullable private IGuiVector lastParentDefaultSize, lastParentContentSize;
 
     public MGuiBaseSlider(GuiShape iShape, float knobWidth, float knobHeight, int min, int max, GuiOrientation orientation) {
         super(iShape);
@@ -64,7 +62,7 @@ public class MGuiBaseSlider<T extends MGuiBaseSlider<T>> extends MGuiPanel<T> {
         originalKnobWidth = knobWidth;
         originalKnobHeight = knobHeight;
 
-        Minecraft mc = Minecraft.getMinecraft();
+        Minecraft mc = Minecraft.getInstance();
         sliderChangedEvent.bind(mc, self());
 
         class TrackButton extends MGuiButton<TrackButton> {
@@ -72,7 +70,7 @@ public class MGuiBaseSlider<T extends MGuiBaseSlider<T>> extends MGuiPanel<T> {
                 super(iShape);
                 setSoundPack(MGuiSoundPack.Builder
                         .create()
-                        .addSound(MSoundSourceType.PRESS, SoundEvents.UI_BUTTON_CLICK)
+                        .addSound(MSoundSourceType.PRESS, SoundEvents.UI_BUTTON_CLICK.value())
                         .build()
                 );
             }
@@ -89,7 +87,7 @@ public class MGuiBaseSlider<T extends MGuiBaseSlider<T>> extends MGuiPanel<T> {
                 super(new GuiShape(0, 0, knobWidth, knobHeight));
                 setSoundPack(MGuiSoundPack.Builder
                         .create()
-                        .addSound(MSoundSourceType.PRESS, SoundEvents.UI_BUTTON_CLICK)
+                        .addSound(MSoundSourceType.PRESS, SoundEvents.UI_BUTTON_CLICK.value())
                         .build()
                 );
             }
@@ -123,10 +121,11 @@ public class MGuiBaseSlider<T extends MGuiBaseSlider<T>> extends MGuiPanel<T> {
 
     public void setOrientation(GuiOrientation orientation) {
         if (getScreen() != null) {
-            MouseProject.LOGGER.warn(
-                    "Orientation cannot be setup immediately to MGuiBaseSlider that added to container." +
-                            " It set now, but actual element size will be updated on the next gui size calculation."
-            );
+            getLogger().atWarn()
+                    .withPrefix(LogPrefixes.GUI)
+                    .withStyle(ConsoleColor.YELLOW_BG)
+                    .log("Orientation cannot be setup immediately to MGuiBaseSlider that added to container." +
+                            " It set now, but actual element size will be updated on the next gui size calculation.");
         }
         if (this.orientation != orientation) {
             this.orientation = orientation;
@@ -160,10 +159,10 @@ public class MGuiBaseSlider<T extends MGuiBaseSlider<T>> extends MGuiPanel<T> {
         float rel, newProgress;
         if (isVert) {
             rel = (mouseY - inner.y()) - knobH / 2f;
-            newProgress = 1.0f - MathHelper.clamp(rel / trackLength, 0f, 1f);
+            newProgress = 1.0f - Mth.clamp(rel / trackLength, 0f, 1f);
         } else {
             rel = (mouseX - inner.x()) - knobW / 2f;
-            newProgress = MathHelper.clamp(rel / trackLength, 0f, 1f);
+            newProgress = Mth.clamp(rel / trackLength, 0f, 1f);
         }
 
         if (Float.compare(progress, newProgress) == 0) return;
@@ -176,15 +175,15 @@ public class MGuiBaseSlider<T extends MGuiBaseSlider<T>> extends MGuiPanel<T> {
         onSliderChangedListener = listener;
     }
 
-    public Consumer<GuiSliderChangedEvent<T>> getOnSliderChangedListener() { return onSliderChangedListener; }
-    protected void onSliderChanged(GuiSliderChangedEvent<T> event)         { }
+    @Nullable public Consumer<GuiSliderChangedEvent<T>> getOnSliderChangedListener() { return onSliderChangedListener; }
+    protected void onSliderChanged(GuiSliderChangedEvent<T> event)                   { }
 
-    public int getValue()                                                  { return value; }
-    public void setValue(int newValue)                                     { setValueInternal(newValue, true, 0, 0); }
-    public void setValue(int newValue, boolean notify)                     { setValueInternal(newValue, notify, 0, 0); }
+    public int getValue()                                                            { return value; }
+    public void setValue(int newValue)                                               { setValueInternal(newValue, true, 0, 0); }
+    public void setValue(int newValue, boolean notify)                               { setValueInternal(newValue, notify, 0, 0); }
 
     private void setValueInternal(int newValue, boolean notify, int mouseX, int mouseY) {
-        newValue = MathHelper.clamp(newValue, min, max);
+        newValue = Mth.clamp(newValue, min, max);
         if (value == newValue) return;
 
         int oldValue = value;
