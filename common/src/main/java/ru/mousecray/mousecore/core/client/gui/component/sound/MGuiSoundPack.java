@@ -18,7 +18,7 @@ public class MGuiSoundPack {
     public static MGuiSoundPack EMPTY() { return new MGuiSoundPack(new Object2ObjectArrayMap<>()); }
 
     public static MGuiSoundPack CONTROL_SIMPLE() {
-        return Builder.create().addSound(MSoundSourceType.PRESS, SoundEvents.UI_BUTTON_CLICK).build();
+        return Builder.create().addSound(MSoundSourceType.PRESS, SoundEvents.UI_BUTTON_CLICK.value()).build();
     }
 
     private final Object2ObjectMap<MSoundSourceType, SoundEvent> sounds;

@@ -11,12 +11,16 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.NumberType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
 import ru.mousecray.mousecore.api.utils.MouseUtils;
 import ru.mousecray.mousecore.api.utils.QuantityDistribution;
+import ru.mousecray.mousecore.core.data.io.MouseDataInputStream;
+import ru.mousecray.mousecore.core.data.io.MouseDataOutputStream;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Objects;
 import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
@@ -36,7 +40,7 @@ public final class RandomQuantityType extends NumberType<Double> {
     public static final RandomQuantityType MIN  = new RandomQuantityType(PercentType.MIN, IntegralType.NULL, IntegralType.NULL);
     public static final RandomQuantityType MAX  = new RandomQuantityType(PercentType.MAX, IntegralType.MAX, IntegralType.MAX);
     public static final RandomQuantityType NULL = new RandomQuantityType(PercentType.NULL, IntegralType.NULL, IntegralType.NULL);
-    
+
     static {
         storage.put(RandomQuantityType.class, str -> {
             str = MouseStrings.trimWith(str, true, '\t');
@@ -63,6 +67,13 @@ public final class RandomQuantityType extends NumberType<Double> {
                     IntegralType.create(min.longValue()),
                     IntegralType.create(max.longValue())
             );
+        });
+
+        binaryStorage.put(RandomQuantityType.class, in -> {
+            PercentType  chance = PercentType.create(in.readDouble());
+            IntegralType min    = IntegralType.create(MouseDataInputStream.decodeZigZag64(in.readVarLong()));
+            IntegralType max    = IntegralType.create(MouseDataInputStream.decodeZigZag64(in.readVarLong()));
+            return create(chance, min, max);
         });
     }
 
@@ -149,4 +160,11 @@ public final class RandomQuantityType extends NumberType<Double> {
     @Override public boolean equals(Object obj) { return EQUATOR.test(this, obj); }
 
     @Override public int hashCode() { return Objects.hash(value, min, max); }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeDouble(value);
+        out.writeVarLong(MouseDataOutputStream.encodeZigZag64(min));
+        out.writeVarLong(MouseDataOutputStream.encodeZigZag64(max));
+    }
 }

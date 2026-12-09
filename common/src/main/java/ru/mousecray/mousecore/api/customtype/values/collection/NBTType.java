@@ -13,12 +13,14 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.CustomType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
 import ru.mousecray.mousecore.api.utils.MouseUtils;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Comparator;
 import java.util.Objects;
 import java.util.Set;
@@ -33,6 +35,11 @@ public final class NBTType extends CustomType<NBTType> {
 
     static {
         storage.put(NBTType.class, NBTType::parse);
+
+        binaryStorage.put(NBTType.class, in -> {
+            CompoundTag tag = in.readCompoundTag();
+            return tag != null ? create(tag) : EMPTY;
+        });
     }
 
     private final CompoundTag tag;
@@ -119,4 +126,6 @@ public final class NBTType extends CustomType<NBTType> {
     public int compareTo(NBTType o) {
         return Comparator.comparing(NBTType::asString).compare(this, o);
     }
+
+    @Override public void writeBinary(MouseDataOutput out) throws IOException { out.writeCompoundTag(getRawCompoundTag()); }
 }

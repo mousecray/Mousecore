@@ -10,6 +10,7 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.minecraft.MouseEnchantmentState;
@@ -17,6 +18,7 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Objects;
 
 @ParametersAreNonnullByDefault
@@ -62,7 +64,11 @@ public final class MinecraftEnchantmentType extends OtherType<MouseEnchantmentSt
     public static final MinecraftEnchantmentType UNBREAKING            = new MinecraftEnchantmentType(new MouseEnchantmentState(Enchantments.UNBREAKING));
     public static final MinecraftEnchantmentType VANISHING_CURSE       = new MinecraftEnchantmentType(new MouseEnchantmentState(Enchantments.VANISHING_CURSE));
 
-    static { storage.put(MinecraftEnchantmentType.class, MinecraftEnchantmentType::parse); }
+    static {
+        storage.put(MinecraftEnchantmentType.class, MinecraftEnchantmentType::parse);
+
+        binaryStorage.put(MinecraftEnchantmentType.class, in -> create(in.readString(), in.readString()));
+    }
 
     private MinecraftEnchantmentType(MouseEnchantmentState state) { super(Objects.requireNonNull(state, "MouseEnchantmentState cannot be null")); }
 
@@ -117,4 +123,10 @@ public final class MinecraftEnchantmentType extends OtherType<MouseEnchantmentSt
 
     public static MinecraftEnchantmentType fromString(@Nullable String value)                         { return parse((String) null, value); }
     @Override @SuppressWarnings("unchecked") public MinecraftEnchantmentType createType(Object value) { return parse(value); }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(getPrefix());
+        out.writeString(getName());
+    }
 }

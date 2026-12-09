@@ -13,6 +13,7 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.minecraft.MouseResourceKey;
@@ -20,6 +21,7 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Objects;
 
 @ParametersAreNonnullByDefault
@@ -92,7 +94,11 @@ public final class MinecraftBiomeType extends OtherType<MouseResourceKey<Biome>>
 
     private static MinecraftBiomeType constant(ResourceKey<Biome> biome) { return new MinecraftBiomeType(MouseResourceKey.create(biome)); }
 
-    static { storage.put(MinecraftBiomeType.class, MinecraftBiomeType::parse); }
+    static {
+        storage.put(MinecraftBiomeType.class, MinecraftBiomeType::parse);
+
+        binaryStorage.put(MinecraftBiomeType.class, in -> create(in.readString(), in.readString()));
+    }
 
     private MinecraftBiomeType(MouseResourceKey<Biome> key) { super(Objects.requireNonNull(key, "MouseResourceKey cannot be null")); }
 
@@ -148,4 +154,10 @@ public final class MinecraftBiomeType extends OtherType<MouseResourceKey<Biome>>
 
     public static MinecraftBiomeType fromString(@Nullable String value)                         { return parse((String) null, value); }
     @Override @SuppressWarnings("unchecked") public MinecraftBiomeType createType(Object value) { return parse(value); }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(getPrefix());
+        out.writeString(getName());
+    }
 }

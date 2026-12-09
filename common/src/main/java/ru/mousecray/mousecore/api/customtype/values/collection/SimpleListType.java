@@ -13,6 +13,7 @@ import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
 import ru.mousecray.mousecore.api.customtype.values.logic.ConditionalValType;
 import ru.mousecray.mousecore.api.customtype.values.logic.PlusMinusType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
@@ -23,6 +24,7 @@ import ru.mousecray.mousecore.api.utils.MouseUtils;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -40,6 +42,30 @@ public final class SimpleListType<T extends CustomType<?>> extends ListType<Cond
 
     private final boolean isConditional;
     private final boolean isUnique;
+
+    static {
+        binaryStorage.put(SimpleListType.class, in -> {
+            String   typeName = in.readString();
+            IValType compType;
+            try { compType = ValType.valueOf(typeName); } catch (Exception e) { compType = ValType.UNDEFINED; }
+            byte    flags  = in.readByte();
+            boolean isCond = (flags & 1) != 0;
+            boolean isUniq = (flags & 2) != 0;
+            int     count  = in.readVarInt();
+
+            List<ConditionalValType<?>> entries = new ArrayList<>(count);
+            for (int i = 0; i < count; i++) {
+                boolean       anti     = isCond && in.readBoolean();
+                CustomType<?> innerVal = in.readCustomType();
+                if (innerVal != null) {
+                    entries.add(ConditionalValType.create(innerVal, PlusMinusType.create(anti)));
+                }
+            }
+            @SuppressWarnings({ "unchecked", "rawtypes" })
+            SimpleListType<?> res = SimpleListType.createWithEntries(compType, isCond, isUniq, null, (List) entries);
+            return res;
+        });
+    }
 
     private SimpleListType(IValType listComponentType, @Nullable Function<String, T> valCreator, boolean isConditional, boolean isUnique) {
         this(listComponentType, valCreator, isConditional, isUnique, Collections.emptyList());
@@ -230,4 +256,15 @@ public final class SimpleListType<T extends CustomType<?>> extends ListType<Cond
     @Override @SuppressWarnings("EqualsWhichDoesntCheckParameterClass")
     public boolean equals(Object obj) { return EQUATOR.equals(getClass(), this, obj); }
     @Override public int hashCode() { return Objects.hash(super.hashCode(), isConditional, isUnique); }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(getListComponentValType() instanceof ValType vt ? vt.name() : getListComponentValType().getDisplayName());
+        out.writeByte((isConditional() ? 1 : 0) | (isUnique() ? 2 : 0));
+        out.writeVarInt(size());
+        for (ConditionalValType<T> entry : getList()) {
+            if (isConditional()) out.writeBoolean(entry.isAnti().asBoolean());
+            out.writeCustomType(entry.getValue());
+        }
+    }
 }

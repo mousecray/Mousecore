@@ -8,9 +8,11 @@ package ru.mousecray.mousecore.api.customtype.values.logic;
 import ru.mousecray.mousecore.api.customtype.LogicalType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nonnull;
+import java.io.IOException;
 
 public final class PlusMinusType extends LogicalType<String> {
     public static final PlusMinusType TRUE  = new PlusMinusType(Boolean.TRUE);
@@ -27,6 +29,8 @@ public final class PlusMinusType extends LogicalType<String> {
                 default -> NULL;
             };
         });
+
+        binaryStorage.put(PlusMinusType.class, in -> create(in.readBoolean()));
     }
 
     private PlusMinusType(boolean isYes)              { super("+", "-", isYes); }
@@ -38,4 +42,6 @@ public final class PlusMinusType extends LogicalType<String> {
     public PlusMinusType createType(boolean isYes) {
         return create(isYes);
     }
+
+    @Override public void writeBinary(@Nonnull MouseDataOutput out) throws IOException { out.writeBoolean(asBoolean()); }
 }

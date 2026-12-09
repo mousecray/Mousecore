@@ -9,9 +9,11 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Objects;
 
 @ParametersAreNonnullByDefault
@@ -24,6 +26,8 @@ public final class StringType extends OtherType<String> {
             str = MouseStrings.trimWith(str, true, '\t');
             return str == null || str.isEmpty() ? NULL : create(str);
         });
+
+        binaryStorage.put(StringType.class, in -> create(in.readString()));
     }
 
     private StringType(String value)              { super(Objects.requireNonNull(value)); }
@@ -37,4 +41,6 @@ public final class StringType extends OtherType<String> {
     public StringType createType(Object value) {
         return create(value.toString());
     }
+
+    @Override public void writeBinary(MouseDataOutput out) throws IOException { out.writeString(value); }
 }

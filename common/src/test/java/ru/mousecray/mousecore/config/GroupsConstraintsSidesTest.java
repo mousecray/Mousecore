@@ -36,7 +36,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static ru.mousecray.mousecore.config.TestHarness.*;
+import static ru.mousecray.mousecore.TestHarness.*;
 
 @SuppressWarnings({ "DataFlowIssue", "ResultOfMethodCallIgnored", "unchecked" })
 public final class GroupsConstraintsSidesTest {
@@ -46,7 +46,6 @@ public final class GroupsConstraintsSidesTest {
     private static final String NAME = "groups_constraints_sides";
 
     public static void run() throws Exception {
-        ensureBootstrap();
         File mocFile = new File(TEST_DIR, NAME + ".moc");
         if (mocFile.exists()) mocFile.delete();
 

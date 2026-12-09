@@ -10,12 +10,14 @@ import ru.mousecray.mousecore.api.customtype.Vector3Type;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
 import ru.mousecray.mousecore.api.customtype.values.number.DecimalType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.utils.MouseNumbers;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault
@@ -28,6 +30,8 @@ public final class Vector3dType extends Vector3Type<DecimalType, Vector3dType> {
             if (str == null || str.isEmpty()) throw new ValueFormatException("Empty vector string");
             return parse(str);
         });
+
+        binaryStorage.put(Vector3dType.class, in -> create(in.readDouble(), in.readDouble(), in.readDouble()));
     }
 
     private Vector3dType(DecimalType x, DecimalType y, DecimalType z) {
@@ -79,4 +83,11 @@ public final class Vector3dType extends Vector3Type<DecimalType, Vector3dType> {
     }
 
     @Override public IValType getValType() { return ValType.VECTOR3D; }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeDouble(asDoubleX());
+        out.writeDouble(asDoubleY());
+        out.writeDouble(asDoubleZ());
+    }
 }

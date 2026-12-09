@@ -10,6 +10,7 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.minecraft.MouseBlockState;
@@ -17,6 +18,7 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Objects;
 
 @ParametersAreNonnullByDefault
@@ -24,7 +26,10 @@ import java.util.Objects;
 public final class MinecraftBlockType extends OtherType<MouseBlockState> {
     public static final MinecraftBlockType AIR = MinecraftBlockType.create("air");
 
-    static { storage.put(MinecraftBlockType.class, MinecraftBlockType::parse); }
+    static {
+        storage.put(MinecraftBlockType.class, MinecraftBlockType::parse);
+        binaryStorage.put(MinecraftBlockType.class, in -> create(in.readString(), in.readString()));
+    }
 
     private MinecraftBlockType(MouseBlockState state) {
         super(Objects.requireNonNull(state, "MouseBlockState cannot be null"));
@@ -88,4 +93,10 @@ public final class MinecraftBlockType extends OtherType<MouseBlockState> {
 
     @Override @SuppressWarnings("deprecation")
     public String toString() { return BuiltInRegistries.BLOCK.getKey(value.getBlock()).toString(); }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(getPrefix());
+        out.writeString(getName());
+    }
 }

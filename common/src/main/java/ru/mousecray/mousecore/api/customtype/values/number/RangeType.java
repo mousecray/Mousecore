@@ -9,6 +9,7 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.NumberType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.utils.MouseNumbers;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
@@ -17,6 +18,7 @@ import ru.mousecray.mousecore.api.utils.QuantityDistribution;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Comparator;
 import java.util.Objects;
 import java.util.Random;
@@ -35,6 +37,13 @@ public class RangeType extends NumberType<Double> {
 
     static {
         storage.put(RangeType.class, RangeType::parse);
+
+        binaryStorage.put(RangeType.class, in -> {
+            double min   = in.readDouble();
+            double max   = in.readDouble();
+            byte   flags = in.readByte();
+            return create(min, max, (flags & 1) != 0, (flags & 2) != 0);
+        });
     }
 
     protected final double  min;
@@ -194,5 +203,12 @@ public class RangeType extends NumberType<Double> {
                     .compare(this, other);
         }
         return super.compareTo(o);
+    }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeDouble(min);
+        out.writeDouble(max);
+        out.writeByte((includeMin ? 1 : 0) | (includeMax ? 2 : 0));
     }
 }

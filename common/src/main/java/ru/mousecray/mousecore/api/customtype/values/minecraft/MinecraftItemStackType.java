@@ -5,6 +5,7 @@
 
 package ru.mousecray.mousecore.api.customtype.values.minecraft;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.CustomType;
@@ -15,6 +16,7 @@ import ru.mousecray.mousecore.api.customtype.values.collection.NBTType;
 import ru.mousecray.mousecore.api.customtype.values.number.IntegralType;
 import ru.mousecray.mousecore.api.customtype.values.number.PercentType;
 import ru.mousecray.mousecore.api.customtype.values.number.RandomQuantityType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.minecraft.MouseItemStack;
@@ -25,6 +27,7 @@ import ru.mousecray.mousecore.api.utils.QuantityDistribution;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Objects;
 import java.util.Random;
 
@@ -33,7 +36,21 @@ import java.util.Random;
 public final class MinecraftItemStackType extends OtherType<MouseItemStack> {
     public static final MinecraftItemStackType EMPTY = new MinecraftItemStackType(MouseItemStack.EMPTY);
 
-    static { storage.put(MinecraftItemStackType.class, MinecraftItemStackType::parse); }
+    static {
+        storage.put(MinecraftItemStackType.class, MinecraftItemStackType::parse);
+
+        binaryStorage.put(MinecraftItemStackType.class, in -> {
+            MinecraftItemType  item   = (MinecraftItemType) in.readCustomType();
+            RandomQuantityType qty    = (RandomQuantityType) in.readCustomType();
+            boolean            hasNbt = in.readBoolean();
+            NBTType            nbt    = NBTType.EMPTY;
+            if (hasNbt) {
+                CompoundTag tag = in.readCompoundTag();
+                if (tag != null) nbt = NBTType.create(tag);
+            }
+            return create(Objects.requireNonNull(item), Objects.requireNonNull(qty), nbt);
+        });
+    }
 
     private MinecraftItemStackType(MouseItemStack stack) {
         super(Objects.requireNonNull(stack, "MouseItemStack cannot be null"));
@@ -181,4 +198,13 @@ public final class MinecraftItemStackType extends OtherType<MouseItemStack> {
     public static MinecraftItemStackType fromString(@Nullable String raw)                           { return parse(raw); }
     @Override public IValType getValType()                                                          { return ValType.MINECRAFT_ITEM_STACK; }
     @Override @SuppressWarnings("unchecked") public MinecraftItemStackType createType(Object value) { return parse(value); }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeCustomType(getItem());
+        out.writeCustomType(getQuantity());
+        boolean hasNbt = hasNbt();
+        out.writeBoolean(hasNbt);
+        if (hasNbt) out.writeCompoundTag(getNbt().getRawCompoundTag());
+    }
 }

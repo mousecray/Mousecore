@@ -10,6 +10,7 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.minecraft.MouseEntityState;
@@ -17,6 +18,7 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Objects;
 
 @ParametersAreNonnullByDefault
@@ -149,7 +151,11 @@ public final class MinecraftEntityType extends OtherType<MouseEntityState> {
 
     private static MinecraftEntityType constant(EntityType<?> type) { return new MinecraftEntityType(new MouseEntityState(type)); }
 
-    static { storage.put(MinecraftEntityType.class, MinecraftEntityType::parse); }
+    static {
+        storage.put(MinecraftEntityType.class, MinecraftEntityType::parse);
+
+        binaryStorage.put(MinecraftEntityType.class, in -> create(in.readString(), in.readString()));
+    }
 
     private MinecraftEntityType(MouseEntityState state) { super(Objects.requireNonNull(state, "MouseEntityState cannot be null")); }
 
@@ -204,4 +210,10 @@ public final class MinecraftEntityType extends OtherType<MouseEntityState> {
 
     public static MinecraftEntityType fromString(@Nullable String value)                         { return parse((String) null, value); }
     @Override @SuppressWarnings("unchecked") public MinecraftEntityType createType(Object value) { return parse(value); }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(getPrefix());
+        out.writeString(getName());
+    }
 }

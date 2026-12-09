@@ -10,6 +10,7 @@ package ru.mousecray.mousecore.api.platform;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import java.util.ServiceLoader;
 
 /**
@@ -21,20 +22,27 @@ import java.util.ServiceLoader;
  * safe to call from any thread unless explicitly stated otherwise.</p>
  */
 public abstract class PlatformHelper {
+    @Nullable
     private static final PlatformHelper INSTANCE = ServiceLoader
             .load(PlatformHelper.class, PlatformHelper.class.getClassLoader())
             .findFirst()
-            .orElseThrow(() -> new IllegalStateException(
+            .orElse(null);
+
+    protected PlatformHelper() { }
+
+    public static PlatformHelper getInstance() {
+        if (INSTANCE == null) {
+            throw new IllegalStateException(
                     """
                             ===============================================================
                             [Mousecore API] Critical error: PlatformHelper implementation is missing!
                             Neither 'mousecore-fabric' nor 'mousecore-forge' platform service was loaded.
                             Please, verify your mod installation, META-INF/services registration contact the author.
                             ==============================================================="""
-            ));
-
-    protected PlatformHelper()                 { }
-    public static PlatformHelper getInstance() { return INSTANCE; }
+            );
+        }
+        return INSTANCE;
+    }
 
     /**
      * Returns the human-readable name of the underlying mod loader / platform

@@ -10,6 +10,7 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.minecraft.MouseItemState;
@@ -17,6 +18,7 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Objects;
 
 @ParametersAreNonnullByDefault
@@ -24,7 +26,11 @@ import java.util.Objects;
 public final class MinecraftItemType extends OtherType<MouseItemState> {
     public static final MinecraftItemType AIR = MinecraftItemType.create("air");
 
-    static { storage.put(MinecraftItemType.class, MinecraftItemType::parse); }
+    static {
+        storage.put(MinecraftItemType.class, MinecraftItemType::parse);
+
+        binaryStorage.put(MinecraftItemType.class, in -> create(in.readString(), in.readString()));
+    }
 
     private MinecraftItemType(MouseItemState state) {
         super(Objects.requireNonNull(state, "MouseItemState cannot be null"));
@@ -87,4 +93,10 @@ public final class MinecraftItemType extends OtherType<MouseItemState> {
 
     @Override @SuppressWarnings("deprecation")
     public String toString() { return BuiltInRegistries.ITEM.getKey(value.getItem()).toString(); }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(getPrefix());
+        out.writeString(getName());
+    }
 }

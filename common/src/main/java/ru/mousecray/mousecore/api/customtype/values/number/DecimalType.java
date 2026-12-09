@@ -11,11 +11,13 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.NumberType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.utils.MouseNumbers;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 
 @MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -32,6 +34,8 @@ public final class DecimalType extends NumberType<Double> {
             if (v != null) return create(v);
             throw new ValueFormatException();
         });
+
+        binaryStorage.put(DecimalType.class, in -> create(in.readDouble()));
     }
 
     private DecimalType(double value) { super(value); }
@@ -52,4 +56,6 @@ public final class DecimalType extends NumberType<Double> {
     @Override public Double asNumber()                                                   { return value; }
 
     @SuppressWarnings("unchecked") @Override public DecimalType createType(Number value) { return create(value.doubleValue()); }
+
+    @Override public void writeBinary(MouseDataOutput out) throws IOException            { out.writeDouble(value); }
 }

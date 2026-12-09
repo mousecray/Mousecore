@@ -10,12 +10,14 @@ import ru.mousecray.mousecore.api.customtype.Vector3Type;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
 import ru.mousecray.mousecore.api.customtype.values.number.IntegralType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.utils.MouseNumbers;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault
@@ -38,6 +40,8 @@ public final class BlockPosType extends Vector3Type<IntegralType, BlockPosType> 
             if (str == null || str.isEmpty()) throw new ValueFormatException("Empty block pos string");
             return parse(str);
         });
+
+        binaryStorage.put(BlockPosType.class, in -> createFromLong(in.readLong()));
     }
 
     private BlockPosType(IntegralType x, IntegralType y, IntegralType z)              { super(x, y, z); }
@@ -102,7 +106,9 @@ public final class BlockPosType extends Vector3Type<IntegralType, BlockPosType> 
         return create(x, y, z);
     }
 
-    public Vector3dType asVector3d()       { return Vector3dType.create(asLongX() + 0.5D, asLongY() + 0.5D, asLongZ() + 0.5D); }
+    public Vector3dType asVector3d()                                          { return Vector3dType.create(asLongX() + 0.5D, asLongY() + 0.5D, asLongZ() + 0.5D); }
 
-    @Override public IValType getValType() { return ValType.BLOCK_POS; }
+    @Override public IValType getValType()                                    { return ValType.BLOCK_POS; }
+
+    @Override public void writeBinary(MouseDataOutput out) throws IOException { out.writeLong(asLong()); }
 }

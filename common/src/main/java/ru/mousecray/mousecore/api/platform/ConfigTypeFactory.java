@@ -17,20 +17,27 @@ import javax.annotation.Nullable;
 import java.util.ServiceLoader;
 
 public abstract class ConfigTypeFactory {
+    @Nullable
     private static final ConfigTypeFactory INSTANCE = ServiceLoader
             .load(ConfigTypeFactory.class, ConfigTypeFactory.class.getClassLoader())
             .findFirst()
-            .orElseThrow(() -> new IllegalStateException(
+            .orElse(null);
+
+    protected ConfigTypeFactory() { }
+
+    public static ConfigTypeFactory getInstance() {
+        if (INSTANCE == null) {
+            throw new IllegalStateException(
                     """
                             ===============================================================
                             [Mousecore API] Critical error: ConfigTypeFactory implementation is missing!
                             The core mod ('mousecore-common') is not loaded or bootstrap failed.
                             Please, verify your mod installation or contact the author.
                             ==============================================================="""
-            ));
-
-    protected ConfigTypeFactory()                 { }
-    public static ConfigTypeFactory getInstance() { return INSTANCE; }
+            );
+        }
+        return INSTANCE;
+    }
 
     public abstract Constraint.Builder CONSTRAINT_BUILDER();
     public abstract <T> PredefinedValue<T> PREDEFINED_VALUE(DisplayName displayName, T value);

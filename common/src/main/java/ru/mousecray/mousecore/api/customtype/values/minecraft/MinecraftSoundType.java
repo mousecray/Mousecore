@@ -12,6 +12,7 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.minecraft.MouseRegistryEntry;
@@ -19,12 +20,17 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Objects;
 
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault
 public final class MinecraftSoundType extends OtherType<MouseRegistryEntry<SoundEvent>> {
-    static { storage.put(MinecraftSoundType.class, MinecraftSoundType::parse); }
+    static {
+        storage.put(MinecraftSoundType.class, MinecraftSoundType::parse);
+
+        binaryStorage.put(MinecraftSoundType.class, in -> create(in.readString(), in.readString()));
+    }
 
     private MinecraftSoundType(MouseRegistryEntry<SoundEvent> entry) { super(Objects.requireNonNull(entry, "MouseRegistryEntry cannot be null")); }
 
@@ -88,4 +94,10 @@ public final class MinecraftSoundType extends OtherType<MouseRegistryEntry<Sound
 
     public static MinecraftSoundType fromString(@Nullable String value)                         { return parse((String) null, value); }
     @Override @SuppressWarnings("unchecked") public MinecraftSoundType createType(Object value) { return parse(value); }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(getPrefix());
+        out.writeString(getName());
+    }
 }

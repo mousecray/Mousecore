@@ -11,6 +11,7 @@ import ru.mousecray.mousecore.api.customtype.TupleType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
 import ru.mousecray.mousecore.api.customtype.values.other.StringType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
@@ -19,6 +20,7 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -29,6 +31,17 @@ import java.util.stream.Collectors;
 @MethodReturnsNonnullByDefault
 public final class SimpleTupleType extends TupleType<SimpleTupleType> {
     private final List<CustomType<?>> elements;
+
+    static {
+        binaryStorage.put(SimpleTupleType.class, in -> {
+            int            size   = in.readVarInt();
+            List<IValType> schema = new ArrayList<>(size);
+            for (int i = 0; i < size; i++) schema.add(ValType.valueOf(in.readString()));
+            List<CustomType<?>> elements = new ArrayList<>(size);
+            for (int i = 0; i < size; i++) elements.add(in.readCustomType());
+            return create(schema, elements);
+        });
+    }
 
     private SimpleTupleType(List<IValType> schema, List<CustomType<?>> elements) {
         super(schema);
@@ -147,4 +160,11 @@ public final class SimpleTupleType extends TupleType<SimpleTupleType> {
     @Override public List<CustomType<?>> asList() { return elements; }
     @Override public CustomType<?>[] asArray()    { return elements.toArray(new CustomType<?>[0]); }
     @Override public IValType getValType()        { return ValType.SIMPLE_TUPLE; }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeVarInt(schema.size());
+        for (IValType t : schema) out.writeString(t instanceof ValType vt ? vt.name() : t.getDisplayName());
+        for (CustomType<?> elem : elements) out.writeCustomType(elem);
+    }
 }

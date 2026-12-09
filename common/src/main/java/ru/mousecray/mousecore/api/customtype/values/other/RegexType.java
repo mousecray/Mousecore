@@ -9,6 +9,7 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
@@ -16,6 +17,7 @@ import ru.mousecray.mousecore.api.utils.MouseUtils;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Comparator;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -37,6 +39,8 @@ public final class RegexType extends OtherType<String> {
             if (str == null || str.isEmpty()) throw new ValueFormatException("Empty regex string");
             return parse(str);
         });
+
+        binaryStorage.put(RegexType.class, in -> create(in.readString(), in.readVarInt()));
     }
 
     private final           int     flags;
@@ -159,5 +163,11 @@ public final class RegexType extends OtherType<String> {
         if ((flags & Pattern.UNIX_LINES) != 0) sb.append('d');
         if ((flags & Pattern.COMMENTS) != 0) sb.append('x');
         return sb.toString();
+    }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(asString());
+        out.writeVarInt(flags);
     }
 }

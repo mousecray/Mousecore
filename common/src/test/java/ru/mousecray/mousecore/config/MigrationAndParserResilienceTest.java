@@ -25,7 +25,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-import static ru.mousecray.mousecore.config.TestHarness.*;
+import static ru.mousecray.mousecore.TestHarness.*;
 
 @SuppressWarnings({ "ResultOfMethodCallIgnored", "DataFlowIssue", "RedundantThrows" })
 public final class MigrationAndParserResilienceTest {
@@ -33,8 +33,6 @@ public final class MigrationAndParserResilienceTest {
     private static final String NAME = "migration_v3_test";
 
     public static void run() throws Exception {
-        ensureBootstrap();
-
         section("Multi-step Migration v1 -> v2 -> v3 + Backups + NEW flag dismissal", () -> {
             File mocFile   = new File(TEST_DIR, NAME + ".moc");
             File backupDir = ConfigBackupManager.getBackupDir(new File(".", TEST_DIR), NAME);

@@ -9,12 +9,14 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,6 +27,19 @@ public class EnumType<E extends Enum<E>> extends OtherType<E> {
     private static final Map<Class<? extends Enum<?>>, Map<String, Enum<?>>> ENUM_CACHE = new ConcurrentHashMap<>();
 
     protected final Class<E> enumClass;
+
+    static {
+        binaryStorage.put(EnumType.class, in -> {
+            String clsName = in.readString();
+            String name    = in.readString();
+            try {
+                @SuppressWarnings({ "rawtypes", "unchecked" })
+                Class<? extends Enum> cls = (Class<? extends Enum>) Class.forName(clsName);
+                //noinspection unchecked
+                return parseEnum(cls, name);
+            } catch (ClassNotFoundException e) { throw new IOException("Enum class not found: " + clsName, e); }
+        });
+    }
 
     protected EnumType(E value) {
         super(Objects.requireNonNull(value));
@@ -65,4 +80,10 @@ public class EnumType<E extends Enum<E>> extends OtherType<E> {
     }
 
     @Override public String toString() { return value.name(); }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(enumClass.getName());
+        out.writeString(value.name());
+    }
 }

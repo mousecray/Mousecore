@@ -39,3 +39,5 @@ eclipse/
 /gemini-context.md
 
 !**/src/**
+/logs/
+/net/

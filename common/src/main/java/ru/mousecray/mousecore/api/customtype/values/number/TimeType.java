@@ -9,12 +9,14 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.NumberType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.utils.MouseNumbers;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault
@@ -56,6 +58,8 @@ public final class TimeType extends NumberType<Long> {
             if (str == null || str.isEmpty()) throw new ValueFormatException("Empty time string");
             return parse(str);
         });
+
+        binaryStorage.put(TimeType.class, in -> create(in.readVarLong()));
     }
 
     @SuppressWarnings("ManualMinMaxCalculation") private TimeType(long ticks) { super(ticks < 0L ? 0L : ticks); }
@@ -115,4 +119,6 @@ public final class TimeType extends NumberType<Long> {
         if (value % Unit.SECONDS.getTicksMultiplier() == 0L) return (value / Unit.SECONDS.getTicksMultiplier()) + "s";
         return value + "t";
     }
+
+    @Override public void writeBinary(MouseDataOutput out) throws IOException { out.writeVarLong(asTicks()); }
 }

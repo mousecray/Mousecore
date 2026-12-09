@@ -19,20 +19,27 @@ import java.util.ServiceLoader;
  * on {@link Entity} (including {@link net.minecraft.world.entity.player.Player}) and {@link BlockEntity}.
  */
 public abstract class NbtPlatformBridge {
+    @Nullable
     private static final NbtPlatformBridge INSTANCE = ServiceLoader
             .load(NbtPlatformBridge.class, NbtPlatformBridge.class.getClassLoader())
             .findFirst()
-            .orElseThrow(() -> new IllegalStateException(
+            .orElse(null);
+
+    protected NbtPlatformBridge() { }
+
+    public static NbtPlatformBridge getInstance() {
+        if (INSTANCE == null) {
+            throw new IllegalStateException(
                     """
                             ===============================================================
                             [Mousecore API] Critical error: NbtPlatformBridge implementation is missing!
                             Neither 'mousecore-fabric' nor 'mousecore-forge' platform service was loaded.
                             Please verify your mod installation, META-INF/services registration, or contact the author.
                             ==============================================================="""
-            ));
-
-    protected NbtPlatformBridge()                 { }
-    public static NbtPlatformBridge getInstance() { return INSTANCE; }
+            );
+        }
+        return INSTANCE;
+    }
 
     /**
      * Returns the persistent {@link CompoundTag} of an entity without allocating it if absent.

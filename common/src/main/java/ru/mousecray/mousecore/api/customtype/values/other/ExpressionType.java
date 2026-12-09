@@ -12,6 +12,7 @@ import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
 import ru.mousecray.mousecore.api.customtype.values.number.DecimalType;
 import ru.mousecray.mousecore.api.customtype.values.number.IntegralType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.utils.MouseNumbers;
@@ -19,6 +20,7 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.*;
 
 @ParametersAreNonnullByDefault
@@ -39,7 +41,11 @@ public final class ExpressionType extends OtherType<String> {
             Map.entry("if", 3)
     );
 
-    static { storage.put(ExpressionType.class, ExpressionType::parse); }
+    static {
+        storage.put(ExpressionType.class, ExpressionType::parse);
+
+        binaryStorage.put(ExpressionType.class, in -> create(in.readString()));
+    }
 
     private final transient List<Token> rpn;
     private final           Set<String> variables;
@@ -412,4 +418,9 @@ public final class ExpressionType extends OtherType<String> {
     }
 
     private record Token(TokenType type, String text, double numberValue, int argCount) { }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(value);
+    }
 }

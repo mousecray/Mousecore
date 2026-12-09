@@ -10,6 +10,7 @@ import ru.mousecray.mousecore.api.customtype.CustomType;
 import ru.mousecray.mousecore.api.customtype.MapType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
@@ -18,12 +19,30 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.*;
 
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault
 public final class SimpleMapType<K extends CustomType<?>, V extends CustomType<?>> extends MapType<K, V, SimpleMapType<K, V>> {
     private final Map<K, V> map;
+
+    static {
+        binaryStorage.put(SimpleMapType.class, in -> {
+            IValType                          kType = ValType.valueOf(in.readString());
+            IValType                          vType = ValType.valueOf(in.readString());
+            int                               count = in.readVarInt();
+            Map<CustomType<?>, CustomType<?>> map   = new LinkedHashMap<>(count);
+            for (int i = 0; i < count; i++) {
+                CustomType<?> k = in.readCustomType();
+                CustomType<?> v = in.readCustomType();
+                if (k != null && v != null) map.put(k, v);
+            }
+            @SuppressWarnings({ "unchecked", "rawtypes" })
+            SimpleMapType<?, ?> res = SimpleMapType.create(kType, vType, (Map) map);
+            return res;
+        });
+    }
 
     private SimpleMapType(IValType keyType, IValType valueType, Map<K, V> map) {
         super(keyType, valueType);
@@ -144,4 +163,15 @@ public final class SimpleMapType<K extends CustomType<?>, V extends CustomType<?
     @Nullable @Override public V get(K key)       { return map.get(key); }
     @Override public Map<K, V> asMap()            { return map; }
     @Override public IValType getValType()        { return ValType.SIMPLE_MAP; }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(keyType instanceof ValType vt ? vt.name() : keyType.getDisplayName());
+        out.writeString(valueType instanceof ValType vt ? vt.name() : valueType.getDisplayName());
+        out.writeVarInt(size());
+        for (Map.Entry<K, V> e : map.entrySet()) {
+            out.writeCustomType((CustomType<?>) e.getKey());
+            out.writeCustomType((CustomType<?>) e.getValue());
+        }
+    }
 }

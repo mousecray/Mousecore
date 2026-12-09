@@ -12,6 +12,7 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.minecraft.MouseRegistryEntry;
@@ -19,6 +20,7 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Objects;
 
 @ParametersAreNonnullByDefault
@@ -125,7 +127,11 @@ public final class MinecraftParticleType extends OtherType<MouseRegistryEntry<Pa
         return new MinecraftParticleType(MouseRegistryEntry.create(BuiltInRegistries.PARTICLE_TYPE, type));
     }
 
-    static { storage.put(MinecraftParticleType.class, MinecraftParticleType::parse); }
+    static {
+        storage.put(MinecraftParticleType.class, MinecraftParticleType::parse);
+
+        binaryStorage.put(MinecraftParticleType.class, in -> create(in.readString(), in.readString()));
+    }
 
     private MinecraftParticleType(MouseRegistryEntry<ParticleType<?>> entry) { super(Objects.requireNonNull(entry, "MouseRegistryEntry cannot be null")); }
 
@@ -182,4 +188,10 @@ public final class MinecraftParticleType extends OtherType<MouseRegistryEntry<Pa
 
     public static MinecraftParticleType fromString(@Nullable String value)                         { return parse((String) null, value); }
     @Override @SuppressWarnings("unchecked") public MinecraftParticleType createType(Object value) { return parse(value); }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(getPrefix());
+        out.writeString(getName());
+    }
 }

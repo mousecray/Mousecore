@@ -9,6 +9,7 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.utils.MouseNumbers;
@@ -16,6 +17,7 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault
@@ -33,6 +35,8 @@ public final class ColorType extends OtherType<Integer> {
             if (str == null || str.isEmpty()) throw new ValueFormatException("Empty color string");
             return parse(str);
         });
+
+        binaryStorage.put(ColorType.class, in -> create(in.readInt()));
     }
 
     private ColorType(int argb)              { super(argb); }
@@ -147,5 +151,7 @@ public final class ColorType extends OtherType<Integer> {
         throw new UnsupportedValException("Cannot create ColorType from " + val);
     }
 
-    @Override public String toString() { return asHex(); }
+    @Override public String toString()                                        { return asHex(); }
+
+    @Override public void writeBinary(MouseDataOutput out) throws IOException { out.writeInt(value); }
 }

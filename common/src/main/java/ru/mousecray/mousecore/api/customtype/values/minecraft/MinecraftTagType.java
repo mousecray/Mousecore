@@ -18,6 +18,7 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
@@ -25,6 +26,7 @@ import ru.mousecray.mousecore.api.utils.MouseUtils;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Comparator;
 import java.util.Objects;
 
@@ -35,7 +37,18 @@ public final class MinecraftTagType extends OtherType<ResourceLocation> {
             .<MinecraftTagType>equaling(MinecraftTagType::asLocation)
             .thenEqualing(MinecraftTagType::getTargetValType);
 
-    static { storage.put(MinecraftTagType.class, MinecraftTagType::parse); }
+    static {
+        storage.put(MinecraftTagType.class, MinecraftTagType::parse);
+
+        binaryStorage.put(MinecraftTagType.class, in -> {
+            String  typeName = in.readString();
+            ValType target;
+            try { target = ValType.valueOf(typeName); } catch (Exception e) { target = ValType.UNDEFINED; }
+            String ns   = in.readString();
+            String path = in.readString();
+            return create(ns, path, target);
+        });
+    }
 
     private final IValType targetValType;
 
@@ -151,5 +164,12 @@ public final class MinecraftTagType extends OtherType<ResourceLocation> {
                     .compare(this, other);
         }
         return super.compareTo(o);
+    }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(targetValType instanceof ValType vt ? vt.name() : targetValType.getDisplayName());
+        out.writeString(getNamespace());
+        out.writeString(getPath());
     }
 }

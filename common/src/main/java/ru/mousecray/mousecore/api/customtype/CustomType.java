@@ -6,14 +6,18 @@
 package ru.mousecray.mousecore.api.customtype;
 
 
+import ru.mousecray.mousecore.api.BinaryReader;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.op.*;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValTypeMetaCategory;
 import ru.mousecray.mousecore.api.customtype.values.logic.PlusMinusType;
+import ru.mousecray.mousecore.api.data.io.MouseDataInput;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
@@ -21,7 +25,27 @@ import java.util.function.Function;
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault
 public abstract class CustomType<T extends CustomType<T>> implements Comparable<T> {
-    protected static final Map<Class<? extends CustomType<?>>, Function<String, ? extends CustomType<?>>> storage = new HashMap<>();
+    protected static final Map<Class<? extends CustomType<?>>, Function<String, ? extends CustomType<?>>> storage       = new HashMap<>();
+    protected static final Map<Class<?>, BinaryReader<?>>                                                 binaryStorage = new HashMap<>();
+
+    public void writeBinary(MouseDataOutput out) throws IOException { out.writeString(toString()); }
+
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    @Nullable
+    public static <TYPE extends CustomType<?>> TYPE parseBinary(Class<TYPE> clazz, MouseDataInput in) throws IOException {
+        BinaryReader reader = binaryStorage.get(clazz);
+
+        if (reader == null) {
+            /* Load class on try to get parser for static initializers in this class */
+            try { Class.forName(clazz.getName(), true, clazz.getClassLoader()); } catch (ClassNotFoundException ignore) { }
+            reader = binaryStorage.get(clazz);
+        }
+
+        if (reader != null) try { return (TYPE) reader.read(in); } catch (ClassCastException ignore) { }
+
+        String str = in.readString();
+        return parse(clazz, str);
+    }
 
     @SuppressWarnings("unchecked") @Nullable
     public static <T extends CustomType<?>> T parse(Class<T> clazz, @Nullable String val) {

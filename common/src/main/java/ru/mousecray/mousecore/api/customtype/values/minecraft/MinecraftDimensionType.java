@@ -12,6 +12,7 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.minecraft.MouseResourceKey;
@@ -19,6 +20,7 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Objects;
 
 @ParametersAreNonnullByDefault
@@ -28,7 +30,11 @@ public final class MinecraftDimensionType extends OtherType<MouseResourceKey<Lev
     public static final MinecraftDimensionType NETHER    = new MinecraftDimensionType(MouseResourceKey.create(Level.NETHER));
     public static final MinecraftDimensionType END       = new MinecraftDimensionType(MouseResourceKey.create(Level.END));
 
-    static { storage.put(MinecraftDimensionType.class, MinecraftDimensionType::parse); }
+    static {
+        storage.put(MinecraftDimensionType.class, MinecraftDimensionType::parse);
+
+        binaryStorage.put(MinecraftDimensionType.class, in -> create(in.readString(), in.readString()));
+    }
 
     private MinecraftDimensionType(MouseResourceKey<Level> key) { super(Objects.requireNonNull(key, "MouseResourceKey cannot be null")); }
 
@@ -84,4 +90,10 @@ public final class MinecraftDimensionType extends OtherType<MouseResourceKey<Lev
 
     public static MinecraftDimensionType fromString(@Nullable String value)                         { return parse((String) null, value); }
     @Override @SuppressWarnings("unchecked") public MinecraftDimensionType createType(Object value) { return parse(value); }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(getPrefix());
+        out.writeString(getName());
+    }
 }

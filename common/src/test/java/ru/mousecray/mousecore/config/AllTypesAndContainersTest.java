@@ -35,7 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import static ru.mousecray.mousecore.config.TestHarness.*;
+import static ru.mousecray.mousecore.TestHarness.*;
 
 @SuppressWarnings({ "ResultOfMethodCallIgnored", "DataFlowIssue", "unchecked" })
 public final class AllTypesAndContainersTest {
@@ -45,8 +45,6 @@ public final class AllTypesAndContainersTest {
     private static final String NAME = "all_types_test";
 
     public static void run() throws Exception {
-        ensureBootstrap();
-
         File mocFile = new File(TEST_DIR, NAME + ".moc");
         if (mocFile.exists()) mocFile.delete();
 

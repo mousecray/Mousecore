@@ -6,22 +6,41 @@
 package ru.mousecray.mousecore.api.customtype.values.collection;
 
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.customtype.CustomType;
 import ru.mousecray.mousecore.api.customtype.TableType;
 import ru.mousecray.mousecore.api.customtype.TupleType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.log.MouseLogger;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.*;
 
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault
 public final class SimpleTableType extends TableType<SimpleTableType> {
     private final List<SimpleTupleType> rows;
+
+    static {
+        binaryStorage.put(SimpleTableType.class, in -> {
+            int            cols   = in.readVarInt();
+            List<IValType> schema = new ArrayList<>(cols);
+            for (int i = 0; i < cols; i++) schema.add(ValType.valueOf(in.readString()));
+            int                   rowCount = in.readVarInt();
+            List<SimpleTupleType> rows     = new ArrayList<>(rowCount);
+            for (int r = 0; r < rowCount; r++) {
+                List<CustomType<?>> elements = new ArrayList<>(cols);
+                for (int c = 0; c < cols; c++) elements.add(in.readCustomType());
+                rows.add(SimpleTupleType.create(schema, elements));
+            }
+            return create(schema, rows);
+        });
+    }
 
     private SimpleTableType(List<IValType> schema, List<SimpleTupleType> rows) {
         super(schema);
@@ -109,4 +128,12 @@ public final class SimpleTableType extends TableType<SimpleTableType> {
     @Override public TupleType<?> getRow(int rowIndex)                                    { return rows.get(rowIndex); }
     @Override public List<SimpleTupleType> asRows()                                       { return rows; }
     @Override public IValType getValType()                                                { return ValType.SIMPLE_TABLE; }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeVarInt(schema.size());
+        for (IValType t : schema) out.writeString(t instanceof ValType vt ? vt.name() : t.getDisplayName());
+        out.writeVarInt(rowCount());
+        for (TupleType<?> row : asRows()) for (CustomType<?> cell : row.asList()) out.writeCustomType(cell);
+    }
 }

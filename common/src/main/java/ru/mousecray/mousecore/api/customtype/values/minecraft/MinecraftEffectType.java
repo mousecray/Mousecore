@@ -13,6 +13,7 @@ import ru.mousecray.mousecore.api.customtype.OtherType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
 import ru.mousecray.mousecore.api.customtype.values.number.TimeType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.UnsupportedValException;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.minecraft.MouseEffectState;
@@ -20,6 +21,7 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.Objects;
 
 @ParametersAreNonnullByDefault
@@ -60,7 +62,11 @@ public final class MinecraftEffectType extends OtherType<MouseEffectState> {
 
     private static MinecraftEffectType constant(MobEffect effect) { return new MinecraftEffectType(new MouseEffectState(effect)); }
 
-    static { storage.put(MinecraftEffectType.class, MinecraftEffectType::parse); }
+    static {
+        storage.put(MinecraftEffectType.class, MinecraftEffectType::parse);
+
+        binaryStorage.put(MinecraftEffectType.class, in -> create(in.readString(), in.readString()));
+    }
 
     private MinecraftEffectType(MouseEffectState state) { super(Objects.requireNonNull(state, "MouseEffectState cannot be null")); }
 
@@ -124,4 +130,10 @@ public final class MinecraftEffectType extends OtherType<MouseEffectState> {
     public static MinecraftEffectType fromString(@Nullable String value)                         { return parse((String) null, value); }
 
     @Override @SuppressWarnings("unchecked") public MinecraftEffectType createType(Object value) { return parse(value); }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeString(getPrefix());
+        out.writeString(getName());
+    }
 }

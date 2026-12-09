@@ -4,28 +4,23 @@
  * Licensed under the GNU Lesser General Public License, Version 3.0
  * **************************************************************************
  */
-package ru.mousecray.mousecore.config;
+package ru.mousecray.mousecore;
 
-import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.val.number.ConfigValDecimal;
 import ru.mousecray.mousecore.api.config.val.other.ConfigValString;
 import ru.mousecray.mousecore.api.customtype.values.number.DecimalType;
 import ru.mousecray.mousecore.api.customtype.values.other.StringType;
 import ru.mousecray.mousecore.api.platform.ConfigTypeFactory;
-import ru.mousecray.mousecore.api.platform.PlatformHelper;
 import ru.mousecray.mousecore.core.config.build.MouseConfigBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.par.ConfigParameterBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.ConfigStringBuilderImpl;
 import ru.mousecray.mousecore.core.config.build.val.number.ConfigDecimalBuilderImpl;
 import ru.mousecray.mousecore.core.config.utils.ConstraintImpl;
 
-import javax.annotation.Nonnull;
 import java.io.File;
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -52,6 +47,18 @@ public final class TestHarness {
     public static void beginSuite(String suiteName) {
         currentSuite = suiteName;
         System.out.println("\n=== " + suiteName + " ===");
+    }
+
+    public static void ensureBootstrap() {
+        if (!initialized) {
+            try {
+                net.minecraft.SharedConstants.tryDetectVersion();
+                net.minecraft.server.Bootstrap.bootStrap();
+            } catch (Throwable t) {
+                t.printStackTrace(System.err);
+            }
+            initialized = true;
+        }
     }
 
     public static void resetCounters() {
@@ -86,59 +93,6 @@ public final class TestHarness {
             }
         }
         return 1;
-    }
-
-    public static void ensureBootstrap() {
-        if (!initialized) {
-            setupTestPlatformHelper();
-            try {
-                net.minecraft.SharedConstants.tryDetectVersion();
-                net.minecraft.server.Bootstrap.bootStrap();
-            } catch (Throwable ignored) { }
-            initialized = true;
-        }
-    }
-
-    private static void setupTestPlatformHelper() {
-        try {
-            PlatformHelper testHelper = new PlatformHelper() {
-                @Override public String getPlatformName()           { return "Test"; }
-                @Override public boolean isModLoaded(String modId)  { return false; }
-                @Override public boolean isDevelopmentEnvironment() { return true; }
-                @Override public String getEnvironmentName()        { return "TestEnvironment"; }
-                @Override public boolean isClientSide()             { return true; }
-                @Override public boolean isServerRunning()          { return false; }
-                @Override public boolean isOnClientThread()         { return true; }
-                @Override public boolean isOnServerThread()         { return false; }
-                @Override public boolean executeOnClient(Runnable task) {
-                    task.run();
-                    return true;
-                }
-                @Override public boolean executeOnServer(Runnable task) {
-                    task.run();
-                    return true;
-                }
-                @Nonnull @Override public String getGameLocale() {
-                    return "";
-                }
-                @Nonnull @Override public ConfigLang getGameLanguage() { return ConfigLang.EN_US; }
-            };
-
-            boolean set = false;
-            for (Field f : PlatformHelper.class.getDeclaredFields()) {
-                if (Modifier.isStatic(f.getModifiers()) && PlatformHelper.class.isAssignableFrom(f.getType())) {
-                    f.setAccessible(true);
-                    f.set(null, testHelper);
-                    set = true;
-                    break;
-                }
-            }
-            if (!set) {
-                Field f = PlatformHelper.class.getDeclaredField("instance");
-                f.setAccessible(true);
-                f.set(null, testHelper);
-            }
-        } catch (Throwable ignored) { }
     }
 
     public static Constraint.Builder constraintBuilder() {

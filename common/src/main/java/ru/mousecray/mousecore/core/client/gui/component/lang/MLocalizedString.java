@@ -20,7 +20,7 @@ public class MLocalizedString implements MGuiString {
 
     @Override
     public String get() {
-        return I18n.format(key, args);
+        return I18n.get(key, args);
     }
 
     @Override

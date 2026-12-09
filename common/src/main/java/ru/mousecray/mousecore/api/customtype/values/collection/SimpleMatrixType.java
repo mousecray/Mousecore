@@ -12,6 +12,7 @@ import ru.mousecray.mousecore.api.customtype.TupleType;
 import ru.mousecray.mousecore.api.customtype.type.IValType;
 import ru.mousecray.mousecore.api.customtype.type.ValType;
 import ru.mousecray.mousecore.api.customtype.values.number.DecimalType;
+import ru.mousecray.mousecore.api.data.io.MouseDataOutput;
 import ru.mousecray.mousecore.api.error.ValueFormatException;
 import ru.mousecray.mousecore.api.log.MouseLogger;
 import ru.mousecray.mousecore.api.utils.MouseNumbers;
@@ -19,12 +20,23 @@ import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.io.IOException;
 import java.util.*;
 
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault
 public final class SimpleMatrixType extends MatrixType<SimpleMatrixType> {
     private final List<SimpleTupleType> rows;
+
+    static {
+        binaryStorage.put(SimpleMatrixType.class, in -> {
+            int        r    = in.readVarInt();
+            int        c    = in.readVarInt();
+            double[][] data = new double[r][c];
+            for (int i = 0; i < r; i++) for (int j = 0; j < c; j++) data[i][j] = in.readDouble();
+            return create(data);
+        });
+    }
 
     private SimpleMatrixType(List<IValType> schema, List<SimpleTupleType> rows) {
         super(schema);
@@ -144,4 +156,12 @@ public final class SimpleMatrixType extends MatrixType<SimpleMatrixType> {
     @Override public TupleType<?> getRow(int rowIndex) { return rows.get(rowIndex); }
     @Override public List<SimpleTupleType> asRows()    { return rows; }
     @Override public IValType getValType()             { return ValType.SIMPLE_MATRIX; }
+
+    @Override
+    public void writeBinary(MouseDataOutput out) throws IOException {
+        out.writeVarInt(rowCount());
+        out.writeVarInt(columnCount());
+        double[][] data = as2DArray();
+        for (double[] row : data) for (double cell : row) out.writeDouble(cell);
+    }
 }
