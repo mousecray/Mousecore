@@ -7,15 +7,14 @@
 
 package ru.mousecray.mousecore.core.client.gui.event;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
-import ru.mousecray.mouseproject.api.client.gui.misc.MoveDirection;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
+import ru.mousecray.mousecore.core.client.gui.misc.MoveDirection;
 
-@SideOnly(Side.CLIENT)
+import javax.annotation.Nullable;
+
 public class GuiMouseMoveEvent<T extends MGuiElement<T>> extends GuiMouseEvent<T> {
-    private MoveDirection moveDirection;
+    @Nullable private MoveDirection moveDirection;
 
-    void setMoveDirection(MoveDirection moveDirection) { this.moveDirection = moveDirection; }
-    public MoveDirection getMoveDirection()            { return moveDirection; }
+    void setMoveDirection(@Nullable MoveDirection moveDirection) { this.moveDirection = moveDirection; }
+    @Nullable public MoveDirection getMoveDirection()            { return moveDirection; }
 }

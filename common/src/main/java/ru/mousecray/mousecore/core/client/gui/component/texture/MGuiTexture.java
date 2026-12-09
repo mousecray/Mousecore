@@ -7,12 +7,22 @@
 
 package ru.mousecray.mousecore.core.client.gui.component.texture;
 
-import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
+import ru.mousecray.mousecore.api.anno.FieldsAreNonnullByDefault;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper;
 import ru.mousecray.mousecore.core.client.gui.dim.IGuiVector;
 
+import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
+
+@ParametersAreNonnullByDefault
+@MethodReturnsNonnullByDefault
+@FieldsAreNonnullByDefault
 public class MGuiTexture {
     private final ResourceLocation      texture;
     private final IGuiVector            textureSize;
@@ -30,11 +40,11 @@ public class MGuiTexture {
         this(texture, textureSize, startPos, elementSize, new MGuiTextureScaleRules(MGuiTextureScaleType.STRETCH), 1.0f);
     }
 
-    public MGuiTexture(ResourceLocation texture, IGuiVector textureSize, IGuiVector startPos, IGuiVector elementSize, MGuiTextureScaleRules scaleRules) {
+    public MGuiTexture(ResourceLocation texture, IGuiVector textureSize, IGuiVector startPos, IGuiVector elementSize, @Nullable MGuiTextureScaleRules scaleRules) {
         this(texture, textureSize, startPos, elementSize, scaleRules, 1.0f);
     }
 
-    public MGuiTexture(ResourceLocation texture, IGuiVector textureSize, IGuiVector startPos, IGuiVector elementSize, MGuiTextureScaleRules scaleRules, float opacity) {
+    public MGuiTexture(ResourceLocation texture, IGuiVector textureSize, IGuiVector startPos, IGuiVector elementSize, @Nullable MGuiTextureScaleRules scaleRules, float opacity) {
         this.texture = texture;
         this.textureSize = textureSize;
         this.startPos = startPos;
@@ -50,9 +60,9 @@ public class MGuiTexture {
     public MGuiTextureScaleRules getScaleRules() { return scaleRules; }
     public float getOpacity()                    { return opacity; }
 
-    public void bind(TextureManager manager)     { manager.bindTexture(texture); }
+    public void bind(TextureManager manager)     { RenderSystem.setShaderTexture(0, texture); }
 
-    public void draw(Minecraft mc, float x, float y, float width, float height) {
+    public void draw(GuiGraphics guiGraphics, float x, float y, float width, float height) {
         if (width <= 0 || height <= 0 || opacity <= 0.001f) return;
 
         if (Math.abs(width - lastWidth) > 0.001f || Math.abs(height - lastHeight) > 0.001f) {
@@ -61,11 +71,15 @@ public class MGuiTexture {
 
         if (quadCount == 0) return;
 
-        bind(mc.getTextureManager());
-        GlStateManager.color(1.0F, 1.0F, 1.0F, opacity);
-        GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        guiGraphics.flush();
+        RenderSystem.setShaderTexture(0, texture);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, opacity);
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(
+                GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO
+        );
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
 
         float texW   = textureSize.x();
         float texH   = textureSize.y();
@@ -75,19 +89,22 @@ public class MGuiTexture {
         for (int i = 0; i < quadCount; i++) {
             int idx = i * 8;
             MGuiRenderHelper.drawTexture(
-                    x + bakedQuads[idx],           //drawX
-                    y + bakedQuads[idx + 1],          //drawY
-                    startX + bakedQuads[idx + 2],     //uvX
-                    startY + bakedQuads[idx + 3],     //uvY
-                    bakedQuads[idx + 4],              //uvW
-                    bakedQuads[idx + 5],              //uvH
-                    bakedQuads[idx + 6],              //drawW
-                    bakedQuads[idx + 7],              //drawH
+                    guiGraphics,
+                    x + bakedQuads[idx],
+                    y + bakedQuads[idx + 1],
+                    startX + bakedQuads[idx + 2],
+                    startY + bakedQuads[idx + 3],
+                    bakedQuads[idx + 4],
+                    bakedQuads[idx + 5],
+                    bakedQuads[idx + 6],
+                    bakedQuads[idx + 7],
                     texW, texH
             );
         }
 
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
     }
 
     private void bake(float width, float height) {

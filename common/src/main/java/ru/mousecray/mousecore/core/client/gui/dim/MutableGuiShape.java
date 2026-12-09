@@ -7,11 +7,17 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim;
 
-import javax.annotation.Nonnull;
+import ru.mousecray.mousecore.api.anno.FieldsAreNonnullByDefault;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+
+import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Objects;
 
+@FieldsAreNonnullByDefault
+@ParametersAreNonnullByDefault
+@MethodReturnsNonnullByDefault
 public final class MutableGuiShape implements IGuiShape {
-    @Nonnull private final MutableGuiVector pos, size;
+    private final MutableGuiVector pos, size;
 
     public MutableGuiShape() { this(0f, 0f, 0f, 0f); }
 

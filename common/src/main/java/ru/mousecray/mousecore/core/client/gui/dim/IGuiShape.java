@@ -7,6 +7,12 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim;
 
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+
+import javax.annotation.ParametersAreNonnullByDefault;
+
+@ParametersAreNonnullByDefault
+@MethodReturnsNonnullByDefault
 public interface IGuiShape {
 
     float x();

@@ -13,6 +13,8 @@ loom {
         useLegacyMixinAp = true
     }
 
+    accessWidenerPath = project.rootProject.file("common/src/main/resources/META-INF/accesswidener.accesswidener")
+    
     runs {
         client {
             client()
@@ -57,7 +59,7 @@ dependencies {
 
     implementation(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
     include(modImplementation("io.github.llamalad7:mixinextras-fabric:${mixinextras_version}"))
-    
+
     modCompileOnly "com.terraformersmc:modmenu:7.2.2"
     modLocalRuntime "com.terraformersmc:modmenu:7.2.2"
 }

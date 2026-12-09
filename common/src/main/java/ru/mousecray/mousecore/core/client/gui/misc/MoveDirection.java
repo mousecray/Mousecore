@@ -10,7 +10,9 @@ package ru.mousecray.mousecore.core.client.gui.misc;
 import ru.mousecray.mousecore.core.client.gui.event.GuiMouseMoveEvent;
 
 import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
 
+@ParametersAreNonnullByDefault
 public enum MoveDirection {
     HORIZONTAL_RIGHT,
     HORIZONTAL_LEFT,

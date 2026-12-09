@@ -7,19 +7,18 @@
 
 package ru.mousecray.mousecore.core.client.gui.event;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
-import ru.mousecray.mouseproject.api.client.gui.misc.ScrollDirection;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
+import ru.mousecray.mousecore.core.client.gui.misc.ScrollDirection;
 
-@SideOnly(Side.CLIENT)
+import javax.annotation.Nullable;
+
 public class GuiMouseScrollEvent<T extends MGuiElement<T>> extends GuiMouseEvent<T> {
-    private ScrollDirection scrollDirection;
-    private int             scrollAmount;
+    @Nullable private ScrollDirection scrollDirection;
+    private           int             scrollAmount;
 
-    void setScrollDirection(ScrollDirection scrollDirection) { this.scrollDirection = scrollDirection; }
-    public ScrollDirection getScrollDirection()              { return scrollDirection; }
+    void setScrollDirection(@Nullable ScrollDirection scrollDirection) { this.scrollDirection = scrollDirection; }
+    @Nullable public ScrollDirection getScrollDirection()              { return scrollDirection; }
 
-    void setScrollAmount(int scrollAmount)                   { this.scrollAmount = scrollAmount; }
-    public int getScrollAmount()                             { return scrollAmount; }
+    void setScrollAmount(int scrollAmount)                             { this.scrollAmount = scrollAmount; }
+    public int getScrollAmount()                                       { return scrollAmount; }
 }

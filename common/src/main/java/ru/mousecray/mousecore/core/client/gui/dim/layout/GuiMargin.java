@@ -7,6 +7,9 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim.layout;
 
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+
+@MethodReturnsNonnullByDefault
 public class GuiMargin {
     public static GuiMargin ZERO() { return new GuiMargin(0); }
 

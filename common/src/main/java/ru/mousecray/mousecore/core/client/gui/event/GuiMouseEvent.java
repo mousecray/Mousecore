@@ -7,9 +7,6 @@
 
 package ru.mousecray.mousecore.core.client.gui.event;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
 
-@SideOnly(Side.CLIENT)
 public abstract class GuiMouseEvent<T extends MGuiElement<T>> extends GuiEvent<T> { }

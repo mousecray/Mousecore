@@ -7,6 +7,14 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim;
 
+import ru.mousecray.mousecore.api.anno.FieldsAreNonnullByDefault;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+
+import javax.annotation.ParametersAreNonnullByDefault;
+
+@FieldsAreNonnullByDefault
+@ParametersAreNonnullByDefault
+@MethodReturnsNonnullByDefault
 public final class GuiVector implements IGuiVector {
     public static final GuiVector ZERO = new GuiVector(0f, 0f);
 
@@ -62,8 +70,7 @@ public final class GuiVector implements IGuiVector {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof IGuiVector)) return false;
-        IGuiVector v = (IGuiVector) o;
+        if (!(o instanceof IGuiVector v)) return false;
         return Float.compare(v.x(), x) == 0 && Float.compare(v.y(), y) == 0;
     }
 

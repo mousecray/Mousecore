@@ -7,13 +7,10 @@
 
 package ru.mousecray.mousecore.core.client.gui.event;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
 
 import javax.annotation.Nullable;
 
-@SideOnly(Side.CLIENT)
 public class GuiTextTypedEvent<T extends MGuiElement<T>> extends GuiKeyEvent<T> {
     private           int    cursorPos;
     private           int    selectionEnd;

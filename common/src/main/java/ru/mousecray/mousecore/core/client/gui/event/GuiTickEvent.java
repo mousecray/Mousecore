@@ -7,14 +7,24 @@
 
 package ru.mousecray.mousecore.core.client.gui.event;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
+import net.minecraft.client.gui.GuiGraphics;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
 
-@SideOnly(Side.CLIENT)
+import javax.annotation.Nullable;
+
 public class GuiTickEvent<T extends MGuiElement<T>> extends GuiEvent<T> {
-    private float partialTick;
+    private           float       partialTick;
+    @Nullable private GuiGraphics guiGraphics;
 
-    void setPartialTick(float partialTick) { this.partialTick = partialTick; }
-    public float getPartialTick()          { return partialTick; }
+    void setPartialTick(float partialTick)                 { this.partialTick = partialTick; }
+    public float getPartialTick()                          { return partialTick; }
+
+    void setGuiGraphics(@Nullable GuiGraphics guiGraphics) { this.guiGraphics = guiGraphics; }
+    @Nullable public GuiGraphics getGuiGraphics()          { return guiGraphics; }
+
+    @Override
+    protected void reset() {
+        super.reset();
+        guiGraphics = null;
+    }
 }

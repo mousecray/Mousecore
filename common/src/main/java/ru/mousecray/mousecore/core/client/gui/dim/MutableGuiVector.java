@@ -7,6 +7,12 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim;
 
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+
+import javax.annotation.ParametersAreNonnullByDefault;
+
+@ParametersAreNonnullByDefault
+@MethodReturnsNonnullByDefault
 public final class MutableGuiVector implements IGuiVector {
     private float x;
     private float y;
@@ -26,7 +32,8 @@ public final class MutableGuiVector implements IGuiVector {
     @Override public MutableGuiVector toMutable() { return this; }
     @Override public GuiVector toImmutable()      { return new GuiVector(this); }
 
-    @Override public MutableGuiVector withX(float newX) {
+    @Override
+    public MutableGuiVector withX(float newX) {
         x = newX;
         return this;
     }
@@ -102,8 +109,7 @@ public final class MutableGuiVector implements IGuiVector {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof IGuiVector)) return false;
-        IGuiVector v = (IGuiVector) o;
+        if (!(o instanceof IGuiVector v)) return false;
         return Float.compare(v.x(), x) == 0 && Float.compare(v.y(), y) == 0;
     }
 

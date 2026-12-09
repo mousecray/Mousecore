@@ -7,16 +7,18 @@
 
 package ru.mousecray.mousecore.core.client.gui.event;
 
-import net.minecraft.client.audio.SoundHandler;
-import net.minecraft.util.SoundEvent;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
-import ru.mousecray.mouseproject.api.client.gui.component.sound.MSoundSourceType;
-import ru.mousecray.mouseproject.api.client.gui.misc.MoveDirection;
-import ru.mousecray.mouseproject.api.client.gui.misc.ScrollDirection;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.sounds.SoundEvent;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
+import ru.mousecray.mousecore.core.client.gui.component.sound.MSoundSourceType;
+import ru.mousecray.mousecore.core.client.gui.misc.MoveDirection;
+import ru.mousecray.mousecore.core.client.gui.misc.ScrollDirection;
 
-@SideOnly(Side.CLIENT)
+import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
+
+@ParametersAreNonnullByDefault
 public class GuiEventFactory {
     public static <T extends MGuiElement<T>> void pushMouseClickEvent(GuiMouseClickEvent<T> event, int x, int y) {
         event.reset();
@@ -24,14 +26,14 @@ public class GuiEventFactory {
         event.setMouseY(y);
     }
 
-    public static <T extends MGuiElement<T>> void pushMouseMoveEvent(GuiMouseMoveEvent<T> event, int x, int y, MoveDirection moveDirection) {
+    public static <T extends MGuiElement<T>> void pushMouseMoveEvent(GuiMouseMoveEvent<T> event, int x, int y, @Nullable MoveDirection moveDirection) {
         event.reset();
         event.setMouseX(x);
         event.setMouseY(y);
         event.setMoveDirection(moveDirection);
     }
 
-    public static <T extends MGuiElement<T>> void pushMouseScrollEvent(GuiMouseScrollEvent<T> event, int x, int y, ScrollDirection scrollDirection, int scrollAmount) {
+    public static <T extends MGuiElement<T>> void pushMouseScrollEvent(GuiMouseScrollEvent<T> event, int x, int y, @Nullable ScrollDirection scrollDirection, int scrollAmount) {
         event.reset();
         event.setMouseX(x);
         event.setMouseY(y);
@@ -39,7 +41,7 @@ public class GuiEventFactory {
         event.setScrollAmount(Math.abs(scrollAmount));
     }
 
-    public static <T extends MGuiElement<T>> void pushMouseDragEvent(GuiMouseDragEvent<T> event, int x, int y, MoveDirection moveDirection, int diffX, int diffY, int tickDown) {
+    public static <T extends MGuiElement<T>> void pushMouseDragEvent(GuiMouseDragEvent<T> event, int x, int y, @Nullable MoveDirection moveDirection, int diffX, int diffY, int tickDown) {
         event.reset();
         event.setMouseX(x);
         event.setMouseY(y);
@@ -56,7 +58,15 @@ public class GuiEventFactory {
         event.setPartialTick(partialTick);
     }
 
-    public static <T extends MGuiElement<T>> void pushTextTypedEvent(GuiTextTypedEvent<T> event, int x, int y, int cursorPos, int selectionEnd, String oldText, String newText) {
+    public static <T extends MGuiElement<T>> void pushTickEvent(GuiTickEvent<T> event, GuiGraphics guiGraphics, int x, int y, float partialTick) {
+        event.reset();
+        event.setGuiGraphics(guiGraphics);
+        event.setMouseX(x);
+        event.setMouseY(y);
+        event.setPartialTick(partialTick);
+    }
+
+    public static <T extends MGuiElement<T>> void pushTextTypedEvent(GuiTextTypedEvent<T> event, int x, int y, int cursorPos, int selectionEnd, @Nullable String oldText, @Nullable String newText) {
         event.reset();
         event.setMouseX(x);
         event.setMouseY(y);
@@ -67,15 +77,20 @@ public class GuiEventFactory {
     }
 
     public static <T extends MGuiElement<T>> void pushKeyEvent(GuiKeyEvent<T> event, int x, int y, char typedChar, int keyCode) {
+        pushKeyEvent(event, x, y, typedChar, keyCode, 0, 0);
+    }
+
+    public static <T extends MGuiElement<T>> void pushKeyEvent(GuiKeyEvent<T> event, int x, int y, char typedChar, int keyCode, int scanCode, int modifiers) {
         event.reset();
         event.setMouseX(x);
         event.setMouseY(y);
         event.setTypedChar(typedChar);
         event.setKeyCode(keyCode);
+        event.setScanCode(scanCode);
+        event.setModifiers(modifiers);
     }
 
-
-    public static <T extends MGuiElement<T>> void pushSoundEvent(GuiSoundEvent<T> event, int x, int y, SoundHandler handler, SoundEvent sound, MSoundSourceType source) {
+    public static <T extends MGuiElement<T>> void pushSoundEvent(GuiSoundEvent<T> event, int x, int y, SoundManager handler, SoundEvent sound, MSoundSourceType source) {
         event.reset();
         event.setMouseX(x);
         event.setMouseY(y);

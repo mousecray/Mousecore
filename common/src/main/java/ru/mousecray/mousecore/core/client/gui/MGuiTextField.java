@@ -7,46 +7,48 @@
 
 package ru.mousecray.mousecore.core.client.gui;
 
-import mcp.MethodsReturnNonnullByDefault;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.*;
+import net.minecraft.SharedConstants;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.audio.SoundHandler;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.GuiTextField;
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.util.ChatAllowedCharacters;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.input.Keyboard;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
-import ru.mousecray.mouseproject.api.client.gui.component.MGuiRenderHelper;
-import ru.mousecray.mouseproject.api.client.gui.component.color.MColorBuffer;
-import ru.mousecray.mouseproject.api.client.gui.component.color.MGuiColorPack;
-import ru.mousecray.mouseproject.api.client.gui.component.lang.MGuiString;
-import ru.mousecray.mouseproject.api.client.gui.component.sound.MSoundSourceType;
-import ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementState;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.IGuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.MutableGuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.MutableGuiVector;
-import ru.mousecray.mouseproject.api.client.gui.event.*;
-import ru.mousecray.mouseproject.api.client.gui.misc.FontSize;
-import ru.mousecray.mouseproject.api.client.gui.misc.MoveDirection;
-import ru.mousecray.mouseproject.core.MouseProject;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.log.ConsoleColor;
+import ru.mousecray.mousecore.api.log.LogPrefixes;
+import ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper;
+import ru.mousecray.mousecore.core.client.gui.component.color.MColorBuffer;
+import ru.mousecray.mousecore.core.client.gui.component.color.MGuiColorPack;
+import ru.mousecray.mousecore.core.client.gui.component.lang.MGuiString;
+import ru.mousecray.mousecore.core.client.gui.component.sound.MSoundSourceType;
+import ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.IGuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.MutableGuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.MutableGuiVector;
+import ru.mousecray.mousecore.core.client.gui.event.*;
+import ru.mousecray.mousecore.core.client.gui.misc.FontSize;
+import ru.mousecray.mousecore.core.client.gui.misc.MoveDirection;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Objects;
 
-import static ru.mousecray.mouseproject.api.client.gui.event.GuiEventFactory.pushMouseClickEvent;
-import static ru.mousecray.mouseproject.api.client.gui.event.GuiEventFactory.pushTextTypedEvent;
+import static ru.mousecray.mousecore.core.client.gui.event.GuiEventFactory.pushMouseClickEvent;
+import static ru.mousecray.mousecore.core.client.gui.event.GuiEventFactory.pushTextTypedEvent;
 
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
-public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextField implements MGuiElement<T> {
+@MethodReturnsNonnullByDefault
+public abstract class MGuiTextField<T extends MGuiTextField<T>> extends EditBox implements MGuiElement<T> {
     protected final MGuiElementCore<T>   core;
     private final   GuiTextTypedEvent<T> textTypedEvent = new GuiTextTypedEvent<>();
 
@@ -57,21 +59,27 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
     protected MGuiColorPack selectionColorPack   = MGuiColorPack.TEXT_FIELD_SELECTION();
 
     private boolean hasSelection = false;
+    private int     id;
 
     public MGuiTextField(GuiShape shape) {
         super(
-                0, Minecraft.getMinecraft().fontRenderer, (int) shape.x(), (int) shape.y(),
-                (int) shape.width(), (int) shape.height()
+                Minecraft.getInstance().font, (int) shape.x(), (int) shape.y(),
+                (int) shape.width(), (int) shape.height(), Component.empty()
         );
         core = new MGuiElementCore<>(shape);
-        core.bindEvents(Minecraft.getMinecraft(), self());
-        textTypedEvent.bind(Minecraft.getMinecraft(), self());
+        core.bindEvents(Minecraft.getInstance(), self());
+        textTypedEvent.bind(Minecraft.getInstance(), self());
 
         setColorPack(MGuiColorPack.TEXT_FIELD_SIMPLE());
 
-        getStateManager().setChangeListener(() -> super.setFocused(getStateManager().has(MGuiElementState.FOCUSED)));
+        getStateManager().setChangeListener(() -> {
+            visible = !getStateManager().has(MGuiElementState.HIDDEN);
+            active = !getStateManager().has(MGuiElementState.DISABLED);
+            isHovered = getStateManager().has(MGuiElementState.HOVERED);
+            super.setFocused(getStateManager().has(MGuiElementState.FOCUSED));
+        });
 
-        super.setEnableBackgroundDrawing(true);
+        super.setBordered(true);
     }
 
     @SuppressWarnings("unchecked") @Override public T self() { return (T) this; }
@@ -82,25 +90,30 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
     @Override
     public void setGuiString(MGuiString guiString) {
         Objects.requireNonNull(guiString, "guiString cannot be null. Use MGuiString.EMPTY() instead.");
-        String oldText      = getText();
+        String oldText      = getValue();
         int    oldCursor    = getCursorPosition();
-        int    oldSelection = getSelectionEnd();
+        int    oldSelection = highlightPos;
 
         GuiMouseMoveEvent<T> moveEvent = getCore().getMoveEvent();
         pushTextTypedEvent(
                 textTypedEvent, moveEvent.getMouseX(), moveEvent.getMouseY(),
-                getCursorPosition(), getSelectionEnd(), oldText, guiString.get()
+                getCursorPosition(), highlightPos, oldText, guiString.get()
         );
         onAnyEventFire(textTypedEvent);
 
         if (!textTypedEvent.isCancelled()) {
             getCore().setGuiString(guiString);
-            super.setText(guiString.get());
+            super.setValue(guiString.get());
         } else {
-            super.setText(oldText);
+            super.setValue(oldText);
             setCursorPosition(oldCursor);
-            setSelectionPos(oldSelection);
+            setHighlightPos(oldSelection);
         }
+    }
+
+    @Override
+    public void setValue(String text) {
+        setGuiString(MGuiString.simple(text));
     }
 
     public String getPlaceholder()                           { return placeholder.get(); }
@@ -142,16 +155,16 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
         height = (int) result.height();
     }
 
-    //Диспетчеризация событий
-    @Override public final boolean dispatchMousePressed(Minecraft mc, int mouseX, int mouseY, int mouseButton) {
+    @Override
+    public final boolean dispatchMousePressed(Minecraft mc, int mouseX, int mouseY, int mouseButton) {
         if (!getCalculatedShape().contains(mouseX, mouseY)) return false;
         if (!isEnabled() || !isVisible()) {
-            dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.DISABLED);
+            dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.DISABLED);
             return false;
         }
 
         if (getStateManager().has(MGuiElementState.FAIL)) {
-            dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.FAIL);
+            dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.FAIL);
             return false;
         }
 
@@ -165,7 +178,7 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
         pushMouseClickEvent(pressEvent, mouseX, mouseY);
         onAnyEventFire(pressEvent);
         if (!pressEvent.isCancelled()) {
-            dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.PRESS);
+            dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.PRESS);
             onMousePressed(pressEvent);
         }
         return true;
@@ -182,14 +195,14 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
         onAnyEventFire(releaseEvent);
 
         if (!releaseEvent.isCancelled()) {
-            dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.RELEASE);
+            dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.RELEASE);
             onMouseReleased(releaseEvent);
             if (getCalculatedShape().contains(mouseX, mouseY)) {
                 GuiMouseClickEvent<T> clickEvent = getCore().getClickEvent();
                 pushMouseClickEvent(clickEvent, mouseX, mouseY);
                 onAnyEventFire(clickEvent);
                 if (!clickEvent.isCancelled()) {
-                    dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.CLICK);
+                    dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.CLICK);
                     onClick(clickEvent);
                 }
             }
@@ -197,7 +210,7 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
     }
 
     @Override
-    public final boolean dispatchMouseDragged(Minecraft mc, int mouseX, int mouseY, MoveDirection dir, int diffX, int diffY) {
+    public final boolean dispatchMouseDragged(Minecraft mc, int mouseX, int mouseY, @Nullable MoveDirection dir, int diffX, int diffY) {
         GuiMouseDragEvent<T> dragEvent = getCore().getDragEvent();
         int                  tickDown  = getCore().getTickDown();
         if (tickDown >= 0) {
@@ -206,11 +219,11 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
 
             if (!dragEvent.isCancelled()) {
                 if (hasSelection) {
-                    setSelectionPos(getCharIndexAtMouse(mouseX));
+                    setHighlightPos(getCharIndexAtMouse(mouseX));
                     dragEvent.consume();
                 }
 
-                dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.DRAG);
+                dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.DRAG);
                 onMouseDragged(dragEvent);
             }
             return dragEvent.isConsumed();
@@ -219,57 +232,65 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
     }
 
     @Override
-    public final boolean dispatchKeyTyped(Minecraft mc, int mouseX, int mouseY, char typedChar, int keyCode) {
+    public final boolean dispatchKeyPressed(Minecraft mc, int mouseX, int mouseY, int keyCode, int scanCode, int modifiers) {
         if (!isFocused() || !isVisible()) return false;
-
-        String oldText      = getText();
-        int    oldCursor    = getCursorPosition();
-        int    oldSelection = getSelectionEnd();
 
         int   oldW  = width;
         float scale = getFontSize().getScale() * getTextScaleMultiplayer();
         width = (int) (getCalculatedInnerShape().width() / scale);
 
-        boolean handled = super.textboxKeyTyped(typedChar, keyCode);
+        boolean handled = super.keyPressed(keyCode, scanCode, modifiers);
 
         width = oldW;
 
         if (handled) {
-            if (!oldText.equals(getText())) {
-                pushTextTypedEvent(
-                        textTypedEvent, mouseX, mouseY, getCursorPosition(), getSelectionEnd(), oldText, getText()
-                );
-                onAnyEventFire(textTypedEvent);
-                if (!textTypedEvent.isCancelled()) onTextTyped(textTypedEvent);
-
-                if (textTypedEvent.isCancelled()) {
-                    super.setText(oldText);
-                    setCursorPosition(oldCursor);
-                    setSelectionPos(oldSelection);
-                } else {
-                    if (!textTypedEvent.isConsumed()) getCore().setGuiString(MGuiString.simple(getText()));
-                }
-            }
-
             GuiKeyEvent<T> keyEvent = getCore().getKeyEvent();
-            GuiEventFactory.pushKeyEvent(keyEvent, mouseX, mouseY, typedChar, keyCode);
+            GuiEventFactory.pushKeyEvent(keyEvent, mouseX, mouseY, '\0', keyCode, scanCode, modifiers);
             onAnyEventFire(keyEvent);
             if (!keyEvent.isCancelled()) {
-                dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.KEY_TYPED);
-                onKeyTyped(keyEvent);
+                dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.KEY_TYPED);
+                onKeyPressed(keyEvent);
             }
-            return keyEvent.isConsumed();
+            return keyEvent.isConsumed() || handled;
         }
 
         return false;
     }
 
+    @Override
+    public final boolean dispatchCharTyped(Minecraft mc, int mouseX, int mouseY, char codePoint, int modifiers) {
+        if (!isFocused() || !isVisible()) return false;
+
+        int   oldW  = width;
+        float scale = getFontSize().getScale() * getTextScaleMultiplayer();
+        width = (int) (getCalculatedInnerShape().width() / scale);
+
+        boolean handled = super.charTyped(codePoint, modifiers);
+
+        width = oldW;
+
+        if (handled) {
+            GuiKeyEvent<T> keyEvent = getCore().getKeyEvent();
+            GuiEventFactory.pushKeyEvent(keyEvent, mouseX, mouseY, codePoint, 0, 0, modifiers);
+            onAnyEventFire(keyEvent);
+            if (!keyEvent.isCancelled()) {
+                dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.KEY_TYPED);
+                onCharTyped(keyEvent);
+            }
+            return keyEvent.isConsumed() || handled;
+        }
+
+        return false;
+    }
 
     @Override
     public void onDrawText(GuiTickEvent<T> event) {
-        if (getText().isEmpty() && !isFocused() && placeholder.get() != null && !placeholder.get().isEmpty()) {
-            FontRenderer fr     = getFontRenderer();
-            int          pColor = placeholderColorPack.getCalculatedColor(getStateManager());
+        GuiGraphics guiGraphics = event.getGuiGraphics();
+        if (guiGraphics == null) return;
+
+        if (getValue().isEmpty() && !isFocused() && placeholder.get() != null && !placeholder.get().isEmpty()) {
+            Font fr     = getFontRenderer();
+            int  pColor = placeholderColorPack.getCalculatedColor(getStateManager());
 
             FontSize fs           = getFontSize();
             float    scale        = fs.getScale() * getTextScaleMultiplayer();
@@ -282,32 +303,36 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
             MutableGuiVector offset               = getCore().getCalculatedTextOffsetTemp();
 
             float logicalX = (innerX + offset.x()) * inverseScale;
-            float logicalY = (innerY + innerH / 2f + offset.y()) * inverseScale - (fr.FONT_HEIGHT / 2f) * inverseScale;
+            float logicalY = (innerY + innerH / 2f + offset.y()) * inverseScale - (fr.lineHeight / 2f) * inverseScale;
 
             float textX = Math.round(logicalX * scale) / scale;
             float textY = Math.round(logicalY * scale) / scale;
 
-            GlStateManager.pushMatrix();
-            GlStateManager.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-            GlStateManager.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-            GlStateManager.scale(scale, scale, 1.0F);
+            PoseStack pose = guiGraphics.pose();
+            pose.pushPose();
+            RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            pose.scale(scale, scale, 1.0F);
 
-            MGuiRenderHelper.drawString(fr, placeholder.get(), textX, textY, pColor, fs != FontSize.SMALL);
+            MGuiRenderHelper.drawString(guiGraphics, fr, placeholder.get(), textX, textY, pColor, fs != FontSize.SMALL);
 
-            GlStateManager.popMatrix();
+            pose.popPose();
         } else drawCustomTextLayer(event);
     }
 
     private void drawCustomTextLayer(GuiTickEvent<T> event) {
+        GuiGraphics guiGraphics = event.getGuiGraphics();
+        if (guiGraphics == null) return;
+
         float scale        = getFontSize().getScale() * getTextScaleMultiplayer();
         float inverseScale = 1.0F / scale;
 
-        FontRenderer fontRenderer = getFontRenderer();
-        int          textColor    = getColorPack().getCalculatedColor(getStateManager());
-        String       fullText     = getText();
+        Font   fontRenderer = getFontRenderer();
+        int    textColor    = getColorPack().getCalculatedColor(getStateManager());
+        String fullText     = getValue();
 
-        int cursorPos       = getCursorPosition() - lineScrollOffset;
-        int selectionEndPos = getSelectionEnd() - lineScrollOffset;
+        int cursorPos       = getCursorPosition() - displayPos;
+        int selectionEndPos = highlightPos - displayPos;
 
         MutableGuiShape  calculatedInnerShape = getCalculatedInnerShape();
         float            innerX               = calculatedInnerShape.x();
@@ -315,34 +340,34 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
         float            innerH               = calculatedInnerShape.height();
         MutableGuiVector offset               = getCore().getCalculatedTextOffsetTemp();
 
-
         int scaledAvailableWidth = (int) (calculatedInnerShape.width() * inverseScale);
 
         float logicalX = (innerX + offset.x()) * inverseScale;
-        float logicalY = (innerY + innerH / 2f + offset.y()) * inverseScale - (fontRenderer.FONT_HEIGHT / 2f) * inverseScale;
+        float logicalY = (innerY + innerH / 2f + offset.y()) * inverseScale - (fontRenderer.lineHeight / 2f) * inverseScale;
 
         float textX = Math.round(logicalX * scale) / scale;
         float textY = Math.round(logicalY * scale) / scale;
 
-        GlStateManager.pushMatrix();
-        GlStateManager.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-        GlStateManager.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        GlStateManager.scale(scale, scale, 1.0F);
+        PoseStack pose = guiGraphics.pose();
+        pose.pushPose();
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        pose.scale(scale, scale, 1.0F);
 
-        String visibleText = fontRenderer.trimStringToWidth(fullText.substring(lineScrollOffset), scaledAvailableWidth);
+        String visibleText = fontRenderer.plainSubstrByWidth(fullText.substring(displayPos), scaledAvailableWidth);
 
         if (selectionEndPos < 0) selectionEndPos = 0;
         if (selectionEndPos > visibleText.length()) selectionEndPos = visibleText.length();
 
-        boolean showCursor    = isFocused() && cursorCounter / 6 % 2 == 0 && cursorPos >= 0 && cursorPos <= visibleText.length();
-        boolean isCursorAtEnd = getCursorPosition() < fullText.length() || fullText.length() >= getMaxStringLength();
+        boolean showCursor    = isFocused() && frame / 6 % 2 == 0 && cursorPos >= 0 && cursorPos <= visibleText.length();
+        boolean isCursorAtEnd = getCursorPosition() < fullText.length() || fullText.length() >= getMaxLength();
 
         float  cursorX          = textX;
         String textBeforeCursor = null;
         if (!visibleText.isEmpty()) textBeforeCursor = cursorPos >= 0 && cursorPos <= visibleText.length()
                 ? visibleText.substring(0, cursorPos) : visibleText;
 
-        if (!visibleText.isEmpty()) cursorX = textX + fontRenderer.getStringWidth(textBeforeCursor);
+        if (!visibleText.isEmpty()) cursorX = textX + fontRenderer.width(textBeforeCursor);
 
         if (cursorPos < 0) cursorX = textX;
         else if (cursorPos > visibleText.length()) cursorX = textX + (float) scaledAvailableWidth;
@@ -351,11 +376,11 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
         FontSize fontSize = getFontSize();
         if (!visibleText.isEmpty()) {
             float currentX = MGuiRenderHelper.drawString(
-                    fontRenderer, textBeforeCursor, textX, textY, textColor, fontSize != FontSize.SMALL
+                    guiGraphics, fontRenderer, textBeforeCursor, textX, textY, textColor, fontSize != FontSize.SMALL
             );
 
             if (cursorPos >= 0 && cursorPos < visibleText.length()) MGuiRenderHelper.drawString(
-                    fontRenderer, visibleText.substring(cursorPos), currentX,
+                    guiGraphics, fontRenderer, visibleText.substring(cursorPos), currentX,
                     textY, textColor, fontSize != FontSize.SMALL
             );
         }
@@ -363,26 +388,26 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
         if (showCursor) {
             int cursorColor = cursorColorPack.getCalculatedColor(getStateManager());
             if (isCursorAtEnd) MGuiRenderHelper.drawRect(
-                    cursorX, textY - 1, cursorX + 1, textY + 1 + fontRenderer.FONT_HEIGHT, cursorColor
+                    guiGraphics, cursorX, textY - 1, cursorX + 1, textY + 1 + fontRenderer.lineHeight, cursorColor
             );
             else MGuiRenderHelper.drawString(
-                    fontRenderer, "|", cursorX, textY, cursorColor, fontSize != FontSize.SMALL
+                    guiGraphics, fontRenderer, "|", cursorX, textY, cursorColor, fontSize != FontSize.SMALL
             );
         }
 
         if (selectionEndPos != cursorPos) {
-            float selectionEndX = textX + fontRenderer.getStringWidth(visibleText.substring(0, selectionEndPos));
+            float selectionEndX = textX + fontRenderer.width(visibleText.substring(0, selectionEndPos));
             float maxX          = textX + (float) scaledAvailableWidth;
             drawSelectionBox(
-                    cursorX, textY - 1, selectionEndX - 1,
-                    textY + 1 + fontRenderer.FONT_HEIGHT, textX, maxX
+                    guiGraphics, cursorX, textY - 1, selectionEndX - 1,
+                    textY + 1 + fontRenderer.lineHeight, textX, maxX
             );
         }
 
-        GlStateManager.popMatrix();
+        pose.popPose();
     }
 
-    private void drawSelectionBox(float startX, float startY, float endX, float endY, float minX, float maxX) {
+    private void drawSelectionBox(GuiGraphics guiGraphics, float startX, float startY, float endX, float endY, float minX, float maxX) {
         if (startX < endX) {
             float i = startX;
             startX = endX;
@@ -399,49 +424,38 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
         if (endX < minX) endX = minX;
         if (startX < minX) startX = minX;
 
-        Tessellator   tessellator   = Tessellator.getInstance();
-        BufferBuilder bufferbuilder = tessellator.getBuffer();
+        guiGraphics.flush();
         selectionColorPack.intToColor(getStateManager());
         MColorBuffer buf = selectionColorPack.getColorBuffer();
-        GlStateManager.color(buf.getRed(), buf.getGreen(), buf.getBlue(), buf.getAlpha());
-        GlStateManager.disableTexture2D();
-        GlStateManager.enableColorLogic();
-        GlStateManager.colorLogicOp(GlStateManager.LogicOp.OR_REVERSE);
-        bufferbuilder.begin(7, DefaultVertexFormats.POSITION);
-        bufferbuilder.pos(startX, endY, 0.0D).endVertex();
-        bufferbuilder.pos(endX, endY, 0.0D).endVertex();
-        bufferbuilder.pos(endX, startY, 0.0D).endVertex();
-        bufferbuilder.pos(startX, startY, 0.0D).endVertex();
-        tessellator.draw();
-        GlStateManager.disableColorLogic();
-        GlStateManager.enableTexture2D();
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.enableColorLogicOp();
+        RenderSystem.logicOp(GlStateManager.LogicOp.OR_REVERSE);
+        Matrix4f      matrix4f      = guiGraphics.pose().last().pose();
+        BufferBuilder bufferbuilder = Tesselator.getInstance().getBuilder();
+        bufferbuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        bufferbuilder.vertex(matrix4f, startX, endY, 0.0F).color(buf.getRed(), buf.getGreen(), buf.getBlue(), buf.getAlpha()).endVertex();
+        bufferbuilder.vertex(matrix4f, endX, endY, 0.0F).color(buf.getRed(), buf.getGreen(), buf.getBlue(), buf.getAlpha()).endVertex();
+        bufferbuilder.vertex(matrix4f, endX, startY, 0.0F).color(buf.getRed(), buf.getGreen(), buf.getBlue(), buf.getAlpha()).endVertex();
+        bufferbuilder.vertex(matrix4f, startX, startY, 0.0F).color(buf.getRed(), buf.getGreen(), buf.getBlue(), buf.getAlpha()).endVertex();
+        BufferUploader.drawWithShader(bufferbuilder.end());
+        RenderSystem.disableColorLogicOp();
     }
 
     @Override
     public void onUpdate(GuiTickEvent<T> event) {
         MGuiElement.super.onUpdate(event);
-        updateCursorCounter();
-    }
-
-    @Override
-    public void onKeyTyped(GuiKeyEvent<T> event) {
-        if (!event.isCancelled() && (event.getKeyCode() == Keyboard.KEY_RETURN || event.getKeyCode() == Keyboard.KEY_NUMPADENTER)) {
-            dispatchMousePressed(event.getMc(), x + width / 2, y + height / 2, 0);
-            dispatchMouseReleased(event.getMc(), x + width / 2, y + height / 2, 0);
-            event.consume();
-        }
+        tick();
     }
 
     protected void onTextTyped(GuiTextTypedEvent<T> event) { }
 
     protected boolean checkIsOnText(int mouseX, int mouseY) {
         MutableGuiShape calculatedInnerShape = getCalculatedInnerShape();
-        FontRenderer    fr                   = getFontRenderer();
+        Font            fr                   = getFontRenderer();
         float           scale                = getFontSize().getScale();
 
         float centerY    = calculatedInnerShape.y() + calculatedInnerShape.height() / 2f + getCore().getCalculatedTextOffsetTemp().y();
-        float halfHeight = (fr.FONT_HEIGHT + 2) * scale / 2f;
+        float halfHeight = (fr.lineHeight + 2) * scale / 2f;
 
         float textStartX = calculatedInnerShape.x() + getCore().getCalculatedTextOffsetTemp().x();
         float textEndX   = calculatedInnerShape.x() + calculatedInnerShape.width();
@@ -450,39 +464,66 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
     }
 
     protected int getCharIndexAtMouse(int mouseX) {
-        FontRenderer fr           = getFontRenderer();
-        float        scale        = getFontSize().getScale() * getTextScaleMultiplayer();
-        float        inverseScale = 1.0f / scale;
+        Font  fr           = getFontRenderer();
+        float scale        = getFontSize().getScale() * getTextScaleMultiplayer();
+        float inverseScale = 1.0f / scale;
 
         MutableGuiShape calculatedInnerShape = getCalculatedInnerShape();
         float           textX                = calculatedInnerShape.x() + getCore().getCalculatedTextOffsetTemp().x();
         int             relX                 = (int) ((mouseX - textX) * inverseScale);
 
-        String visibleText = fr.trimStringToWidth(
-                getText().substring(lineScrollOffset),
+        String visibleText = fr.plainSubstrByWidth(
+                getValue().substring(displayPos),
                 (int) (calculatedInnerShape.width() * inverseScale)
         );
-        return fr.trimStringToWidth(visibleText, relX).length() + lineScrollOffset;
+        return fr.plainSubstrByWidth(visibleText, relX).length() + displayPos;
     }
 
-    //Интеграция с vanilla
     @Override
-    public boolean mouseClicked(int mouseX, int mouseY, int mouseButton) {
-        return dispatchMousePressed(Minecraft.getMinecraft(), mouseX, mouseY, mouseButton);
+    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
+        return dispatchMousePressed(Minecraft.getInstance(), (int) mouseX, (int) mouseY, mouseButton);
     }
+
     @Override
-    public boolean textboxKeyTyped(char typedChar, int keyCode) {
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (isValidClickButton(button)) {
+            dispatchMouseReleased(Minecraft.getInstance(), (int) mouseX, (int) mouseY, button);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (isValidClickButton(button) && getCore().getTickDown() >= 0) {
+            int                  mx        = (int) mouseX;
+            int                  my        = (int) mouseY;
+            GuiMouseMoveEvent<T> moveEvent = getCore().getMoveEvent();
+            int                  diffX     = mx - moveEvent.getMouseX();
+            int                  diffY     = my - moveEvent.getMouseY();
+            MoveDirection        direction = MoveDirection.getMoveDirection(diffX, diffY);
+            if (direction != null) return dispatchMouseDragged(Minecraft.getInstance(), mx, my, direction, diffX, diffY);
+        }
+        return false;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         GuiMouseMoveEvent<T> moveEvent = getCore().getMoveEvent();
-        return dispatchKeyTyped(Minecraft.getMinecraft(), moveEvent.getMouseX(), moveEvent.getMouseY(), typedChar, keyCode);
+        return dispatchKeyPressed(Minecraft.getInstance(), moveEvent.getMouseX(), moveEvent.getMouseY(), keyCode, scanCode, modifiers);
     }
+
     @Override
-    public final void drawTextBox() {
+    public boolean charTyped(char codePoint, int modifiers) {
         GuiMouseMoveEvent<T> moveEvent = getCore().getMoveEvent();
-        dispatchDraw(
-                Minecraft.getMinecraft(), moveEvent.getMouseX(), moveEvent.getMouseY(),
-                Minecraft.getMinecraft().getRenderPartialTicks()
-        );
+        return dispatchCharTyped(Minecraft.getInstance(), moveEvent.getMouseX(), moveEvent.getMouseY(), codePoint, modifiers);
     }
+
+    @Override
+    public final void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
+        dispatchDraw(guiGraphics, Minecraft.getInstance(), mouseX, mouseY, partialTicks);
+    }
+
     @Override
     public boolean mouseHover(Minecraft mc, int mouseX, int mouseY) {
         return MGuiElement.super.mouseHover(mc, mouseX, mouseY);
@@ -495,108 +536,125 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends GuiTextF
 
     @Override public final int getHoverState(boolean mouseOver)           { return MGuiElement.super.getHoverState(mouseOver); }
     @Override public void mouseReleased(int mouseX, int mouseY)           { MGuiElement.super.mouseReleased(mouseX, mouseY); }
-    @Override public final void playPressSound(SoundHandler soundHandler) { MGuiElement.super.playPressSound(soundHandler); }
+    @Override public final void playPressSound(SoundManager soundHandler) { MGuiElement.super.playPressSound(soundHandler); }
     @Override public boolean isMouseOver()                                { return MGuiElement.super.isMouseOver(); }
 
-    @Override
     public final void setEnableBackgroundDrawing(boolean enableBackgroundDrawing) {
-        MouseProject.LOGGER.warn("backgroundDrawing is permanently enabled for MGuiTextField. " +
-                "If you are attempting to set it manually, please keep in mind that doing so will have no effect.");
+        getLogger().atWarn()
+                .withPrefix(LogPrefixes.GUI)
+                .withStyle(ConsoleColor.YELLOW_BG)
+                .log("backgroundDrawing is permanently enabled for MGuiTextField. " +
+                        "If you are attempting to set it manually, please keep in mind that doing so will have no effect.");
     }
 
     @Override
-    public void writeText(String textToWrite) {
+    public final void setBordered(boolean bordered) {
+        getLogger().atWarn()
+                .withPrefix(LogPrefixes.GUI)
+                .withStyle(ConsoleColor.YELLOW_BG)
+                .log("bordered is permanently enabled for MGuiTextField. " +
+                        "If you are attempting to set it manually, please keep in mind that doing so will have no effect.");
+    }
+
+    @Override
+    public void insertText(String textToWrite) {
         GuiMouseMoveEvent<T> moveEvent = getCore().getMoveEvent();
         String               newText   = internalWriteText(textToWrite);
         pushTextTypedEvent(
                 textTypedEvent, moveEvent.getMouseX(), moveEvent.getMouseY(),
-                getCursorPosition(), getSelectionEnd(), getText(), newText
+                getCursorPosition(), highlightPos, getValue(), newText
         );
         onAnyEventFire(textTypedEvent);
         if (!textTypedEvent.isCancelled()) {
-            getCore().setGuiString(MGuiString.simple(newText));
-            super.writeText(textToWrite);
+            onTextTyped(textTypedEvent);
+        }
+        if (!textTypedEvent.isCancelled()) {
+            if (!textTypedEvent.isConsumed()) getCore().setGuiString(MGuiString.simple(newText));
+            super.insertText(textToWrite);
         }
     }
 
     @Override
-    public void deleteFromCursor(int num) {
-        GuiMouseMoveEvent<T> moveEvent = getCore().getMoveEvent();
-        String               newText   = internalDeleteFromCursor(num);
-        pushTextTypedEvent(
-                textTypedEvent, moveEvent.getMouseX(), moveEvent.getMouseY(), getCursorPosition(), getSelectionEnd(),
-                getText(), newText
-        );
-        onAnyEventFire(textTypedEvent);
-        if (!textTypedEvent.isCancelled()) {
-            getCore().setGuiString(MGuiString.simple(newText));
-            super.deleteFromCursor(num);
+    public void deleteChars(int num) {
+        if (!getValue().isEmpty()) {
+            if (highlightPos != getCursorPosition()) {
+                insertText("");
+            } else {
+                GuiMouseMoveEvent<T> moveEvent = getCore().getMoveEvent();
+                String               newText   = internalDeleteFromCursor(num);
+                pushTextTypedEvent(
+                        textTypedEvent, moveEvent.getMouseX(), moveEvent.getMouseY(),
+                        getCursorPosition(), highlightPos, getValue(), newText
+                );
+                onAnyEventFire(textTypedEvent);
+                if (!textTypedEvent.isCancelled()) {
+                    onTextTyped(textTypedEvent);
+                }
+                if (!textTypedEvent.isCancelled()) {
+                    if (!textTypedEvent.isConsumed()) getCore().setGuiString(MGuiString.simple(newText));
+                    super.deleteChars(num);
+                }
+            }
         }
     }
 
     private String internalWriteText(String textToWrite) {
-        String s  = "";
-        String s1 = ChatAllowedCharacters.filterAllowedCharacters(textToWrite);
-        int    i  = Math.min(getCursorPosition(), getSelectionEnd());
-        int    j  = Math.max(getCursorPosition(), getSelectionEnd());
-        int    k  = getMaxStringLength() - getText().length() - (i - j);
+        int    i  = Math.min(getCursorPosition(), highlightPos);
+        int    j  = Math.max(getCursorPosition(), highlightPos);
+        int    k  = getMaxLength() - getValue().length() - (i - j);
+        String s1 = SharedConstants.filterText(textToWrite);
+        int    l  = s1.length();
 
-        if (!getText().isEmpty()) s = s + getText().substring(0, i);
-        if (k < s1.length()) s = s + s1.substring(0, k);
-        else s = s + s1;
-        if (!getText().isEmpty() && j < getText().length()) s = s + getText().substring(j);
+        if (k < l) s1 = s1.substring(0, k);
 
-        return s;
+        return new StringBuilder(getValue()).replace(i, j, s1).toString();
     }
 
     private String internalDeleteFromCursor(int num) {
-        if (!getText().isEmpty()) {
-            if (getSelectionEnd() != getCursorPosition()) return internalWriteText("");
+        if (!getValue().isEmpty()) {
+            if (highlightPos != getCursorPosition()) return internalWriteText("");
             else {
-                boolean flag = num < 0;
-                int     i    = flag ? getCursorPosition() + num : getCursorPosition();
-                int     j    = flag ? getCursorPosition() : getCursorPosition() + num;
-                String  s    = "";
-
-                if (i >= 0) s = getText().substring(0, i);
-                if (j < getText().length()) s = s + getText().substring(j);
-                return s;
+                int i = Util.offsetByCodepoints(getValue(), getCursorPosition(), num);
+                int j = Math.min(i, getCursorPosition());
+                int k = Math.max(i, getCursorPosition());
+                if (j != k) return new StringBuilder(getValue()).delete(j, k).toString();
+                return getValue();
             }
         }
         return "";
     }
 
     @Override
-    public void setSelectionPos(int position) {
-        int textLength = getText().length();
+    public void setHighlightPos(int position) {
+        int textLength = getValue().length();
 
         if (position > textLength) position = textLength;
         if (position < 0) position = 0;
 
-        selectionEnd = position;
+        highlightPos = position;
 
-        FontRenderer fr = getFontRenderer();
-        if (lineScrollOffset > textLength) {
-            lineScrollOffset = textLength;
+        Font fr = getFontRenderer();
+        if (displayPos > textLength) {
+            displayPos = textLength;
         }
 
         float scale                = getFontSize().getScale() * getTextScaleMultiplayer();
         int   scaledAvailableWidth = (int) (getCalculatedInnerShape().width() / scale);
 
-        String s = fr.trimStringToWidth(getText().substring(lineScrollOffset), scaledAvailableWidth);
-        int    k = s.length() + lineScrollOffset;
+        String s = fr.plainSubstrByWidth(getValue().substring(displayPos), scaledAvailableWidth);
+        int    k = s.length() + displayPos;
 
-        if (position == lineScrollOffset) {
-            lineScrollOffset -= fr.trimStringToWidth(getText(), scaledAvailableWidth, true).length();
+        if (position == displayPos) {
+            displayPos -= fr.plainSubstrByWidth(getValue(), scaledAvailableWidth, true).length();
         }
 
-        if (position > k) lineScrollOffset += position - k;
-        else if (position <= lineScrollOffset) lineScrollOffset -= lineScrollOffset - position;
+        if (position > k) displayPos += position - k;
+        else if (position <= displayPos) displayPos -= displayPos - position;
 
-        lineScrollOffset = net.minecraft.util.math.MathHelper.clamp(lineScrollOffset, 0, textLength);
+        displayPos = Mth.clamp(displayPos, 0, textLength);
     }
 
-    @Override public boolean getVisible() { return isVisible(); }
+    @Override public boolean isVisible() { return MGuiElement.super.isVisible(); }
 
     @Override
     public void setVisible(boolean isVisible) {

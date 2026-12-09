@@ -7,10 +7,12 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim.layout;
 
+import ru.mousecray.mousecore.api.anno.FieldsAreNonnullByDefault;
 import ru.mousecray.mousecore.core.client.gui.dim.GuiVector;
 
 import javax.annotation.Nullable;
 
+@FieldsAreNonnullByDefault
 public class GuiLayoutParams {
     public final GuiMargin margin;
     public final AnchorPos anchor;

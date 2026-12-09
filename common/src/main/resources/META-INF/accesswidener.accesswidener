@@ -1,0 +1,30 @@
+accessWidener	v2	named
+
+accessible	field	net/minecraft/client/gui/components/AbstractWidget	x	I
+accessible	field	net/minecraft/client/gui/components/AbstractWidget	y	I
+accessible	field	net/minecraft/client/gui/components/AbstractWidget	width	I
+accessible	field	net/minecraft/client/gui/components/AbstractWidget	height	I
+accessible	field	net/minecraft/client/gui/components/AbstractWidget	focused	Z
+accessible	field	net/minecraft/client/gui/components/AbstractWidget	isHovered	Z
+accessible	field	net/minecraft/client/gui/components/AbstractWidget	alpha	F
+
+accessible	field	net/minecraft/client/gui/components/EditBox	font	Lnet/minecraft/client/gui/Font;
+accessible	field	net/minecraft/client/gui/components/EditBox	value	Ljava/lang/String;
+accessible	field	net/minecraft/client/gui/components/EditBox	maxLength	I
+accessible	field	net/minecraft/client/gui/components/EditBox	frame	I
+accessible	field	net/minecraft/client/gui/components/EditBox	bordered	Z
+accessible	field	net/minecraft/client/gui/components/EditBox	isEditable	Z
+accessible	field	net/minecraft/client/gui/components/EditBox	displayPos	I
+accessible	field	net/minecraft/client/gui/components/EditBox	cursorPos	I
+accessible	field	net/minecraft/client/gui/components/EditBox	highlightPos	I
+accessible	field	net/minecraft/client/gui/components/EditBox	textColor	I
+accessible	field	net/minecraft/client/gui/components/EditBox	textColorUneditable	I
+accessible	method	net/minecraft/client/gui/components/EditBox	getMaxLength	()I
+accessible	method	net/minecraft/client/gui/components/EditBox	isBordered	()Z
+accessible	method	net/minecraft/client/gui/components/EditBox	isEditable	()Z
+accessible	method	net/minecraft/client/gui/components/EditBox	onValueChange	(Ljava/lang/String;)V
+
+accessible	field	net/minecraft/client/gui/components/AbstractStringWidget	font	Lnet/minecraft/client/gui/Font;
+accessible	field	net/minecraft/client/gui/components/AbstractStringWidget	color	I
+
+accessible	field	net/minecraft/client/gui/components/StringWidget	alignX	F

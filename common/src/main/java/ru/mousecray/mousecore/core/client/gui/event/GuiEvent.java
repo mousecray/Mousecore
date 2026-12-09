@@ -7,16 +7,13 @@
 
 package ru.mousecray.mousecore.core.client.gui.event;
 
-import mcp.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiElement;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.core.client.gui.MGuiElement;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-@SideOnly(Side.CLIENT)
-@MethodsReturnNonnullByDefault
+@MethodReturnsNonnullByDefault
 @ParametersAreNonnullByDefault
 public abstract class GuiEvent<T extends MGuiElement<T>> {
     private T         obj;

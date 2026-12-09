@@ -7,51 +7,57 @@
 
 package ru.mousecray.mousecore.core.client.gui;
 
-import mcp.MethodsReturnNonnullByDefault;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.audio.SoundHandler;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.GuiLabel;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.opengl.GL11;
-import ru.mousecray.mouseproject.api.client.gui.component.MGuiRenderHelper;
-import ru.mousecray.mouseproject.api.client.gui.component.color.MGuiColorPack;
-import ru.mousecray.mouseproject.api.client.gui.component.lang.MGuiString;
-import ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementState;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.IGuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.MutableGuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.MutableGuiVector;
-import ru.mousecray.mouseproject.api.client.gui.event.GuiTickEvent;
-import ru.mousecray.mouseproject.api.client.gui.misc.FontSize;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper;
+import ru.mousecray.mousecore.core.client.gui.component.color.MGuiColorPack;
+import ru.mousecray.mousecore.core.client.gui.component.lang.MGuiString;
+import ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.IGuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.MutableGuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.MutableGuiVector;
+import ru.mousecray.mousecore.core.client.gui.event.GuiTickEvent;
+import ru.mousecray.mousecore.core.client.gui.misc.FontSize;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
-public abstract class MGuiLabel<T extends MGuiLabel<T>> extends GuiLabel implements MGuiElement<T> {
+@MethodReturnsNonnullByDefault
+public abstract class MGuiLabel<T extends MGuiLabel<T>> extends StringWidget implements MGuiElement<T> {
     protected final MGuiElementCore<T> core;
+    protected final List<String>       labels = new ArrayList<>();
     private         boolean            centered;
+    private         int                id;
 
     public MGuiLabel(GuiShape shape) {
         super(
-                Minecraft.getMinecraft().fontRenderer, 0,
                 (int) shape.x(), (int) shape.y(),
                 (int) shape.width(), (int) shape.height(),
-                14737632
+                Component.empty(), Minecraft.getInstance().font
         );
 
         core = new MGuiElementCore<>(shape);
-        core.bindEvents(Minecraft.getMinecraft(), self());
+        core.bindEvents(Minecraft.getInstance(), self());
 
         getStateManager().setForbidden(MGuiElementState.FOCUSED, true);
         setColorPack(MGuiColorPack.LABEL_SIMPLE());
 
-        getStateManager().setChangeListener(() -> visible = !getStateManager().has(MGuiElementState.HIDDEN));
+        getStateManager().setChangeListener(() -> {
+            visible = !getStateManager().has(MGuiElementState.HIDDEN);
+            isHovered = getStateManager().has(MGuiElementState.HOVERED);
+        });
     }
 
     @SuppressWarnings("unchecked") @Override public T self() { return (T) this; }
@@ -62,13 +68,18 @@ public abstract class MGuiLabel<T extends MGuiLabel<T>> extends GuiLabel impleme
     @Override
     public void setGuiString(MGuiString guiString) {
         MGuiElement.super.setGuiString(guiString);
+        setMessage(Component.literal(guiString.get()));
         labels.clear();
         String[] split = guiString.get().split("\n");
         labels.addAll(Arrays.asList(split));
     }
 
-    public void setCentered(boolean centered) { this.centered = centered; }
-    public boolean isCentered()               { return centered; }
+    public void setCentered(boolean centered) {
+        this.centered = centered;
+        alignX = centered ? 0.5F : 0.0F;
+    }
+
+    public boolean isCentered() { return centered; }
 
     @Override
     public void setupShapeToVanilla(IGuiShape result) {
@@ -80,11 +91,12 @@ public abstract class MGuiLabel<T extends MGuiLabel<T>> extends GuiLabel impleme
 
     @Override
     public void onDrawText(GuiTickEvent<T> event) {
-        if (labels.isEmpty()) return;
+        GuiGraphics guiGraphics = event.getGuiGraphics();
+        if (guiGraphics == null || labels.isEmpty()) return;
 
-        FontRenderer fr    = getFontRenderer();
-        FontSize     fs    = getFontSize();
-        int          color = getColorPack().getCalculatedColor(getStateManager());
+        Font     fr    = getFontRenderer();
+        FontSize fs    = getFontSize();
+        int      color = getColorPack().getCalculatedColor(getStateManager());
 
         float scale    = fs.getScale() * getTextScaleMultiplayer();
         float invScale = 1.0F / scale;
@@ -95,30 +107,28 @@ public abstract class MGuiLabel<T extends MGuiLabel<T>> extends GuiLabel impleme
         float           innerW               = calculatedInnerShape.width();
         float           innerH               = calculatedInnerShape.height();
 
-        GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(
-                GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO
-        );
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
 
-        GlStateManager.pushMatrix();
-        GlStateManager.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-        GlStateManager.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        GlStateManager.scale(scale, scale, 1.0F);
+        PoseStack pose = guiGraphics.pose();
+        pose.pushPose();
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        pose.scale(scale, scale, 1.0F);
 
         MutableGuiVector calculatedTextOffsetTemp = getCore().getCalculatedTextOffsetTemp();
-        float            totalTextHeight          = labels.size() * fr.FONT_HEIGHT;
+        float            totalTextHeight          = labels.size() * fr.lineHeight;
         float startY =
                 (innerY + innerH / 2f) * invScale - (totalTextHeight / 2f) + calculatedTextOffsetTemp.y() * invScale;
 
         FontSize fontSize = getFontSize();
         for (int i = 0; i < labels.size(); i++) {
             String line  = labels.get(i);
-            float  lineY = startY + (i * fr.FONT_HEIGHT);
+            float  lineY = startY + (i * fr.lineHeight);
 
             if (centered) {
                 MGuiRenderHelper.drawCenteredString(
-                        fr, line,
+                        guiGraphics, fr, line,
                         (innerX + innerW / 2f) * invScale + calculatedTextOffsetTemp.x() * invScale,
                         lineY,
                         color,
@@ -126,7 +136,7 @@ public abstract class MGuiLabel<T extends MGuiLabel<T>> extends GuiLabel impleme
                 );
             } else {
                 MGuiRenderHelper.drawString(
-                        fr, line,
+                        guiGraphics, fr, line,
                         innerX * invScale + calculatedTextOffsetTemp.x() * invScale,
                         lineY,
                         color, fontSize != FontSize.SMALL
@@ -134,11 +144,10 @@ public abstract class MGuiLabel<T extends MGuiLabel<T>> extends GuiLabel impleme
             }
         }
 
-        GlStateManager.popMatrix();
-        GlStateManager.disableBlend();
+        pose.popPose();
+        RenderSystem.disableBlend();
     }
 
-    //Интеграция с vanilla
     @Override
     public boolean mouseHover(Minecraft mc, int mouseX, int mouseY) {
         return MGuiElement.super.mouseHover(mc, mouseX, mouseY);
@@ -151,22 +160,16 @@ public abstract class MGuiLabel<T extends MGuiLabel<T>> extends GuiLabel impleme
 
     @Override public final int getHoverState(boolean mouseOver)           { return MGuiElement.super.getHoverState(mouseOver); }
     @Override public void mouseReleased(int mouseX, int mouseY)           { MGuiElement.super.mouseReleased(mouseX, mouseY); }
-    @Override public final void playPressSound(SoundHandler soundHandler) { MGuiElement.super.playPressSound(soundHandler); }
+    @Override public final void playPressSound(SoundManager soundHandler) { MGuiElement.super.playPressSound(soundHandler); }
     @Override public boolean isMouseOver()                                { return MGuiElement.super.isMouseOver(); }
 
     @Override
-    public void drawLabel(Minecraft mc, int mouseX, int mouseY) {
-        dispatchDraw(mc, mouseX, mouseY, mc.getRenderPartialTicks());
+    public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
+        dispatchDraw(guiGraphics, Minecraft.getInstance(), mouseX, mouseY, partialTicks);
     }
 
-    @Override
-    protected void drawLabelBackground(Minecraft mc, int mouseX, int mouseY) {
-        dispatchDrawBackground(mc, mouseX, mouseY, mc.getRenderPartialTicks());
-    }
-
-    @Override
-    public GuiLabel setCentered() {
+    public T setCentered() {
         setCentered(true);
-        return this;
+        return self();
     }
 }

@@ -7,6 +7,10 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim.layout;
 
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+
+@SuppressWarnings("ClassCanBeRecord")
+@MethodReturnsNonnullByDefault
 public class GridPos {
     public static GridPos DEFAULT() { return new GridPos(0, 0); }
 

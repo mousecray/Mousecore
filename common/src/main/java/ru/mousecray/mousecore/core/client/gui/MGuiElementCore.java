@@ -8,26 +8,31 @@
 package ru.mousecray.mousecore.core.client.gui;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.FontRenderer;
-import ru.mousecray.mouseproject.api.client.gui.component.color.MGuiColorPack;
-import ru.mousecray.mouseproject.api.client.gui.component.lang.MGuiString;
-import ru.mousecray.mouseproject.api.client.gui.component.sound.MGuiSoundPack;
-import ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementStateManager;
-import ru.mousecray.mouseproject.api.client.gui.component.texture.MGuiTexturePack;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.MutableGuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.MutableGuiVector;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiLayoutParams;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiPadding;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiScaleRules;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiScaleType;
-import ru.mousecray.mouseproject.api.client.gui.event.*;
-import ru.mousecray.mouseproject.api.client.gui.misc.ClickType;
-import ru.mousecray.mouseproject.api.client.gui.misc.FontSize;
+import net.minecraft.client.gui.Font;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.log.MouseLogger;
+import ru.mousecray.mousecore.core.client.gui.component.color.MGuiColorPack;
+import ru.mousecray.mousecore.core.client.gui.component.lang.MGuiString;
+import ru.mousecray.mousecore.core.client.gui.component.sound.MGuiSoundPack;
+import ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementStateManager;
+import ru.mousecray.mousecore.core.client.gui.component.texture.MGuiTexturePack;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.MutableGuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.MutableGuiVector;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiLayoutParams;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiPadding;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiScaleRules;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiScaleType;
+import ru.mousecray.mousecore.core.client.gui.event.*;
+import ru.mousecray.mousecore.core.client.gui.misc.ClickType;
+import ru.mousecray.mousecore.core.client.gui.misc.FontSize;
 
 import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Objects;
 
+@ParametersAreNonnullByDefault
+@MethodReturnsNonnullByDefault
 public class MGuiElementCore<T extends MGuiElement<T>> {
     private final GuiTickEvent<T>
             updateEvent   = new GuiTickEvent<>(),
@@ -65,8 +70,9 @@ public class MGuiElementCore<T extends MGuiElement<T>> {
 
     @Nullable private MGuiScreen   screen;
     @Nullable private MGuiPanel<?> parent;
-    @Nullable private FontRenderer fontRenderer;
+    @Nullable private Font         fontRenderer;
     @Nullable private FontSize     fontSize;
+    @Nullable private MouseLogger  logger;
 
     private GuiLayoutParams layoutParams = new GuiLayoutParams(null, null, null);
 
@@ -149,28 +155,30 @@ public class MGuiElementCore<T extends MGuiElement<T>> {
     public GuiPadding getPadding() { return padding; }
 
     public void setPadding(GuiPadding padding) {
-        Objects.requireNonNull(padding, "padding cannot be null. Use GuiPadding.DEFAULT() instead.");
+        Objects.requireNonNull(padding, "padding cannot be null. Use GuiPadding.ZERO() instead.");
         this.padding = padding;
     }
 
     public GuiLayoutParams getLayoutParams() { return layoutParams; }
-    public void setLayoutParams(GuiLayoutParams layoutParams) {
+    public void setLayoutParams(@Nullable GuiLayoutParams layoutParams) {
         this.layoutParams = layoutParams != null ? layoutParams : new GuiLayoutParams(null, null, null);
     }
 
-    public int getTickDown()                                         { return tickDown; }
-    public void setTickDown(int tickDown)                            { this.tickDown = tickDown; }
+    public int getTickDown()                                        { return tickDown; }
+    public void setTickDown(int tickDown)                           { this.tickDown = tickDown; }
 
-    public float getTextScaleMultiplayer()                           { return textScaleMultiplayer; }
-    public void setTextScaleMultiplayer(float textScaleMultiplayer)  { this.textScaleMultiplayer = textScaleMultiplayer; }
+    public float getTextScaleMultiplayer()                          { return textScaleMultiplayer; }
+    public void setTextScaleMultiplayer(float textScaleMultiplayer) { this.textScaleMultiplayer = textScaleMultiplayer; }
 
-    @Nullable public MGuiScreen getScreen()                          { return screen; }
-    public void setScreen(@Nullable MGuiScreen screen)               { this.screen = screen; }
-    @Nullable public MGuiPanel<?> getParent()                        { return parent; }
-    public void setParent(@Nullable MGuiPanel<?> parent)             { this.parent = parent; }
+    @Nullable public MGuiScreen getScreen()                         { return screen; }
+    public void setScreen(@Nullable MGuiScreen screen)              { this.screen = screen; }
+    @Nullable public MGuiPanel<?> getParent()                       { return parent; }
+    public void setParent(@Nullable MGuiPanel<?> parent)            { this.parent = parent; }
 
-    @Nullable public FontRenderer getFontRenderer()                  { return fontRenderer; }
-    public void setFontRenderer(@Nullable FontRenderer fontRenderer) { this.fontRenderer = fontRenderer; }
-    @Nullable public FontSize getFontSize()                          { return fontSize; }
-    public void setFontSize(@Nullable FontSize fontSize)             { this.fontSize = fontSize; }
+    @Nullable public Font getFontRenderer()                         { return fontRenderer; }
+    public void setFontRenderer(@Nullable Font fontRenderer)        { this.fontRenderer = fontRenderer; }
+    @Nullable public FontSize getFontSize()                         { return fontSize; }
+    public void setFontSize(@Nullable FontSize fontSize)            { this.fontSize = fontSize; }
+    @Nullable public MouseLogger getLogger()                        { return logger; }
+    public void setLogger(@Nullable MouseLogger logger)             { this.logger = logger; }
 }

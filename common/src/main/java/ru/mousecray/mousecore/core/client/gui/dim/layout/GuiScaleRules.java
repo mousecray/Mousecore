@@ -7,10 +7,17 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim.layout;
 
+import ru.mousecray.mousecore.api.anno.FieldsAreNonnullByDefault;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+
+import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
 
+@FieldsAreNonnullByDefault
+@ParametersAreNonnullByDefault
+@MethodReturnsNonnullByDefault
 public class GuiScaleRules {
     private final EnumSet<GuiScaleType> scaleTypes = EnumSet.noneOf(GuiScaleType.class);
 

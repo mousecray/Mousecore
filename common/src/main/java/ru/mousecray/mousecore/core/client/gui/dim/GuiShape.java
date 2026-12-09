@@ -7,13 +7,19 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim;
 
-import javax.annotation.Nonnull;
+import ru.mousecray.mousecore.api.anno.FieldsAreNonnullByDefault;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+
+import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Objects;
 
+@FieldsAreNonnullByDefault
+@ParametersAreNonnullByDefault
+@MethodReturnsNonnullByDefault
 public final class GuiShape implements IGuiShape {
     public static final GuiShape ZERO = new GuiShape(0f, 0f, 0f, 0f);
 
-    @Nonnull private final GuiVector pos, size;
+    private final GuiVector pos, size;
 
     public GuiShape(float x, float y, float width, float height) {
         this(GuiVector.of(x, y), GuiVector.of(width, height));
@@ -56,8 +62,7 @@ public final class GuiShape implements IGuiShape {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof GuiShape)) return false;
-        GuiShape guiShape = (GuiShape) o;
+        if (!(o instanceof GuiShape guiShape)) return false;
         return Objects.equals(pos, guiShape.pos) && Objects.equals(size, guiShape.size);
     }
 

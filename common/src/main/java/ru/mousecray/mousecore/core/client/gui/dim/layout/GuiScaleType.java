@@ -7,9 +7,12 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim.layout;
 
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+
 import java.util.EnumSet;
 import java.util.Set;
 
+@MethodReturnsNonnullByDefault
 public enum GuiScaleType {
     FIXED(0),
     FIXED_HORIZONTAL(1),

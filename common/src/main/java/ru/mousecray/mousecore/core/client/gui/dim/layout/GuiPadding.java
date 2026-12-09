@@ -7,6 +7,9 @@
 
 package ru.mousecray.mousecore.core.client.gui.dim.layout;
 
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+
+@MethodReturnsNonnullByDefault
 public class GuiPadding extends GuiMargin {
     public static GuiPadding ZERO()                                     { return new GuiPadding(0); }
 
