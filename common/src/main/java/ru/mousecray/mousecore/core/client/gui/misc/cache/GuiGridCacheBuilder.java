@@ -7,6 +7,7 @@
 
 package ru.mousecray.mousecore.core.client.gui.misc.cache;
 
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.core.client.gui.MGuiElement;
 import ru.mousecray.mousecore.core.client.gui.container.MGuiGridPanel;
 import ru.mousecray.mousecore.core.client.gui.dim.GuiVector;
@@ -14,8 +15,11 @@ import ru.mousecray.mousecore.core.client.gui.dim.layout.AnchorPos;
 import ru.mousecray.mousecore.core.client.gui.dim.layout.GridPos;
 import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiMargin;
 
+import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Objects;
 
+@ParametersAreNonnullByDefault
+@MethodReturnsNonnullByDefault
 public class GuiGridCacheBuilder<T extends MGuiElement<?>, D extends MGuiGridPanel> extends GuiCacheBuilder<T, D, GuiGridCacheBuilder<T, D>> {
     private GridPos gridPos = GridPos.DEFAULT();
 

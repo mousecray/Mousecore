@@ -13,6 +13,9 @@ import ru.mousecray.mousecore.core.client.gui.dim.GuiVector;
 import ru.mousecray.mousecore.core.client.gui.dim.layout.AnchorPos;
 import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiMargin;
 
+import javax.annotation.ParametersAreNonnullByDefault;
+
+@ParametersAreNonnullByDefault
 public class GuiSimpleCacheBuilder<T extends MGuiElement<?>, D extends MGuiPanel<?>> extends GuiCacheBuilder<T, D, GuiSimpleCacheBuilder<T, D>> {
     @Override
     protected void setObjToParent(D parent, T obj, GuiMargin margin, AnchorPos anchor, GuiVector offset) {

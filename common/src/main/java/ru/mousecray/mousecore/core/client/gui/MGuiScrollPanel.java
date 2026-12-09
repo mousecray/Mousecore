@@ -7,44 +7,40 @@
 
 package ru.mousecray.mousecore.core.client.gui;
 
-import mcp.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.audio.SoundHandler;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.ScaledResolution;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.component.MGuiRenderHelper;
-import ru.mousecray.mouseproject.api.client.gui.component.lang.MGuiString;
-import ru.mousecray.mouseproject.api.client.gui.component.sound.MSoundSourceType;
-import ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementState;
-import ru.mousecray.mouseproject.api.client.gui.control.MGuiScrollbar;
-import ru.mousecray.mouseproject.api.client.gui.dim.*;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiOrientation;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiPadding;
-import ru.mousecray.mouseproject.api.client.gui.event.*;
-import ru.mousecray.mouseproject.api.client.gui.misc.FontSize;
-import ru.mousecray.mouseproject.api.client.gui.misc.MoveDirection;
-import ru.mousecray.mouseproject.api.client.gui.misc.ScrollDirection;
-import ru.mousecray.mouseproject.core.MouseProject;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.sounds.SoundManager;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.log.ConsoleColor;
+import ru.mousecray.mousecore.api.log.LogPrefixes;
+import ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper;
+import ru.mousecray.mousecore.core.client.gui.component.lang.MGuiString;
+import ru.mousecray.mousecore.core.client.gui.component.sound.MSoundSourceType;
+import ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState;
+import ru.mousecray.mousecore.core.client.gui.control.MGuiScrollbar;
+import ru.mousecray.mousecore.core.client.gui.dim.*;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiOrientation;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiPadding;
+import ru.mousecray.mousecore.core.client.gui.event.*;
+import ru.mousecray.mousecore.core.client.gui.misc.FontSize;
+import ru.mousecray.mousecore.core.client.gui.misc.MoveDirection;
+import ru.mousecray.mousecore.core.client.gui.misc.ScrollDirection;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 
-import static ru.mousecray.mouseproject.api.client.gui.component.MGuiRenderHelper.calculateFlowComponentX;
-import static ru.mousecray.mouseproject.api.client.gui.component.MGuiRenderHelper.calculateFlowComponentY;
+import static ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper.calculateFlowComponentX;
+import static ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper.calculateFlowComponentY;
 
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@MethodReturnsNonnullByDefault
 public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements MGuiElement<T> {
     protected final MGuiElementCore<T> core;
 
     @Nullable private MGuiPanel<?>   content;
     private           MGuiScrollbar  scrollbar;
     private           GuiOrientation orientation = GuiOrientation.VERTICAL;
-
-    private final MGuiRenderHelper.ScissorState scissorState = new MGuiRenderHelper.ScissorState();
 
     private float   scrollValue        = 0;
     private float   contentSize        = 0;
@@ -55,7 +51,7 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
 
     public MGuiScrollPanel(GuiShape shape) {
         core = new MGuiElementCore<>(shape);
-        core.bindEvents(Minecraft.getMinecraft(), self());
+        core.bindEvents(Minecraft.getInstance(), self());
 
         GuiShape sbShape = new GuiShape(0, 0, scrollbarThickness, 100);
         scrollbar = new MGuiScrollbar(sbShape);
@@ -129,28 +125,37 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
     @Override public void setGuiString(MGuiString guiString) { }
 
     @Override
-    public FontRenderer getFontRenderer() {
+    public Font getFontRenderer() {
         if (getScreen() != null) return getScreen().getFontRenderer();
-        return Minecraft.getMinecraft().fontRenderer;
+        return Minecraft.getInstance().font;
     }
 
     @Override
-    public void setFontRenderer(@Nullable FontRenderer fr) {
-        MouseProject.LOGGER.warn("MGuiScrollPanel cannot support custom FontRenderer");
+    public void setFontRenderer(@Nullable Font fr) {
+        getLogger().atWarn()
+                .withPrefix(LogPrefixes.GUI)
+                .withStyle(ConsoleColor.YELLOW_BG)
+                .log("MGuiScrollPanel cannot support custom FontRenderer");
     }
 
     @Override public FontSize getFontSize() { return FontSize.NORMAL; }
 
     @Override
-    public void setFontSize(FontSize size) {
-        MouseProject.LOGGER.warn("MGuiScrollPanel cannot support custom FontSize");
+    public void setFontSize(@Nullable FontSize size) {
+        getLogger().atWarn()
+                .withPrefix(LogPrefixes.GUI)
+                .withStyle(ConsoleColor.YELLOW_BG)
+                .log("MGuiScrollPanel cannot support custom FontSize");
     }
 
     @Override public float getTextScaleMultiplayer() { return 0.0f; }
 
     @Override
     public void setTextScaleMultiplayer(float multiplayer) {
-        MouseProject.LOGGER.warn("MGuiScrollPanel cannot support custom TextScaleMultiplayer");
+        getLogger().atWarn()
+                .withPrefix(LogPrefixes.GUI)
+                .withStyle(ConsoleColor.YELLOW_BG)
+                .log("MGuiScrollPanel cannot support custom TextScaleMultiplayer");
     }
 
     @Override public MutableGuiShape getCalculatedInnerShape() { return getCalculatedShape(); }
@@ -158,7 +163,10 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
 
     @Override
     public void setPadding(GuiPadding padding) {
-        MouseProject.LOGGER.warn("MGuiScrollPanel cannot support padding");
+        getLogger().atWarn()
+                .withPrefix(LogPrefixes.GUI)
+                .withStyle(ConsoleColor.YELLOW_BG)
+                .log("MGuiScrollPanel cannot support padding");
     }
 
     @Override public MutableGuiVector getTextOffset() { return new MutableGuiVector(); }
@@ -287,7 +295,6 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
         return max;
     }
 
-    //Диспетчеризация событий
     @Override
     public final void dispatchUpdate(Minecraft mc, int mouseX, int mouseY, float partialTicks) {
         MGuiElement.super.dispatchUpdate(mc, mouseX, mouseY, partialTicks);
@@ -337,11 +344,11 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
         }
 
         if (!isEnabled() || !isVisible()) {
-            dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.DISABLED);
+            dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.DISABLED);
             return false;
         }
 
-        if (getStateManager().has(MGuiElementState.FAIL)) dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.FAIL);
+        if (getStateManager().has(MGuiElementState.FAIL)) dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.FAIL);
 
         getCore().setTickDown(0);
         getStateManager().add(MGuiElementState.PRESSED);
@@ -349,7 +356,7 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
         GuiEventFactory.pushMouseClickEvent(pressEvent, mouseX, mouseY);
         onAnyEventFire(pressEvent);
         if (!pressEvent.isCancelled()) {
-            dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.PRESS);
+            dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.PRESS);
             onMousePressed(pressEvent);
         }
         return true;
@@ -367,14 +374,14 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
         GuiEventFactory.pushMouseClickEvent(releaseEvent, mouseX, mouseY);
         onAnyEventFire(releaseEvent);
         if (!releaseEvent.isCancelled()) {
-            dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.RELEASE);
+            dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.RELEASE);
             onMouseReleased(releaseEvent);
             if (getCalculatedShape().contains(mouseX, mouseY)) {
                 GuiMouseClickEvent<T> clickEvent = getCore().getClickEvent();
                 GuiEventFactory.pushMouseClickEvent(clickEvent, mouseX, mouseY);
                 onAnyEventFire(clickEvent);
                 if (!clickEvent.isCancelled()) {
-                    dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.CLICK);
+                    dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.CLICK);
                     onClick(clickEvent);
                 }
             }
@@ -382,7 +389,7 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
     }
 
     @Override
-    public final boolean dispatchMouseDragged(Minecraft mc, int mouseX, int mouseY, MoveDirection direction, int diffX, int diffY) {
+    public final boolean dispatchMouseDragged(Minecraft mc, int mouseX, int mouseY, @Nullable MoveDirection direction, int diffX, int diffY) {
         MGuiElementCore<T> core            = getCore();
         boolean            handled         = false;
         boolean            isVert          = orientation == GuiOrientation.VERTICAL;
@@ -402,7 +409,7 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
             GuiEventFactory.pushMouseDragEvent(dragEvent, mouseX, mouseY, direction, diffX, diffY, tickDown);
             onAnyEventFire(dragEvent);
             if (!dragEvent.isCancelled()) {
-                dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.DRAG);
+                dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.DRAG);
                 onMouseDragged(dragEvent);
             }
             return !dragEvent.isCancelled();
@@ -424,7 +431,7 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
             GuiEventFactory.pushMouseScrollEvent(scrollEvent, mouseX, mouseY, ScrollDirection.getScrollDirection(scroll), scroll);
             onAnyEventFire(scrollEvent);
             if (!scrollEvent.isCancelled()) {
-                dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.SCROLL);
+                dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.SCROLL);
                 onMouseScrolled(scrollEvent);
             }
             return Float.compare(oldScroll, scrollValue) != 0 || scrollEvent.isConsumed();
@@ -433,41 +440,62 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
     }
 
     @Override
-    public final boolean dispatchKeyTyped(Minecraft mc, int mouseX, int mouseY, char typedChar, int keyCode) {
+    public final boolean dispatchKeyPressed(Minecraft mc, int mouseX, int mouseY, int keyCode, int scanCode, int modifiers) {
         if (!isVisible()) return false;
 
-        if (content != null && content.dispatchKeyTyped(mc, mouseX, mouseY, typedChar, keyCode)) return true;
+        if (content != null && content.dispatchKeyPressed(mc, mouseX, mouseY, keyCode, scanCode, modifiers)) return true;
 
         MGuiElementCore<T> core = getCore();
 
         if (core.getStateManager().has(MGuiElementState.FOCUSED)) {
             GuiKeyEvent<T> keyEvent = core.getKeyEvent();
-            GuiEventFactory.pushKeyEvent(keyEvent, mouseX, mouseY, typedChar, keyCode);
+            GuiEventFactory.pushKeyEvent(keyEvent, mouseX, mouseY, '\0', keyCode, scanCode, modifiers);
             onAnyEventFire(keyEvent);
 
             if (!keyEvent.isCancelled()) {
-                dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.KEY_TYPED);
-                onKeyTyped(keyEvent);
+                dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.KEY_TYPED);
+                onKeyPressed(keyEvent);
             }
             return keyEvent.isConsumed();
         }
         return false;
     }
 
-    //Рендеринг
     @Override
-    public final void dispatchDrawBackground(Minecraft mc, int mouseX, int mouseY, float partialTicks) {
+    public final boolean dispatchCharTyped(Minecraft mc, int mouseX, int mouseY, char codePoint, int modifiers) {
+        if (!isVisible()) return false;
+
+        if (content != null && content.dispatchCharTyped(mc, mouseX, mouseY, codePoint, modifiers)) return true;
+
+        MGuiElementCore<T> core = getCore();
+
+        if (core.getStateManager().has(MGuiElementState.FOCUSED)) {
+            GuiKeyEvent<T> keyEvent = core.getKeyEvent();
+            GuiEventFactory.pushKeyEvent(keyEvent, mouseX, mouseY, codePoint, 0, 0, modifiers);
+            onAnyEventFire(keyEvent);
+
+            if (!keyEvent.isCancelled()) {
+                dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.KEY_TYPED);
+                onCharTyped(keyEvent);
+            }
+            return keyEvent.isConsumed();
+        }
+        return false;
+    }
+
+    @Override
+    public final void dispatchDrawBackground(GuiGraphics guiGraphics, Minecraft mc, int mouseX, int mouseY, float partialTicks) {
         MGuiElementCore<T> core        = getCore();
         GuiTickEvent<T>    drawBGEvent = core.getDrawBGEvent();
-        GuiEventFactory.pushTickEvent(drawBGEvent, mouseX, mouseY, partialTicks);
+        GuiEventFactory.pushTickEvent(drawBGEvent, guiGraphics, mouseX, mouseY, partialTicks);
         onAnyEventFire(drawBGEvent);
         if (!drawBGEvent.isCancelled()) {
             onDrawBackground(drawBGEvent);
 
             if (content != null) {
-                setupScissor(mc);
-                content.dispatchDrawBackground(mc, mouseX, mouseY, partialTicks);
-                restoreScissor();
+                setupScissor(guiGraphics);
+                content.dispatchDrawBackground(guiGraphics, mc, mouseX, mouseY, partialTicks);
+                restoreScissor(guiGraphics);
             }
 
             boolean         isVert          = orientation == GuiOrientation.VERTICAL;
@@ -475,24 +503,24 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
             float           viewportSize    = isVert ? calculatedShape.height() : calculatedShape.width();
 
             if (scrollEnabled && scrollbar != null && contentSize > viewportSize) {
-                scrollbar.dispatchDrawBackground(mc, mouseX, mouseY, partialTicks);
+                scrollbar.dispatchDrawBackground(guiGraphics, mc, mouseX, mouseY, partialTicks);
             }
         }
     }
 
     @Override
-    public final void dispatchDrawForeground(Minecraft mc, int mouseX, int mouseY, float partialTicks) {
+    public final void dispatchDrawForeground(GuiGraphics guiGraphics, Minecraft mc, int mouseX, int mouseY, float partialTicks) {
         MGuiElementCore<T> core        = getCore();
         GuiTickEvent<T>    drawFGEvent = core.getDrawFGEvent();
-        GuiEventFactory.pushTickEvent(drawFGEvent, mouseX, mouseY, partialTicks);
+        GuiEventFactory.pushTickEvent(drawFGEvent, guiGraphics, mouseX, mouseY, partialTicks);
         onAnyEventFire(drawFGEvent);
         if (!drawFGEvent.isCancelled()) {
             onDrawForeground(drawFGEvent);
 
             if (content != null) {
-                setupScissor(mc);
-                content.dispatchDrawForeground(mc, mouseX, mouseY, partialTicks);
-                restoreScissor();
+                setupScissor(guiGraphics);
+                content.dispatchDrawForeground(guiGraphics, mc, mouseX, mouseY, partialTicks);
+                restoreScissor(guiGraphics);
             }
 
             boolean         isVert          = orientation == GuiOrientation.VERTICAL;
@@ -500,24 +528,24 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
             float           viewportSize    = isVert ? calculatedShape.height() : calculatedShape.width();
 
             if (scrollEnabled && scrollbar != null && contentSize > viewportSize) {
-                scrollbar.dispatchDrawForeground(mc, mouseX, mouseY, partialTicks);
+                scrollbar.dispatchDrawForeground(guiGraphics, mc, mouseX, mouseY, partialTicks);
             }
         }
     }
 
     @Override
-    public final void dispatchDrawText(Minecraft mc, int mouseX, int mouseY, float partialTicks) {
+    public final void dispatchDrawText(GuiGraphics guiGraphics, Minecraft mc, int mouseX, int mouseY, float partialTicks) {
         MGuiElementCore<T> core          = getCore();
         GuiTickEvent<T>    drawTextEvent = core.getDrawTextEvent();
-        GuiEventFactory.pushTickEvent(drawTextEvent, mouseX, mouseY, partialTicks);
+        GuiEventFactory.pushTickEvent(drawTextEvent, guiGraphics, mouseX, mouseY, partialTicks);
         onAnyEventFire(drawTextEvent);
         if (!drawTextEvent.isCancelled()) {
             onDrawText(drawTextEvent);
 
             if (content != null) {
-                setupScissor(mc);
-                content.dispatchDrawText(mc, mouseX, mouseY, partialTicks);
-                restoreScissor();
+                setupScissor(guiGraphics);
+                content.dispatchDrawText(guiGraphics, mc, mouseX, mouseY, partialTicks);
+                restoreScissor(guiGraphics);
             }
 
             boolean         isVert          = orientation == GuiOrientation.VERTICAL;
@@ -525,24 +553,24 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
             float           viewportSize    = isVert ? calculatedShape.height() : calculatedShape.width();
 
             if (scrollEnabled && scrollbar != null && contentSize > viewportSize) {
-                scrollbar.dispatchDrawText(mc, mouseX, mouseY, partialTicks);
+                scrollbar.dispatchDrawText(guiGraphics, mc, mouseX, mouseY, partialTicks);
             }
         }
     }
 
     @Override
-    public final void dispatchDrawLast(Minecraft mc, int mouseX, int mouseY, float partialTicks) {
+    public final void dispatchDrawLast(GuiGraphics guiGraphics, Minecraft mc, int mouseX, int mouseY, float partialTicks) {
         MGuiElementCore<T> core          = getCore();
         GuiTickEvent<T>    drawLastEvent = core.getDrawLastEvent();
-        GuiEventFactory.pushTickEvent(drawLastEvent, mouseX, mouseY, partialTicks);
+        GuiEventFactory.pushTickEvent(drawLastEvent, guiGraphics, mouseX, mouseY, partialTicks);
         onAnyEventFire(drawLastEvent);
         if (!drawLastEvent.isCancelled()) {
             onDrawLast(drawLastEvent);
 
             if (content != null) {
-                setupScissor(mc);
-                content.dispatchDrawLast(mc, mouseX, mouseY, partialTicks);
-                restoreScissor();
+                setupScissor(guiGraphics);
+                content.dispatchDrawLast(guiGraphics, mc, mouseX, mouseY, partialTicks);
+                restoreScissor(guiGraphics);
             }
 
             boolean         isVert          = orientation == GuiOrientation.VERTICAL;
@@ -550,24 +578,29 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
             float           viewportSize    = isVert ? calculatedShape.height() : calculatedShape.width();
 
             if (scrollEnabled && scrollbar != null && contentSize > viewportSize) {
-                scrollbar.dispatchDrawLast(mc, mouseX, mouseY, partialTicks);
+                scrollbar.dispatchDrawLast(guiGraphics, mc, mouseX, mouseY, partialTicks);
             }
         }
     }
 
-    private void setupScissor(Minecraft mc) {
-        int scale    = new ScaledResolution(mc).getScaleFactor();
-        int scissorX = (int) (getCalculatedShape().x() * scale);
-        int scissorY = (int) (mc.displayHeight - (getCalculatedShape().y() + getCalculatedShape().height()) * scale);
-        int scissorW = (int) (getCalculatedShape().width() * scale);
-        int scissorH = (int) (getCalculatedShape().height() * scale);
-
-        MGuiRenderHelper.pushScissor(scissorX, scissorY, scissorW, scissorH, scissorState);
+    private void setupScissor(GuiGraphics guiGraphics) {
+        MutableGuiShape shape = getCalculatedShape();
+        int             minX  = (int) shape.x();
+        int             minY  = (int) shape.y();
+        int             maxX  = (int) (shape.x() + shape.width());
+        int             maxY  = (int) (shape.y() + shape.height());
+        guiGraphics.enableScissor(minX, minY, maxX, maxY);
     }
 
-    private void restoreScissor() { MGuiRenderHelper.popScissor(scissorState); }
+    private void restoreScissor(GuiGraphics guiGraphics) {
+        guiGraphics.disableScissor();
+    }
 
-    //Интеграция с vanilla
+    public void collectElements() {
+        if (content != null) content.collectElements();
+        if (scrollbar != null) scrollbar.collectElements();
+    }
+
     @Override
     public boolean mouseHover(Minecraft mc, int mouseX, int mouseY) {
         return MGuiElement.super.mouseHover(mc, mouseX, mouseY);
@@ -580,8 +613,6 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
 
     @Override public final int getHoverState(boolean mouseOver)           { return MGuiElement.super.getHoverState(mouseOver); }
     @Override public void mouseReleased(int mouseX, int mouseY)           { MGuiElement.super.mouseReleased(mouseX, mouseY); }
-    @Override public final void playPressSound(SoundHandler soundHandler) { MGuiElement.super.playPressSound(soundHandler); }
+    @Override public final void playPressSound(SoundManager soundHandler) { MGuiElement.super.playPressSound(soundHandler); }
     @Override public boolean isMouseOver()                                { return MGuiElement.super.isMouseOver(); }
-
-
 }

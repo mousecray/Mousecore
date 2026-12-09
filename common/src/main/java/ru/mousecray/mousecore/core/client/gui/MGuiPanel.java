@@ -7,39 +7,38 @@
 
 package ru.mousecray.mousecore.core.client.gui;
 
-import mcp.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.audio.SoundHandler;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.GuiButton;
-import net.minecraft.client.gui.GuiLabel;
-import net.minecraft.client.gui.GuiTextField;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.component.MGuiRenderHelper;
-import ru.mousecray.mouseproject.api.client.gui.component.color.MGuiColorPack;
-import ru.mousecray.mouseproject.api.client.gui.component.lang.MGuiString;
-import ru.mousecray.mouseproject.api.client.gui.component.sound.MSoundSourceType;
-import ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementState;
-import ru.mousecray.mouseproject.api.client.gui.dim.*;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.AnchorPos;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiLayoutParams;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiMargin;
-import ru.mousecray.mouseproject.api.client.gui.event.*;
-import ru.mousecray.mouseproject.api.client.gui.misc.FontSize;
-import ru.mousecray.mouseproject.api.client.gui.misc.MoveDirection;
-import ru.mousecray.mouseproject.api.client.gui.misc.ScrollDirection;
-import ru.mousecray.mouseproject.core.MouseProject;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.sounds.SoundManager;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.log.ConsoleColor;
+import ru.mousecray.mousecore.api.log.LogPrefixes;
+import ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper;
+import ru.mousecray.mousecore.core.client.gui.component.color.MGuiColorPack;
+import ru.mousecray.mousecore.core.client.gui.component.lang.MGuiString;
+import ru.mousecray.mousecore.core.client.gui.component.sound.MSoundSourceType;
+import ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState;
+import ru.mousecray.mousecore.core.client.gui.dim.*;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.AnchorPos;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiLayoutParams;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiMargin;
+import ru.mousecray.mousecore.core.client.gui.event.*;
+import ru.mousecray.mousecore.core.client.gui.misc.FontSize;
+import ru.mousecray.mousecore.core.client.gui.misc.MoveDirection;
+import ru.mousecray.mousecore.core.client.gui.misc.ScrollDirection;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
 
-
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@MethodReturnsNonnullByDefault
 public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T> {
     protected final MGuiElementCore<T> core;
 
@@ -57,7 +56,7 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
 
     public MGuiPanel(GuiShape shape) {
         core = new MGuiElementCore<>(shape);
-        core.bindEvents(Minecraft.getMinecraft(), self());
+        core.bindEvents(Minecraft.getInstance(), self());
 
         getStateManager().setForbidden(MGuiElementState.FOCUSED, true);
         setColorPack(MGuiColorPack.CONTROL_SIMPLE());
@@ -80,28 +79,37 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
     @Override public void setGuiString(MGuiString guiString) { }
 
     @Override
-    public FontRenderer getFontRenderer() {
+    public Font getFontRenderer() {
         if (getScreen() != null) return getScreen().getFontRenderer();
-        return Minecraft.getMinecraft().fontRenderer;
+        return Minecraft.getInstance().font;
     }
 
     @Override
-    public void setFontRenderer(@Nullable FontRenderer fr) {
-        MouseProject.LOGGER.warn("MGuiPanel cannot support custom FontRenderer");
+    public void setFontRenderer(@Nullable Font fr) {
+        getLogger().atWarn()
+                .withPrefix(LogPrefixes.GUI)
+                .withStyle(ConsoleColor.YELLOW_BG)
+                .log("MGuiPanel cannot support custom FontRenderer");
     }
 
     @Override public FontSize getFontSize() { return FontSize.NORMAL; }
 
     @Override
     public void setFontSize(@Nullable FontSize size) {
-        MouseProject.LOGGER.warn("MGuiPanel cannot support custom FontSize");
+        getLogger().atWarn()
+                .withPrefix(LogPrefixes.GUI)
+                .withStyle(ConsoleColor.YELLOW_BG)
+                .log("MGuiPanel cannot support custom FontSize");
     }
 
     @Override public float getTextScaleMultiplayer() { return 0.0f; }
 
     @Override
     public void setTextScaleMultiplayer(float multiplayer) {
-        MouseProject.LOGGER.warn("MGuiPanel cannot support custom TextScaleMultiplayer");
+        getLogger().atWarn()
+                .withPrefix(LogPrefixes.GUI)
+                .withStyle(ConsoleColor.YELLOW_BG)
+                .log("MGuiPanel cannot support custom TextScaleMultiplayer");
     }
 
     @Override public MutableGuiVector getTextOffset() { return new MutableGuiVector(); }
@@ -154,7 +162,6 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
         for (MGuiElement<?> child : children) child.offsetCalculatedShape(dx, dy);
     }
 
-    //Диспетчеризация событий
     @Override
     public final void dispatchUpdate(Minecraft mc, int mouseX, int mouseY, float partialTicks) {
         MGuiElement.super.dispatchUpdate(mc, mouseX, mouseY, partialTicks);
@@ -200,7 +207,7 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
     public final boolean dispatchMousePressed(Minecraft mc, int mouseX, int mouseY, int mouseButton) {
         if (!isEnabled() || !isVisible()) {
             if (getCalculatedShape().contains(mouseX, mouseY)) {
-                dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.DISABLED);
+                dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.DISABLED);
             }
             return false;
         }
@@ -220,12 +227,12 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
 
         if (!getCalculatedShape().contains(mouseX, mouseY)) return false;
 
-        if (getStateManager().has(MGuiElementState.FAIL)) dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.FAIL);
+        if (getStateManager().has(MGuiElementState.FAIL)) dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.FAIL);
 
         getCore().setTickDown(0);
         getStateManager().add(MGuiElementState.PRESSED);
 
-        dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.PRESS);
+        dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.PRESS);
         onMousePressed(pressEvent);
         return true;
     }
@@ -245,14 +252,14 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
         GuiEventFactory.pushMouseClickEvent(releaseEvent, mouseX, mouseY);
         onAnyEventFire(releaseEvent);
         if (!releaseEvent.isCancelled()) {
-            dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.RELEASE);
+            dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.RELEASE);
             onMouseReleased(releaseEvent);
             if (getCalculatedShape().contains(mouseX, mouseY)) {
                 GuiMouseClickEvent<T> clickEvent = getCore().getClickEvent();
                 GuiEventFactory.pushMouseClickEvent(clickEvent, mouseX, mouseY);
                 onAnyEventFire(clickEvent);
                 if (!clickEvent.isCancelled()) {
-                    dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.CLICK);
+                    dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.CLICK);
                     onClick(clickEvent);
                 }
             }
@@ -260,7 +267,7 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
     }
 
     @Override
-    public final boolean dispatchMouseDragged(Minecraft mc, int mouseX, int mouseY, MoveDirection dir, int diffX, int diffY) {
+    public final boolean dispatchMouseDragged(Minecraft mc, int mouseX, int mouseY, @Nullable MoveDirection dir, int diffX, int diffY) {
         if (lastSelectedElement != null) {
             return lastSelectedElement.dispatchMouseDragged(mc, mouseX, mouseY, dir, diffX, diffY);
         }
@@ -271,7 +278,7 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
             GuiEventFactory.pushMouseDragEvent(dragEvent, mouseX, mouseY, dir, diffX, diffY, tickDown);
             onAnyEventFire(dragEvent);
             if (!dragEvent.isCancelled()) {
-                dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.DRAG);
+                dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.DRAG);
                 onMouseDragged(dragEvent);
             }
             return !dragEvent.isCancelled();
@@ -296,7 +303,7 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
         );
         onAnyEventFire(scrollEvent);
         if (!scrollEvent.isCancelled()) {
-            dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.SCROLL);
+            dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.SCROLL);
             onMouseScrolled(scrollEvent);
         }
 
@@ -304,22 +311,22 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
     }
 
     @Override
-    public final boolean dispatchKeyTyped(Minecraft mc, int mouseX, int mouseY, char typedChar, int keyCode) {
+    public final boolean dispatchKeyPressed(Minecraft mc, int mouseX, int mouseY, int keyCode, int scanCode, int modifiers) {
         if (!isVisible()) return false;
 
         for (int k = children.size() - 1; k >= 0; k--) {
             MGuiElement<?> child = children.get(k);
-            if (child.dispatchKeyTyped(mc, mouseX, mouseY, typedChar, keyCode)) return true;
+            if (child.dispatchKeyPressed(mc, mouseX, mouseY, keyCode, scanCode, modifiers)) return true;
         }
 
         if (getStateManager().has(MGuiElementState.FOCUSED)) {
             GuiKeyEvent<T> keyEvent = getCore().getKeyEvent();
-            GuiEventFactory.pushKeyEvent(keyEvent, mouseX, mouseY, typedChar, keyCode);
+            GuiEventFactory.pushKeyEvent(keyEvent, mouseX, mouseY, '\0', keyCode, scanCode, modifiers);
             onAnyEventFire(keyEvent);
 
             if (!keyEvent.isCancelled()) {
-                dispatchPlaySound(mc, mc.getSoundHandler(), MSoundSourceType.KEY_TYPED);
-                onKeyTyped(keyEvent);
+                dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.KEY_TYPED);
+                onKeyPressed(keyEvent);
             }
 
             return keyEvent.isConsumed();
@@ -327,60 +334,82 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
         return false;
     }
 
-    //Рендеринг
     @Override
-    public final void dispatchDrawBackground(Minecraft mc, int mouseX, int mouseY, float partialTicks) {
+    public final boolean dispatchCharTyped(Minecraft mc, int mouseX, int mouseY, char codePoint, int modifiers) {
+        if (!isVisible()) return false;
+
+        for (int k = children.size() - 1; k >= 0; k--) {
+            MGuiElement<?> child = children.get(k);
+            if (child.dispatchCharTyped(mc, mouseX, mouseY, codePoint, modifiers)) return true;
+        }
+
+        if (getStateManager().has(MGuiElementState.FOCUSED)) {
+            GuiKeyEvent<T> keyEvent = getCore().getKeyEvent();
+            GuiEventFactory.pushKeyEvent(keyEvent, mouseX, mouseY, codePoint, 0, 0, modifiers);
+            onAnyEventFire(keyEvent);
+
+            if (!keyEvent.isCancelled()) {
+                dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.KEY_TYPED);
+                onCharTyped(keyEvent);
+            }
+
+            return keyEvent.isConsumed();
+        }
+        return false;
+    }
+
+    @Override
+    public final void dispatchDrawBackground(GuiGraphics guiGraphics, Minecraft mc, int mouseX, int mouseY, float partialTicks) {
         GuiTickEvent<T> drawBGEvent = getCore().getDrawBGEvent();
-        GuiEventFactory.pushTickEvent(drawBGEvent, mouseX, mouseY, partialTicks);
+        GuiEventFactory.pushTickEvent(drawBGEvent, guiGraphics, mouseX, mouseY, partialTicks);
         onAnyEventFire(drawBGEvent);
         if (!drawBGEvent.isCancelled()) {
             onDrawBackground(drawBGEvent);
             for (MGuiElement<?> child : children) {
-                child.dispatchDrawBackground(mc, mouseX, mouseY, partialTicks);
+                child.dispatchDrawBackground(guiGraphics, mc, mouseX, mouseY, partialTicks);
             }
         }
     }
 
     @Override
-    public final void dispatchDrawForeground(Minecraft mc, int mouseX, int mouseY, float partialTicks) {
+    public final void dispatchDrawForeground(GuiGraphics guiGraphics, Minecraft mc, int mouseX, int mouseY, float partialTicks) {
         GuiTickEvent<T> drawFGEvent = getCore().getDrawFGEvent();
-        GuiEventFactory.pushTickEvent(drawFGEvent, mouseX, mouseY, partialTicks);
+        GuiEventFactory.pushTickEvent(drawFGEvent, guiGraphics, mouseX, mouseY, partialTicks);
         onAnyEventFire(drawFGEvent);
         if (!drawFGEvent.isCancelled()) {
             onDrawForeground(drawFGEvent);
             for (MGuiElement<?> child : children) {
-                child.dispatchDrawForeground(mc, mouseX, mouseY, partialTicks);
+                child.dispatchDrawForeground(guiGraphics, mc, mouseX, mouseY, partialTicks);
             }
         }
     }
 
     @Override
-    public final void dispatchDrawText(Minecraft mc, int mouseX, int mouseY, float partialTicks) {
+    public final void dispatchDrawText(GuiGraphics guiGraphics, Minecraft mc, int mouseX, int mouseY, float partialTicks) {
         GuiTickEvent<T> drawTextEvent = getCore().getDrawTextEvent();
-        GuiEventFactory.pushTickEvent(drawTextEvent, mouseX, mouseY, partialTicks);
+        GuiEventFactory.pushTickEvent(drawTextEvent, guiGraphics, mouseX, mouseY, partialTicks);
         onAnyEventFire(drawTextEvent);
         if (!drawTextEvent.isCancelled()) {
             onDrawText(drawTextEvent);
             for (MGuiElement<?> child : children) {
-                child.dispatchDrawText(mc, mouseX, mouseY, partialTicks);
+                child.dispatchDrawText(guiGraphics, mc, mouseX, mouseY, partialTicks);
             }
         }
     }
 
     @Override
-    public final void dispatchDrawLast(Minecraft mc, int mouseX, int mouseY, float partialTicks) {
+    public final void dispatchDrawLast(GuiGraphics guiGraphics, Minecraft mc, int mouseX, int mouseY, float partialTicks) {
         GuiTickEvent<T> drawLastEvent = getCore().getDrawLastEvent();
-        GuiEventFactory.pushTickEvent(drawLastEvent, mouseX, mouseY, partialTicks);
+        GuiEventFactory.pushTickEvent(drawLastEvent, guiGraphics, mouseX, mouseY, partialTicks);
         onAnyEventFire(drawLastEvent);
         if (!drawLastEvent.isCancelled()) {
             onDrawLast(drawLastEvent);
             for (MGuiElement<?> child : children) {
-                child.dispatchDrawLast(mc, mouseX, mouseY, partialTicks);
+                child.dispatchDrawLast(guiGraphics, mc, mouseX, mouseY, partialTicks);
             }
         }
     }
 
-    //Интеграция с vanilla
     @Override
     public boolean mouseHover(Minecraft mc, int mouseX, int mouseY) {
         return MGuiElement.super.mouseHover(mc, mouseX, mouseY);
@@ -393,7 +422,7 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
 
     @Override public final int getHoverState(boolean mouseOver)           { return MGuiElement.super.getHoverState(mouseOver); }
     @Override public void mouseReleased(int mouseX, int mouseY)           { MGuiElement.super.mouseReleased(mouseX, mouseY); }
-    @Override public final void playPressSound(SoundHandler soundHandler) { MGuiElement.super.playPressSound(soundHandler); }
+    @Override public final void playPressSound(SoundManager soundHandler) { MGuiElement.super.playPressSound(soundHandler); }
     @Override public boolean isMouseOver()                                { return MGuiElement.super.isMouseOver(); }
 
     public void collectElements() {
@@ -401,9 +430,14 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
         if (screen == null) return;
         for (MGuiElement<?> child : children) {
             if (child instanceof MGuiPanel) ((MGuiPanel<?>) child).collectElements();
-            else if (child instanceof GuiButton) screen.getButtonList().add((GuiButton) child);
-            else if (child instanceof GuiLabel) screen.getLabelList().add((GuiLabel) child);
-            else if (child instanceof GuiTextField) screen.getFieldsList().add((GuiTextField) child);
+            else if (child instanceof MGuiScrollPanel) ((MGuiScrollPanel<?>) child).collectElements();
+            else {
+                if (child instanceof AbstractButton) screen.getButtonList().add((AbstractButton) child);
+                else if (child instanceof StringWidget) screen.getLabelList().add((StringWidget) child);
+                else if (child instanceof EditBox) screen.getFieldsList().add((EditBox) child);
+
+                if (child instanceof AbstractWidget) screen.registerChildWidget((AbstractWidget) child);
+            }
         }
     }
 

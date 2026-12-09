@@ -7,59 +7,65 @@
 
 package ru.mousecray.mousecore.core.client.gui;
 
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import mcp.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.RenderHelper;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.client.event.GuiScreenEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
-import ru.mousecray.mouseproject.api.client.gui.component.MGuiRenderHelper;
-import ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementState;
-import ru.mousecray.mouseproject.api.client.gui.container.MGuiAnchorPanel;
-import ru.mousecray.mouseproject.api.client.gui.control.base.MGuiBaseSlider;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiVector;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.AnchorPos;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiMargin;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiScaleRules;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiScaleType;
-import ru.mousecray.mouseproject.api.client.gui.misc.FontSize;
-import ru.mousecray.mouseproject.api.client.gui.misc.cache.GuiCacheBuilder;
-import ru.mousecray.mouseproject.api.client.gui.misc.cache.GuiCacheInitiator;
-import ru.mousecray.mouseproject.api.log.ConsoleColor;
-import ru.mousecray.mouseproject.api.log.MouseLogger;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import org.lwjgl.glfw.GLFW;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.log.ConsoleColor;
+import ru.mousecray.mousecore.api.log.LogPrefixes;
+import ru.mousecray.mousecore.api.log.MouseLogger;
+import ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper;
+import ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState;
+import ru.mousecray.mousecore.core.client.gui.container.MGuiAnchorPanel;
+import ru.mousecray.mousecore.core.client.gui.control.base.MGuiBaseSlider;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiVector;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.AnchorPos;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiMargin;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiScaleRules;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiScaleType;
+import ru.mousecray.mousecore.core.client.gui.misc.FontSize;
+import ru.mousecray.mousecore.core.client.gui.misc.cache.GuiCacheBuilder;
+import ru.mousecray.mousecore.core.client.gui.misc.cache.GuiCacheInitiator;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
-public abstract class MGuiScreen extends GuiScreen {
-    protected ResourceLocation TEXTURES;
-    protected GuiVector        FULL_TEXTURE_SIZE;
-    protected GuiShape         BACKGROUND_SHAPE;
-    private   int              currentElementID = 0;
+@MethodReturnsNonnullByDefault
+public abstract class MGuiScreen extends Screen {
+    @Nullable protected ResourceLocation TEXTURES;
+    @Nullable protected GuiVector        FULL_TEXTURE_SIZE;
+    @Nullable protected GuiShape         BACKGROUND_SHAPE;
+    private             int              currentElementID = 0;
 
-    protected       List<GuiTextField>     textFieldList  = new ObjectArrayList<>();
+    protected final List<AbstractButton>   buttonList     = new ObjectArrayList<>();
+    protected final List<StringWidget>     labelList      = new ObjectArrayList<>();
+    protected final List<EditBox>          textFieldList  = new ObjectArrayList<>();
     protected final List<MGuiElement<?>>   focusOrderList = new ObjectArrayList<>();
     private final   Map<Integer, Runnable> globalKeybinds = new HashMap<>();
 
     private int guiLeft, guiTop;
-    protected GuiShape guiShape, guiContentShape;
-    protected     GuiVector guiBound;
+    protected     GuiShape  guiShape        = GuiShape.ZERO;
+    protected     GuiShape  guiContentShape = GuiShape.ZERO;
+    protected     GuiVector guiBound        = GuiVector.ZERO;
     private final String    screenName;
     protected     GuiVector guiDefaultSize, guiDefaultBound;
 
@@ -70,63 +76,78 @@ public abstract class MGuiScreen extends GuiScreen {
     private final MouseLogger logger;
 
     protected MGuiScreen(String screenName, GuiVector guiDefaultSize, GuiVector guiDefaultBound, MouseLogger logger) {
+        this(Component.literal(screenName), screenName, guiDefaultSize, guiDefaultBound, logger);
+    }
+
+    protected MGuiScreen(Component title, String screenName, GuiVector guiDefaultSize, GuiVector guiDefaultBound, MouseLogger logger) {
+        super(title);
         this.screenName = screenName;
         this.guiDefaultSize = guiDefaultSize;
         this.guiDefaultBound = guiDefaultBound;
         this.logger = logger;
     }
 
-    public List<GuiButton> getButtonList()                 { return buttonList; }
-    public List<GuiLabel> getLabelList()                   { return labelList; }
-    public List<GuiTextField> getFieldsList()              { return textFieldList; }
-    public String getScreenName()                          { return screenName; }
-    public FontRenderer getFontRenderer()                  { return fontRenderer; }
-    public FontSize getFontSize()                          { return fontSize; }
-    public void setFontSize(FontSize fontSize)             { this.fontSize = Objects.requireNonNull(fontSize); }
-    public void setFontRenderer(FontRenderer fontRenderer) { this.fontRenderer = Objects.requireNonNull(fontRenderer); }
-    public int genNextElementID()                          { return ++currentElementID; }
+    public List<AbstractButton> getButtonList()    { return buttonList; }
+    public List<StringWidget> getLabelList()       { return labelList; }
+    public List<EditBox> getFieldsList()           { return textFieldList; }
+    public String getScreenName()                  { return screenName; }
+    public Font getFontRenderer()                  { return font != null ? font : Minecraft.getInstance().font; }
+    public FontSize getFontSize()                  { return fontSize; }
+    public void setFontSize(FontSize fontSize)     { this.fontSize = Objects.requireNonNull(fontSize); }
+    public void setFontRenderer(Font fontRenderer) { font = Objects.requireNonNull(fontRenderer); }
+    public int genNextElementID()                  { return ++currentElementID; }
+
+    protected void recalculateScreenBounds() {
+        int newSizeY = (int) (height / 1.15D);
+        int newSizeX = (int) Math.min(width, height / 0.8D);
+        guiShape = new GuiShape((width - newSizeX) / 2f, (height - newSizeY - 20) / 2f, newSizeX, newSizeY);
+        guiBound = GuiVector.of(
+                guiShape.width() * guiDefaultBound.x() / guiDefaultSize.x(),
+                guiShape.height() * guiDefaultBound.y() / guiDefaultSize.y());
+        guiContentShape = new GuiShape(
+                guiShape.x() + guiBound.x(), guiShape.y() + guiBound.y(),
+                guiShape.width() - guiBound.x() * 2, guiShape.height() - guiBound.y() * 2
+        );
+    }
 
     @Override
+    protected void init() {
+        super.init();
+        recalculateScreenBounds();
+        resetGui();
+        initGui();
+        bake();
+    }
+
     public void initGui() {
-        super.initGui();
         guiLeft = (int) guiContentShape.x();
         guiTop = (int) guiContentShape.y();
     }
 
     @Override
-    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
         MGuiRenderHelper.beginFrame();
 
         int i = guiLeft;
         int j = guiTop;
-        drawDefaultBackground();
-        GlStateManager.enableBlend();
-        GlStateManager.disableAlpha();
-        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-        GlStateManager.shadeModel(7425);
-        drawGuiBackgroundLayer(partialTicks, mouseX, mouseY);
-        GlStateManager.shadeModel(7424);
-        GlStateManager.disableBlend();
-        GlStateManager.enableAlpha();
-        GlStateManager.disableRescaleNormal();
-        RenderHelper.disableStandardItemLighting();
-        GlStateManager.disableLighting();
-        GlStateManager.disableDepth();
+        renderBackground(guiGraphics);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        drawGuiBackgroundLayer(guiGraphics, partialTicks, mouseX, mouseY);
+        RenderSystem.disableBlend();
+        RenderSystem.disableDepthTest();
 
-        if (rootPanel != null) rootPanel.dispatchDraw(mc, mouseX, mouseY, partialTicks);
+        Minecraft mc = minecraft != null ? minecraft : Minecraft.getInstance();
+        if (rootPanel != null) rootPanel.dispatchDraw(guiGraphics, mc, mouseX, mouseY, partialTicks);
 
-        RenderHelper.enableGUIStandardItemLighting();
-        GlStateManager.pushMatrix();
-        GlStateManager.translate((float) i, (float) j, 0.0F);
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        GlStateManager.enableRescaleNormal();
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        drawContent(partialTicks, mouseX, mouseY);
-        GlStateManager.popMatrix();
-        GlStateManager.enableLighting();
-        GlStateManager.enableDepth();
-        RenderHelper.enableStandardItemLighting();
+        PoseStack pose = guiGraphics.pose();
+        pose.pushPose();
+        pose.translate((float) i, (float) j, 0.0F);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        Lighting.setupFor3DItems();
+        drawContent(guiGraphics, partialTicks, mouseX, mouseY);
+        pose.popPose();
+        RenderSystem.enableDepthTest();
     }
 
     protected void setBackground(ResourceLocation textures, GuiVector fullTextureSize, GuiShape backgroundShape) {
@@ -135,11 +156,12 @@ public abstract class MGuiScreen extends GuiScreen {
         BACKGROUND_SHAPE = backgroundShape;
     }
 
-    protected void drawGuiBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
-        if (TEXTURES != null && FULL_TEXTURE_SIZE != null) {
-            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-            mc.getTextureManager().bindTexture(TEXTURES);
+    protected void drawGuiBackgroundLayer(GuiGraphics guiGraphics, float partialTicks, int mouseX, int mouseY) {
+        if (TEXTURES != null && FULL_TEXTURE_SIZE != null && BACKGROUND_SHAPE != null) {
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            RenderSystem.setShaderTexture(0, TEXTURES);
             MGuiRenderHelper.drawTexture(
+                    guiGraphics,
                     guiShape.x(), guiShape.y(),
                     BACKGROUND_SHAPE.x(), BACKGROUND_SHAPE.y(), BACKGROUND_SHAPE.width(), BACKGROUND_SHAPE.height(),
                     guiShape.width(), guiShape.height(),
@@ -149,61 +171,64 @@ public abstract class MGuiScreen extends GuiScreen {
     }
 
     protected void closeGui() {
-        mc.displayGuiScreen(null);
-        if (mc.currentScreen == null) mc.setIngameFocus();
+        onClose();
     }
 
-    protected void drawContent(float partialTicks, int mouseX, int mouseY) { }
+    protected void drawContent(GuiGraphics guiGraphics, float partialTicks, int mouseX, int mouseY) { }
 
-    public <T extends MGuiTextField<T>> T addTextField(T field)            { return addTextField(field, null, null, null); }
+    public <T extends MGuiTextField<T>> T addTextField(T field)                                     { return addTextField(field, null, null, null); }
     public <T extends MGuiTextField<T>> T addTextField(T field, @Nullable GuiMargin margin, @Nullable AnchorPos anchor, @Nullable GuiVector offset) {
-        rootPanel.addChild(field, margin, anchor, offset);
+        Objects.requireNonNull(rootPanel).addChild(field, margin, anchor, offset);
         return field;
     }
 
     public <T extends MGuiLabel<T>> T addLabel(T label) { return addLabel(label, null, null, null); }
     public <T extends MGuiLabel<T>> T addLabel(T label, @Nullable GuiMargin margin, @Nullable AnchorPos anchor, @Nullable GuiVector offset) {
-        rootPanel.addChild(label, margin, anchor, offset);
+        Objects.requireNonNull(rootPanel).addChild(label, margin, anchor, offset);
         return label;
     }
 
     public <T extends MGuiBaseSlider<T>> T addSlider(T slider) { return addSlider(slider, null, null, null); }
     public <T extends MGuiBaseSlider<T>> T addSlider(T slider, @Nullable GuiMargin margin, @Nullable AnchorPos anchor, @Nullable GuiVector offset) {
-        rootPanel.addChild(slider, margin, anchor, offset);
+        Objects.requireNonNull(rootPanel).addChild(slider, margin, anchor, offset);
         return slider;
     }
 
     public <T extends MGuiButton<T>> T addButton(T button) { return addButton(button, null, null, null); }
     public <T extends MGuiButton<T>> T addButton(T button, @Nullable GuiMargin margin, @Nullable AnchorPos anchor, @Nullable GuiVector offset) {
-        rootPanel.addChild(button, margin, anchor, offset);
+        Objects.requireNonNull(rootPanel).addChild(button, margin, anchor, offset);
         return button;
     }
 
     public <T extends MGuiPanel<T>> T addPanel(T panel) { return addPanel(panel, null, null, null); }
     public <T extends MGuiPanel<T>> T addPanel(T panel, @Nullable GuiMargin margin, @Nullable AnchorPos anchor, @Nullable GuiVector offset) {
-        rootPanel.addChild(panel, margin, anchor, offset);
+        Objects.requireNonNull(rootPanel).addChild(panel, margin, anchor, offset);
         return panel;
     }
 
     public <T extends MGuiScrollPanel<T>> T addPanel(T panel) { return addPanel(panel, null, null, null); }
     public <T extends MGuiScrollPanel<T>> T addPanel(T panel, @Nullable GuiMargin margin, @Nullable AnchorPos anchor, @Nullable GuiVector offset) {
-        rootPanel.addChild(panel, margin, anchor, offset);
+        Objects.requireNonNull(rootPanel).addChild(panel, margin, anchor, offset);
         return panel;
     }
 
     public <T extends MGuiElement<?>> T addChild(T element, @Nullable GuiMargin margin, @Nullable AnchorPos anchor, @Nullable GuiVector offset) {
-        rootPanel.addChild(element, margin, anchor, offset);
+        Objects.requireNonNull(rootPanel).addChild(element, margin, anchor, offset);
         return element;
     }
 
-    @SuppressWarnings({ "NullableProblems", "unchecked", "rawtypes" }) @Override @Nullable
-    protected <T extends GuiButton> T addButton(T button) {
+    @SuppressWarnings({ "unchecked", "rawtypes" }) @Nullable
+    protected <T extends AbstractButton> T addButton(T button) {
         if (button instanceof MGuiButton) return (T) addButton(((MGuiButton) button), null, null, null);
         logger.atWarn()
-                .withPrefix("GUI")
+                .withPrefix(LogPrefixes.GUI)
                 .withStyle(ConsoleColor.YELLOW_BG)
                 .log("Button {0} isn't MGuiButton. In will be skipped.", button.getClass());
         return null;
+    }
+
+    void registerChildWidget(AbstractWidget widget) {
+        addRenderableWidget(widget);
     }
 
     protected void resetGui() {
@@ -211,6 +236,7 @@ public abstract class MGuiScreen extends GuiScreen {
         rootPanel = new MGuiAnchorPanel(new GuiShape(0, 0, guiDefaultSize.x(), guiDefaultSize.y()));
         rootPanel.setScreen(this);
         rootPanel.setScaleRules(new GuiScaleRules(GuiScaleType.FLOW));
+        clearWidgets();
         buttonList.clear();
         labelList.clear();
         textFieldList.clear();
@@ -224,6 +250,7 @@ public abstract class MGuiScreen extends GuiScreen {
         if (rootPanel != null) {
             rootPanel.calculate(guiDefaultSize, guiContentShape.size(), guiContentShape);
 
+            clearWidgets();
             buttonList.clear();
             labelList.clear();
             textFieldList.clear();
@@ -239,53 +266,52 @@ public abstract class MGuiScreen extends GuiScreen {
         for (MGuiElement<?> child : panel.getChildren()) {
             if (!child.getStateManager().isForbidden(MGuiElementState.FOCUSED)) focusOrderList.add(child);
             if (child instanceof MGuiPanel) collectFocusableElements((MGuiPanel<?>) child);
+            else if (child instanceof MGuiScrollPanel) {
+                MGuiPanel<?> content = ((MGuiScrollPanel<?>) child).getContent();
+                if (content != null) collectFocusableElements(content);
+            }
         }
     }
 
-    @Override
-    public void setWorldAndResolution(Minecraft mc, int width, int height) {
-        this.mc = mc;
-        itemRender = mc.getRenderItem();
-        fontRenderer = mc.fontRenderer;
-        this.width = width;
-        this.height = height;
-        int newSizeY = (int) (height / 1.15D);
-        int newSizeX = (int) Math.min(width, height / 0.8D);
-        guiShape = new GuiShape((width - newSizeX) / 2f, (height - newSizeY - 20) / 2f, newSizeX, newSizeY);
-        guiBound = GuiVector.of(
-                guiShape.width() * guiDefaultBound.x() / guiDefaultSize.x(),
-                guiShape.height() * guiDefaultBound.y() / guiDefaultSize.y());
-        guiContentShape = new GuiShape(
-                guiShape.x() + guiBound.x(), guiShape.y() + guiBound.y(),
-                guiShape.width() - guiBound.x() * 2, guiShape.height() - guiBound.y() * 2
-        );
-        if (!MinecraftForge.EVENT_BUS.post(new GuiScreenEvent.InitGuiEvent.Pre(this, buttonList))) {
-            resetGui();
-            initGui();
-            bake();
-        }
-        MinecraftForge.EVENT_BUS.post(new GuiScreenEvent.InitGuiEvent.Post(this, buttonList));
+    private int getScaledMouseX(Minecraft mc) {
+        return (int) (mc.mouseHandler.xpos() * (double) mc.getWindow().getGuiScaledWidth() / (double) mc.getWindow().getScreenWidth());
+    }
+
+    private int getScaledMouseY(Minecraft mc) {
+        return (int) (mc.mouseHandler.ypos() * (double) mc.getWindow().getGuiScaledHeight() / (double) mc.getWindow().getScreenHeight());
     }
 
     @Override
-    public void updateScreen() {
-        super.updateScreen();
+    public void tick() {
+        super.tick();
         if (rootPanel != null) {
-            int mouseX = Mouse.getEventX() * width / mc.displayWidth;
-            int mouseY = height - Mouse.getEventY() * height / mc.displayHeight - 1;
+            Minecraft mc     = minecraft != null ? minecraft : Minecraft.getInstance();
+            int       mouseX = getScaledMouseX(mc);
+            int       mouseY = getScaledMouseY(mc);
 
             rootPanel.dispatchProcessHover(mc, mouseX, mouseY);
-
-            rootPanel.dispatchUpdate(mc, mouseX, mouseY, mc.getRenderPartialTicks());
+            rootPanel.dispatchUpdate(mc, mouseX, mouseY, mc.getFrameTime());
         }
     }
 
     @Override
-    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
-        boolean handled = false;
+    public void mouseMoved(double mouseX, double mouseY) {
+        if (rootPanel != null) {
+            Minecraft mc = minecraft != null ? minecraft : Minecraft.getInstance();
+            rootPanel.dispatchProcessHover(mc, (int) mouseX, (int) mouseY);
+        }
+        super.mouseMoved(mouseX, mouseY);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
+        boolean   handled = false;
+        Minecraft mc      = minecraft != null ? minecraft : Minecraft.getInstance();
+        int       mx      = (int) mouseX;
+        int       my      = (int) mouseY;
 
         if (rootPanel != null) {
-            handled = rootPanel.dispatchMousePressed(mc, mouseX, mouseY, mouseButton);
+            handled = rootPanel.dispatchMousePressed(mc, mx, my, mouseButton);
 
             if (handled) {
                 MGuiElement<?> clicked = rootPanel.getLastSelectedElementRecursively();
@@ -295,35 +321,40 @@ public abstract class MGuiScreen extends GuiScreen {
             } else clearFocus();
         }
 
-        if (!handled) super.mouseClicked(mouseX, mouseY, mouseButton);
+        if (!handled) return super.mouseClicked(mouseX, mouseY, mouseButton);
+        return true;
     }
 
     @Override
-    protected void mouseReleased(int mouseX, int mouseY, int state) {
-        if (rootPanel != null) rootPanel.dispatchMouseReleased(mc, mouseX, mouseY, state);
-        super.mouseReleased(mouseX, mouseY, state);
-    }
-
-    @Override
-    public void handleMouseInput() throws IOException {
-        super.handleMouseInput();
-        int scroll = Mouse.getEventDWheel();
-        if (scroll != 0 && rootPanel != null) {
-            int mouseX = Mouse.getEventX() * width / mc.displayWidth;
-            int mouseY = height - Mouse.getEventY() * height / mc.displayHeight - 1;
-            rootPanel.dispatchMouseScrolled(mc, mouseX, mouseY, scroll);
+    public boolean mouseReleased(double mouseX, double mouseY, int state) {
+        if (rootPanel != null) {
+            Minecraft mc = minecraft != null ? minecraft : Minecraft.getInstance();
+            rootPanel.dispatchMouseReleased(mc, (int) mouseX, (int) mouseY, state);
         }
+        return super.mouseReleased(mouseX, mouseY, state);
     }
 
     @Override
-    protected void keyTyped(char typedChar, int keyCode) throws IOException {
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (delta != 0 && rootPanel != null) {
+            Minecraft mc     = minecraft != null ? minecraft : Minecraft.getInstance();
+            int       scroll = (int) Math.round(delta * 120.0D);
+            if (scroll != 0 && rootPanel.dispatchMouseScrolled(mc, (int) mouseX, (int) mouseY, scroll)) {
+                return true;
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, delta);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (globalKeybinds.containsKey(keyCode)) {
             globalKeybinds.get(keyCode).run();
-            return;
+            return true;
         }
 
-        if (keyCode == Keyboard.KEY_TAB && !focusOrderList.isEmpty()) {
-            boolean shift = Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
+        if (keyCode == GLFW.GLFW_KEY_TAB && !focusOrderList.isEmpty()) {
+            boolean shift = hasShiftDown();
 
             if (currentFocusIndex >= 0 && currentFocusIndex < focusOrderList.size()) {
                 focusOrderList.get(currentFocusIndex).getStateManager().remove(MGuiElementState.FOCUSED);
@@ -335,26 +366,36 @@ public abstract class MGuiScreen extends GuiScreen {
                 currentFocusIndex = (currentFocusIndex + 1) % focusOrderList.size();
             }
 
-            focusOrderList.get(currentFocusIndex).getStateManager().add(MGuiElementState.FOCUSED);
-            return;
+            MGuiElement<?> focusedElement = focusOrderList.get(currentFocusIndex);
+            focusedElement.getStateManager().add(MGuiElementState.FOCUSED);
+            super.setFocused(focusedElement instanceof GuiEventListener ? (GuiEventListener) focusedElement : null);
+            return true;
         }
 
         boolean handled = false;
         if (rootPanel != null) {
-            int mouseX = Mouse.getEventX() * width / mc.displayWidth;
-            int mouseY = height - Mouse.getEventY() * height / mc.displayHeight - 1;
-            handled = rootPanel.dispatchKeyTyped(mc, mouseX, mouseY, typedChar, keyCode);
+            Minecraft mc     = minecraft != null ? minecraft : Minecraft.getInstance();
+            int       mouseX = getScaledMouseX(mc);
+            int       mouseY = getScaledMouseY(mc);
+            handled = rootPanel.dispatchKeyPressed(mc, mouseX, mouseY, keyCode, scanCode, modifiers);
         }
 
-        if (!handled) super.keyTyped(typedChar, keyCode);
+        if (!handled) return super.keyPressed(keyCode, scanCode, modifiers);
+        return true;
     }
 
     @Override
-    protected final void actionPerformed(GuiButton button) throws IOException {
-        if (button instanceof MGuiElement) {
-            ((MGuiElement<?>) button).performClickFromVanilla();
-            onClickButton(((MGuiButton<?>) button));
-        } else super.actionPerformed(button);
+    public boolean charTyped(char codePoint, int modifiers) {
+        boolean handled = false;
+        if (rootPanel != null) {
+            Minecraft mc     = minecraft != null ? minecraft : Minecraft.getInstance();
+            int       mouseX = getScaledMouseX(mc);
+            int       mouseY = getScaledMouseY(mc);
+            handled = rootPanel.dispatchCharTyped(mc, mouseX, mouseY, codePoint, modifiers);
+        }
+
+        if (!handled) return super.charTyped(codePoint, modifiers);
+        return true;
     }
 
     public void clearFocus() {
@@ -362,6 +403,7 @@ public abstract class MGuiScreen extends GuiScreen {
             focusOrderList.get(currentFocusIndex).getStateManager().remove(MGuiElementState.FOCUSED);
         }
         currentFocusIndex = -1;
+        super.setFocused(null);
     }
 
     public void rebuildFocusList() {
@@ -381,10 +423,11 @@ public abstract class MGuiScreen extends GuiScreen {
         if (index != -1) {
             currentFocusIndex = index;
             element.getStateManager().add(MGuiElementState.FOCUSED);
+            super.setFocused(element instanceof GuiEventListener ? (GuiEventListener) element : null);
         }
     }
 
-    @Override public void onGuiClosed()                     { super.onGuiClosed(); }
+    @Override public void removed()                         { super.removed(); }
 
     protected void onClickButton(MGuiButton<?> button)      { }
     protected void onClickTextField(MGuiTextField<?> field) { }
