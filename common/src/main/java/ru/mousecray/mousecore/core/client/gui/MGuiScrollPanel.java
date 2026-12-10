@@ -136,7 +136,7 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
     @Override
     public void setFontRenderer(@Nullable Font fr) {
         getLogger().atWarn()
-                .withPrefix(LogPrefixes.GUI)
+                .withPrefix(LogPrefixes.GUI_LAYOUT)
                 .withStyle(ConsoleColor.YELLOW_BG)
                 .log("MGuiScrollPanel cannot support custom FontRenderer");
     }
@@ -146,7 +146,7 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
     @Override
     public void setFontSize(@Nullable FontSize size) {
         getLogger().atWarn()
-                .withPrefix(LogPrefixes.GUI)
+                .withPrefix(LogPrefixes.GUI_LAYOUT)
                 .withStyle(ConsoleColor.YELLOW_BG)
                 .log("MGuiScrollPanel cannot support custom FontSize");
     }
@@ -156,7 +156,7 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
     @Override
     public void setTextScaleMultiplayer(float multiplayer) {
         getLogger().atWarn()
-                .withPrefix(LogPrefixes.GUI)
+                .withPrefix(LogPrefixes.GUI_LAYOUT)
                 .withStyle(ConsoleColor.YELLOW_BG)
                 .log("MGuiScrollPanel cannot support custom TextScaleMultiplayer");
     }
@@ -167,7 +167,7 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
     @Override
     public void setPadding(GuiPadding padding) {
         getLogger().atWarn()
-                .withPrefix(LogPrefixes.GUI)
+                .withPrefix(LogPrefixes.GUI_LAYOUT)
                 .withStyle(ConsoleColor.YELLOW_BG)
                 .log("MGuiScrollPanel cannot support padding");
     }

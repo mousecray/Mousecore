@@ -159,6 +159,10 @@ public abstract class MGuiScreen extends Screen {
         TEXTURES = textures;
         FULL_TEXTURE_SIZE = fullTextureSize;
         BACKGROUND_SHAPE = backgroundShape;
+        logger.atDebug()
+                .withPrefix(LogPrefixes.GUI_RENDER)
+                .log("Screen {0} background set: {1}, textureSize={2}, bgShape={3}",
+                        screenName, textures, fullTextureSize, backgroundShape);
     }
 
     protected void drawGuiBackgroundLayer(GuiGraphics guiGraphics, float partialTicks, int mouseX, int mouseY) {
@@ -249,6 +253,12 @@ public abstract class MGuiScreen extends Screen {
     }
 
     public void addGlobalKeybind(int keyCode, Runnable action) {
+        if (globalKeybinds.containsKey(keyCode)) {
+            logger.atWarn()
+                    .withPrefix(LogPrefixes.GUI_INPUT)
+                    .withStyle(ConsoleColor.YELLOW)
+                    .log("Global keybind {0} on screen {1} overwritten", keyCode, screenName);
+        }
         globalKeybinds.put(keyCode, action);
     }
 
@@ -265,6 +275,12 @@ public abstract class MGuiScreen extends Screen {
 
             rootPanel.collectElements();
             collectFocusableElements(rootPanel);
+
+            logger.atDebug()
+                    .withPrefix(LogPrefixes.GUI_LAYOUT)
+                    .log("Baked screen {0}: contentShape={1}, focusable={2}, buttons={3}, labels={4}, fields={5}",
+                            screenName, guiContentShape, focusOrderList.size(),
+                            buttonList.size(), labelList.size(), textFieldList.size());
         }
     }
 
@@ -321,6 +337,10 @@ public abstract class MGuiScreen extends Screen {
 
             if (handled) {
                 MGuiElement<?> clicked = rootPanel.getLastSelectedElementRecursively();
+                logger.atDebug()
+                        .withPrefix(LogPrefixes.GUI_INPUT)
+                        .log("Mouse press ({0}, {1}, btn={2}) handled; selected={3}",
+                                mx, my, mouseButton, clicked != null ? clicked.getClass().getSimpleName() : "none");
                 if (clicked != null && !clicked.getStateManager().isForbidden(MGuiElementState.FOCUSED)) {
                     setFocusTo(clicked);
                 } else clearFocus();
@@ -361,6 +381,9 @@ public abstract class MGuiScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (globalKeybinds.containsKey(keyCode)) {
+            logger.atDebug()
+                    .withPrefix(LogPrefixes.GUI_INPUT)
+                    .log("Triggered global keybind {0} on screen {1}", keyCode, screenName);
             globalKeybinds.get(keyCode).run();
             return true;
         }
@@ -379,6 +402,11 @@ public abstract class MGuiScreen extends Screen {
             }
 
             MGuiElement<?> focusedElement = focusOrderList.get(currentFocusIndex);
+            logger.atDebug()
+                    .withPrefix(LogPrefixes.GUI_INPUT)
+                    .log("Tab focus cycled ({0}) to {1} (index {2}/{3})",
+                            shift ? "prev" : "next", focusedElement.getClass().getSimpleName(),
+                            currentFocusIndex, focusOrderList.size());
             focusedElement.getStateManager().add(MGuiElementState.FOCUSED);
             super.setFocused(focusedElement instanceof GuiEventListener ? (GuiEventListener) focusedElement : null);
             return true;
@@ -425,7 +453,13 @@ public abstract class MGuiScreen extends Screen {
     }
 
     private void setFocusTo(MGuiElement<?> element) {
-        if (element.getStateManager().isForbidden(MGuiElementState.FOCUSED)) return;
+        if (element.getStateManager().isForbidden(MGuiElementState.FOCUSED)) {
+            logger.atDebug()
+                    .withPrefix(LogPrefixes.GUI_INPUT)
+                    .log("Focus skipped for {0} (id={1}): FOCUSED is forbidden",
+                            element.getClass().getSimpleName(), element.getId());
+            return;
+        }
 
         if (currentFocusIndex >= 0 && currentFocusIndex < focusOrderList.size()) {
             focusOrderList.get(currentFocusIndex).getStateManager().remove(MGuiElementState.FOCUSED);
@@ -433,6 +467,11 @@ public abstract class MGuiScreen extends Screen {
 
         int index = focusOrderList.indexOf(element);
         if (index != -1) {
+            logger.atWarn()
+                    .withPrefix(LogPrefixes.GUI_INPUT)
+                    .withStyle(ConsoleColor.YELLOW)
+                    .log("Cannot focus {0} (id={1}): not found in focusOrderList (forgot bake/rebuildFocusList?)",
+                            element.getClass().getSimpleName(), element.getId());
             currentFocusIndex = index;
             element.getStateManager().add(MGuiElementState.FOCUSED);
             super.setFocused(element instanceof GuiEventListener ? (GuiEventListener) element : null);

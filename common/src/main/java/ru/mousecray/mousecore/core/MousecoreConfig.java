@@ -276,8 +276,8 @@ public class MousecoreConfig {
 
             .createParameter(Const.SECT_LOGGER, Const.PAR_COLORED_LOGS_NAME, "Colored Logs")
                 .setDisplayName(ConfigLang.RU_RU, "Цветные логи")
-                .setComment("Using special characters for coloring lines when logging. Incompatible with some consoles and may make document logs difficult to read.")
-                .setComment(ConfigLang.RU_RU, "Использование спец. символов для окрашивания строк при логировании. Несовместимо с некоторыми консолями и может усложнять чтение логов в виде документов.")
+                .setComment("Using special characters for coloring lines when logging. Incompatible with some consoles.")
+                .setComment(ConfigLang.RU_RU, "Использование спец. символов для окрашивания строк при логировании. Несовместимо с некоторыми консолями.")
                 .createPlusMinus()
                 .buildPlusMinus()
             .buildParameter()

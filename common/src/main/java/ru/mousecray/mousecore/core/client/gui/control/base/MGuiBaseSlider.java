@@ -122,7 +122,7 @@ public class MGuiBaseSlider<T extends MGuiBaseSlider<T>> extends MGuiPanel<T> {
     public void setOrientation(GuiOrientation orientation) {
         if (getScreen() != null) {
             getLogger().atWarn()
-                    .withPrefix(LogPrefixes.GUI)
+                    .withPrefix(LogPrefixes.GUI_LAYOUT)
                     .withStyle(ConsoleColor.YELLOW_BG)
                     .log("Orientation cannot be setup immediately to MGuiBaseSlider that added to container." +
                             " It set now, but actual element size will be updated on the next gui size calculation.");
@@ -199,6 +199,10 @@ public class MGuiBaseSlider<T extends MGuiBaseSlider<T>> extends MGuiPanel<T> {
                 onSliderChanged(sliderChangedEvent);
                 if (onSliderChangedListener != null) onSliderChangedListener.accept(sliderChangedEvent);
             } else {
+                getLogger().atDebug()
+                        .withPrefix(LogPrefixes.GUI_EVENT)
+                        .log("SliderChangedEvent cancelled on {0}: {1} -> {2}",
+                                getClass().getSimpleName(), oldValue, newValue);
                 value = oldValue;
                 progress = range == 0 ? 0f : (float) (value - min) / range;
             }

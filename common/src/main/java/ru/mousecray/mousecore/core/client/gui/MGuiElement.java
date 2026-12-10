@@ -112,7 +112,7 @@ public interface MGuiElement<T extends MGuiElement<T>> {
     default void setFontRenderer(@Nullable Font fontRenderer) {
         if (getScreen() != null) {
             getLogger().atWarn()
-                    .withPrefix(LogPrefixes.GUI)
+                    .withPrefix(LogPrefixes.GUI_LAYOUT)
                     .withStyle(ConsoleColor.YELLOW_BG)
                     .log("FontRenderer cannot be setup immediately to MGuiElement that added to container." +
                             " It set now, but actual element size will be updated on the next gui size calculation.");
@@ -129,7 +129,7 @@ public interface MGuiElement<T extends MGuiElement<T>> {
     default void setFontSize(@Nullable FontSize fontSize) {
         if (getScreen() != null) {
             getLogger().atWarn()
-                    .withPrefix(LogPrefixes.GUI)
+                    .withPrefix(LogPrefixes.GUI_LAYOUT)
                     .withStyle(ConsoleColor.YELLOW_BG)
                     .log("FontSize cannot be setup immediately to MGuiElement that added to container." +
                             " It set now, but actual element size will be updated on the next gui size calculation.");
@@ -169,7 +169,13 @@ public interface MGuiElement<T extends MGuiElement<T>> {
             if (rules.isWrapVertical()) calcShape.withHeight(pref.y());
         }
 
-        if (calcShape.width() <= 0 || calcShape.height() <= 0) return;
+        if (calcShape.width() <= 0 || calcShape.height() <= 0) {
+            getLogger().atDebug()
+                    .withPrefix(LogPrefixes.GUI_LAYOUT)
+                    .log("Element {0} (id={1}) collapsed to non-positive size: {2}x{3}",
+                            getClass().getSimpleName(), getId(), calcShape.width(), calcShape.height());
+            return;
+        }
 
         GuiPadding pad  = getPadding();
         float      padL = calculateFlowComponentX(pDefSize, pContentSize, pad.getLeft());
@@ -268,6 +274,10 @@ public interface MGuiElement<T extends MGuiElement<T>> {
         MGuiElementCore<T> core = getCore();
         if (!core.getCalculatedShape().contains(mouseX, mouseY)) return false;
         if (!isEnabled() || !isVisible()) {
+            getLogger().atDebug()
+                    .withPrefix(LogPrefixes.GUI_EVENT)
+                    .log("Mouse press blocked on {0} (id={1}): enabled={2}, visible={3}",
+                            getClass().getSimpleName(), getId(), isEnabled(), isVisible());
             dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.DISABLED);
             return false;
         }
@@ -275,6 +285,10 @@ public interface MGuiElement<T extends MGuiElement<T>> {
         MGuiElementStateManager stateManager = core.getStateManager();
 
         if (stateManager.has(MGuiElementState.FAIL)) {
+            getLogger().atDebug()
+                    .withPrefix(LogPrefixes.GUI_EVENT)
+                    .log("Mouse press blocked on {0} (id={1}): enabled={2}, visible={3}",
+                            getClass().getSimpleName(), getId(), isEnabled(), isVisible());
             dispatchPlaySound(mc, mc.getSoundManager(), MSoundSourceType.FAIL);
             return true;
         }
@@ -396,6 +410,9 @@ public interface MGuiElement<T extends MGuiElement<T>> {
             pushSoundEvent(soundEvent, moveEvent.getMouseX(), moveEvent.getMouseY(), soundHandler, sound, source);
             onAnyEventFire(soundEvent);
             if (!soundEvent.isCancelled()) onPlaySound(soundEvent);
+            else getLogger().atDebug()
+                    .withPrefix(LogPrefixes.GUI_EVENT)
+                    .log("Sound event {0} ({1}) cancelled on {2}", source, sound.getLocation(), getClass().getSimpleName());
         }
     }
 

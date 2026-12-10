@@ -105,6 +105,10 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends EditBox 
             getCore().setGuiString(guiString);
             super.setValue(guiString.get());
         } else {
+            getLogger().atDebug()
+                    .withPrefix(LogPrefixes.GUI_EVENT)
+                    .log("TextTypedEvent cancelled on {0}: \"{1}\" -> \"{2}\"",
+                            getClass().getSimpleName(), textTypedEvent.getOldText(), textTypedEvent.getNewText());
             super.setValue(oldText);
             setCursorPosition(oldCursor);
             setHighlightPos(oldSelection);
@@ -544,7 +548,7 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends EditBox 
 
     public final void setEnableBackgroundDrawing(boolean enableBackgroundDrawing) {
         getLogger().atWarn()
-                .withPrefix(LogPrefixes.GUI)
+                .withPrefix(LogPrefixes.GUI_RENDER)
                 .withStyle(ConsoleColor.YELLOW_BG)
                 .log("backgroundDrawing is permanently enabled for MGuiTextField. " +
                         "If you are attempting to set it manually, please keep in mind that doing so will have no effect.");
@@ -553,7 +557,7 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends EditBox 
     @Override
     public final void setBordered(boolean bordered) {
         getLogger().atWarn()
-                .withPrefix(LogPrefixes.GUI)
+                .withPrefix(LogPrefixes.GUI_RENDER)
                 .withStyle(ConsoleColor.YELLOW_BG)
                 .log("bordered is permanently enabled for MGuiTextField. " +
                         "If you are attempting to set it manually, please keep in mind that doing so will have no effect.");
@@ -574,6 +578,11 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends EditBox 
         if (!textTypedEvent.isCancelled()) {
             if (!textTypedEvent.isConsumed()) getCore().setGuiString(MGuiString.simple(newText));
             super.insertText(textToWrite);
+        } else {
+            getLogger().atDebug()
+                    .withPrefix(LogPrefixes.GUI_EVENT)
+                    .log("TextTypedEvent cancelled on {0}: \"{1}\" -> \"{2}\"",
+                            getClass().getSimpleName(), textTypedEvent.getOldText(), textTypedEvent.getNewText());
         }
     }
 
@@ -596,6 +605,11 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends EditBox 
                 if (!textTypedEvent.isCancelled()) {
                     if (!textTypedEvent.isConsumed()) getCore().setGuiString(MGuiString.simple(newText));
                     super.deleteChars(num);
+                } else {
+                    getLogger().atDebug()
+                            .withPrefix(LogPrefixes.GUI_EVENT)
+                            .log("TextTypedEvent cancelled on {0}: \"{1}\" -> \"{2}\"",
+                                    getClass().getSimpleName(), textTypedEvent.getOldText(), textTypedEvent.getNewText());
                 }
             }
         }

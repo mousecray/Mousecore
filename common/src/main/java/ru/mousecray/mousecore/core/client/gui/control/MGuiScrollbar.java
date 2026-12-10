@@ -71,7 +71,7 @@ public class MGuiScrollbar extends MGuiPanel<MGuiScrollbar> {
     public void setOrientation(GuiOrientation orientation) {
         if (getScreen() != null) {
             getLogger().atWarn()
-                    .withPrefix(LogPrefixes.GUI)
+                    .withPrefix(LogPrefixes.GUI_LAYOUT)
                     .withStyle(ConsoleColor.YELLOW_BG)
                     .log("Orientation cannot be setup immediately to MGuiScrollbar that added to container." +
                             " It set now, but actual element size will be updated on the next gui size calculation.");

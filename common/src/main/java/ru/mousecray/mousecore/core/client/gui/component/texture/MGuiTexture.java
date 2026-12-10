@@ -14,6 +14,8 @@ import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 import ru.mousecray.mousecore.api.anno.FieldsAreNonnullByDefault;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.log.LogPrefixes;
+import ru.mousecray.mousecore.core.Mousecore;
 import ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper;
 import ru.mousecray.mousecore.core.client.gui.dim.IGuiVector;
 
@@ -133,9 +135,7 @@ public class MGuiTexture {
         int stepsY            = (modeY == MGuiTextureScaleRules.ScaleMode.FILL && scaledTexH > 0) ? (int) Math.ceil(height / (scaledTexH + scaleRules.getGapY())) : 1;
         int requiredArraySize = stepsX * stepsY * 8;
 
-        if (bakedQuads.length < requiredArraySize) {
-            bakedQuads = new float[Math.max(requiredArraySize, bakedQuads.length * 2)];
-        }
+        if (bakedQuads.length < requiredArraySize) bakedQuads = new float[Math.max(requiredArraySize, bakedQuads.length * 2)];
 
         float xCursor = 0;
         while (xCursor < width) {
@@ -210,6 +210,12 @@ public class MGuiTexture {
                     }
                 }
             }
+        }
+
+        if (quadCount == 0) {
+            Mousecore.getInstance().getLogger().atDebug()
+                    .withPrefix(LogPrefixes.GUI_RENDER)
+                    .log("Texture {0} baked 0 quads for size {1}x{2}", texture, width, height);
         }
     }
 }

@@ -18,6 +18,9 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import ru.mousecray.mousecore.api.log.ConsoleColor;
+import ru.mousecray.mousecore.api.log.LogPrefixes;
+import ru.mousecray.mousecore.core.Mousecore;
 import ru.mousecray.mousecore.core.client.gui.MGuiElement;
 import ru.mousecray.mousecore.core.client.gui.dim.IGuiShape;
 import ru.mousecray.mousecore.core.client.gui.dim.IGuiVector;
@@ -445,6 +448,11 @@ public class MGuiRenderHelper {
             scissorStackW[scissorDepth] = targetW;
             scissorStackH[scissorDepth] = targetH;
             scissorDepth++;
+        } else {
+            Mousecore.getInstance().getLogger().atWarn()
+                    .withPrefix(LogPrefixes.GUI_RENDER)
+                    .withStyle(ConsoleColor.YELLOW)
+                    .log("Scissor stack overflow (max depth {0})", MAX_SCISSOR_DEPTH);
         }
 
         RenderSystem.enableScissor(targetX, targetY, targetW, targetH);

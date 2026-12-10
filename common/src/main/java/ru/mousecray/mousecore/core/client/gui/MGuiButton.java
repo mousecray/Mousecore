@@ -160,7 +160,7 @@ public abstract class MGuiButton<T extends MGuiButton<T>> extends AbstractButton
     @Override
     public void setWidth(int width) {
         getLogger().atWarn()
-                .withPrefix(LogPrefixes.GUI)
+                .withPrefix(LogPrefixes.GUI_LAYOUT)
                 .withStyle(ConsoleColor.YELLOW_BG)
                 .log("Width cannot be setup directly to MGuiElement." +
                         " It set now, but actual element size will be updated on the next gui size calculation.");
