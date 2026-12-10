@@ -86,6 +86,9 @@ public abstract class MGuiScrollPanel<T extends MGuiScrollPanel<T>> implements M
     }
 
     public MGuiScrollbar getScrollbar()                 { return scrollbar; }
+    public float getScrollValue()                       { return scrollValue; }
+    public float getContentSize()                       { return contentSize; }
+    public boolean isScrollEnabled()                    { return scrollEnabled; }
     public void setScrollEnabled(boolean scrollEnabled) { this.scrollEnabled = scrollEnabled; }
 
     public void setContent(@Nullable MGuiPanel<?> content) {

@@ -34,6 +34,11 @@ public class MGuiGridPanel extends MGuiPanel<MGuiGridPanel> {
         gridCols = Math.max(1, cols);
     }
 
+    public int getGridRows()   { return gridRows; }
+    public int getGridCols()   { return gridCols; }
+    public float getGridGapX() { return gridGapX; }
+    public float getGridGapY() { return gridGapY; }
+
     public MGuiGridPanel setGridSize(int rows, int cols) {
         gridRows = Math.max(1, rows);
         gridCols = Math.max(1, cols);

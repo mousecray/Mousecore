@@ -29,6 +29,7 @@ public class MGuiLinearPanel extends MGuiPanel<MGuiLinearPanel> {
         this.linearOrientation = linearOrientation;
     }
 
+    public GuiOrientation getOrientation()                       { return linearOrientation; }
     public void setOrientation(GuiOrientation linearOrientation) { this.linearOrientation = linearOrientation; }
 
     @Override

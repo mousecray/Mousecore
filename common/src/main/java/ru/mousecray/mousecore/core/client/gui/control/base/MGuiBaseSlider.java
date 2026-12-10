@@ -178,6 +178,8 @@ public class MGuiBaseSlider<T extends MGuiBaseSlider<T>> extends MGuiPanel<T> {
     @Nullable public Consumer<GuiSliderChangedEvent<T>> getOnSliderChangedListener() { return onSliderChangedListener; }
     protected void onSliderChanged(GuiSliderChangedEvent<T> event)                   { }
 
+    public int getMin()                                                              { return min; }
+    public int getMax()                                                              { return max; }
     public int getValue()                                                            { return value; }
     public void setValue(int newValue)                                               { setValueInternal(newValue, true, 0, 0); }
     public void setValue(int newValue, boolean notify)                               { setValueInternal(newValue, notify, 0, 0); }

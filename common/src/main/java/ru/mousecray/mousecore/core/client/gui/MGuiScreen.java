@@ -27,6 +27,7 @@ import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
 import ru.mousecray.mousecore.api.log.MouseLogger;
+import ru.mousecray.mousecore.core.client.gui.component.MGuiDebugRenderer;
 import ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper;
 import ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState;
 import ru.mousecray.mousecore.core.client.gui.container.MGuiAnchorPanel;
@@ -72,8 +73,9 @@ public abstract class MGuiScreen extends Screen {
     @Nullable private MGuiAnchorPanel rootPanel;
     private           int             currentFocusIndex = -1;
 
-    protected     FontSize    fontSize = FontSize.NORMAL;
-    private final MouseLogger logger;
+    protected     FontSize          fontSize      = FontSize.NORMAL;
+    private final MouseLogger       logger;
+    private final MGuiDebugRenderer debugRenderer = new MGuiDebugRenderer();
 
     protected MGuiScreen(String screenName, GuiVector guiDefaultSize, GuiVector guiDefaultBound, MouseLogger logger) {
         this(Component.literal(screenName), screenName, guiDefaultSize, guiDefaultBound, logger);
@@ -148,6 +150,8 @@ public abstract class MGuiScreen extends Screen {
         drawContent(guiGraphics, partialTicks, mouseX, mouseY);
         pose.popPose();
         RenderSystem.enableDepthTest();
+
+        debugRenderer.renderDebug(guiGraphics, mc, rootPanel, guiDefaultSize, guiShape, guiContentShape, mouseX, mouseY);
     }
 
     protected void setBackground(ResourceLocation textures, GuiVector fullTextureSize, GuiShape backgroundShape) {
