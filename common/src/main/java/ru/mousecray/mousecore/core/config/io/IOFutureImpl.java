@@ -42,12 +42,16 @@ public final class IOFutureImpl implements IOFuture {
         try {
             IOResultImpl result = this.result.get();
             if (result.getType() != ConfigIOResultType.SUCCESS &&
-                    result.getType() != ConfigIOResultType.NOT_FOUND) {
+                    result.getType() != ConfigIOResultType.NOT_FOUND &&
+                    result.getType() != ConfigIOResultType.SKIPPED) {
                 if (config.logger != null) {
-                    config.logger.atError()
+                    var logBuilder = config.logger.atError()
                             .withPrefix(LogPrefixes.CONFIG)
-                            .withStyle(ConsoleColor.RED_BG)
-                            .log("MouseConfig '{0}' cannot be '{1}", config.getName(), operationTypeCompl);
+                            .withStyle(ConsoleColor.RED_BG);
+                    if (result.getError() != null) {
+                        logBuilder.withException(result.getError());
+                    }
+                    logBuilder.log("MouseConfig '{0}' cannot be '{1}'", config.getName(), operationTypeCompl);
                 }
             }
             return result;

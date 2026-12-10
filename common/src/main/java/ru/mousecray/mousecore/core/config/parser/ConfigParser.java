@@ -123,180 +123,182 @@ public final class ConfigParser {
     public IOResultImpl writeFile() {
         if (!parentDir.exists()) parentDir.mkdirs();
 
-        try (BufferedWriter fileWriter = Files.newBufferedWriter(
-                tempFile.toPath(), StandardCharsets.UTF_8,
-                StandardOpenOption.TRUNCATE_EXISTING,
-                StandardOpenOption.CREATE)
-        ) {
-            ConfigDictionary dictionary = config.getDictionary();
+        try {
+            try (BufferedWriter fileWriter = Files.newBufferedWriter(
+                    tempFile.toPath(), StandardCharsets.UTF_8,
+                    StandardOpenOption.TRUNCATE_EXISTING,
+                    StandardOpenOption.CREATE)
+            ) {
+                ConfigDictionary dictionary = config.getDictionary();
 
-            // === Document header (Schema version ⚑ and Language 🌏️) ===
-            fileWriter.write(MouseStrings.format("{0} {1}{2} {3}",
-                    headerSchema, dictionary.getLocaleForLocale(ConfigLocaleType.SCHEMA_VERSION),
-                    sectionEqual, config.getSchemaVersion()));
-            fileWriter.newLine();
-            fileWriter.write(MouseStrings.format("{0} {1}",
-                    headerLang, config.getLanguage().getMinecraftCode()));
-            fileWriter.newLine();
-            fileWriter.write(headerDivider);
-            fileWriter.newLine();
-            fileWriter.newLine();
+                // === Document header (Schema version ⚑ and Language 🌏️) ===
+                fileWriter.write(MouseStrings.format("{0} {1}{2} {3}",
+                        headerSchema, dictionary.getLocaleForLocale(ConfigLocaleType.SCHEMA_VERSION),
+                        sectionEqual, config.getSchemaVersion()));
+                fileWriter.newLine();
+                fileWriter.write(MouseStrings.format("{0} {1}",
+                        headerLang, config.getLanguage().getMinecraftCode()));
+                fileWriter.newLine();
+                fileWriter.write(headerDivider);
+                fileWriter.newLine();
+                fileWriter.newLine();
 
-            config.write(
-                    section -> {
-                        try {
-                            if (section instanceof ConfigSectImpl fullSect) {
-                                int    deep        = fullSect.getDeep();
-                                String bordersOnly = StringUtils.repeat(sectionBorder, delimiter, deep);
-                                String bordersTab  = bordersOnly + (deep > 0 ? delimiter : empty);
+                config.write(
+                        section -> {
+                            try {
+                                if (section instanceof ConfigSectImpl fullSect) {
+                                    int    deep        = fullSect.getDeep();
+                                    String bordersOnly = StringUtils.repeat(sectionBorder, delimiter, deep);
+                                    String bordersTab  = bordersOnly + (deep > 0 ? delimiter : empty);
 
-                                // 1. Section comment
-                                if (fullSect.getComment() != null) {
-                                    writeCommentLines(fileWriter, bordersTab, fullSect.getComment());
-                                }
+                                    // 1. Section comment
+                                    if (fullSect.getComment() != null) {
+                                        writeCommentLines(fileWriter, bordersTab, fullSect.getComment());
+                                    }
 
-                                // 2. Explicitly specified Side and States of the section
-                                writeSideAndStatesMetadata(fileWriter, bordersTab, fullSect.hasExplicitSide() ? fullSect.getSide() : null,
-                                        fullSect.getStates(), dictionary);
+                                    // 2. Explicitly specified Side and States of the section
+                                    writeSideAndStatesMetadata(fileWriter, bordersTab, fullSect.hasExplicitSide() ? fullSect.getSide() : null,
+                                            fullSect.getStates(), dictionary);
 
-                                // 3. Section header: [Badges] ■ Name:
-                                String badges = formatStateBadges(fullSect.getStates());
-                                fileWriter.write(MouseStrings.format("{0}{1}{2} {3}{4}",
-                                        bordersTab, badges, sectionStart,
-                                        section.getName().getDisplayName(), sectionEqual));
-                                fileWriter.newLine();
-
-                                // 4. Section disabler
-                                if (fullSect.canBeDisabled() && fullSect.disablePar != null) {
-                                    writeDisabler(fileWriter, bordersTab + sectionBorder + delimiter, sectionDisabler,
-                                            fullSect.disablePar, dictionary);
-                                }
-
-                                fileWriter.write(bordersOnly + (deep > 0 ? delimiter : empty) + sectionBorder);
-                                fileWriter.newLine();
-
-                            } else if (section instanceof ConfigParBaseImpl<?> par) {
-                                int    deep        = par.getDeep();
-                                String bordersOnly = StringUtils.repeat(sectionBorder, delimiter, deep);
-                                String bordersTab  = bordersOnly + (deep > 0 ? delimiter : empty);
-
-                                boolean hasComment = par.getComment() != null;
-                                if (hasComment) {
-                                    writeCommentLines(fileWriter, bordersTab, par.getComment());
-                                }
-
-                                if (section instanceof ConfigParImpl<?> parImpl) {
-                                    ConfigValImpl configVal = parImpl.getConfigVal();
-
-                                    // Explicit Side and States of the parameter
-                                    boolean wroteMeta = writeSideAndStatesMetadata(fileWriter, bordersTab,
-                                            parImpl.hasExplicitSide() ? parImpl.getSide() : null,
-                                            configVal.getStates(), dictionary);
-
-                                    // Full documentation header of the parameter
-                                    writeValueMetadata(fileWriter, bordersTab, !hasComment && !wroteMeta, configVal, dictionary);
-
-                                    // Value line: [Badges] ●/◆/▶ Name → [Formatted value]
-                                    IValType type = configVal.getType();
-                                    String parIcon = type == ValType.SIMPLE_LIST ? parListStart
-                                            : type == ValType.SIMPLE_CONDITION ? parConditionStart : parStart;
-                                    String badges = formatStateBadges(configVal.getStates());
-
-                                    writeFormattedValueLines(
-                                            fileWriter, bordersTab, bordersTab + sectionBorder + delimiter,
-                                            badges + parIcon + " " + par.getName().getDisplayName() + " " + parEqual + " ",
-                                            configVal
-                                    );
-
-                                } else if (section instanceof ConfigParGroupImpl<?> parGroup) {
-                                    // Explicit Side and States of the group itself
-                                    writeSideAndStatesMetadata(fileWriter, bordersTab,
-                                            parGroup.hasExplicitSide() ? parGroup.getSide() : null,
-                                            parGroup.getStates(), dictionary);
-
-                                    // Group header: [Badges] ◉ Name → ⟪
-                                    String groupBadges = formatStateBadges(parGroup.getStates());
-                                    fileWriter.write(MouseStrings.format("{0}{1}{2} {3} {4} {5}",
-                                            bordersTab, groupBadges, groupStart,
-                                            par.getName().getDisplayName(), parEqual, groupOpen));
+                                    // 3. Section header: [Badges] ■ Name:
+                                    String badges = formatStateBadges(fullSect.getStates());
+                                    fileWriter.write(MouseStrings.format("{0}{1}{2} {3}{4}",
+                                            bordersTab, badges, sectionStart,
+                                            section.getName().getDisplayName(), sectionEqual));
                                     fileWriter.newLine();
 
-                                    String groupContentTab = bordersTab + delimiter;
-
-                                    // Group disabler
-                                    if (parGroup.canBeDisabled() && parGroup.disablePar != null) {
-                                        writeDisabler(fileWriter, groupContentTab, groupDisabler,
-                                                parGroup.disablePar, dictionary);
-                                        fileWriter.write(groupContentTab);
-                                        fileWriter.newLine();
+                                    // 4. Section disabler
+                                    if (fullSect.canBeDisabled() && fullSect.disablePar != null) {
+                                        writeDisabler(fileWriter, bordersTab + sectionBorder + delimiter, sectionDisabler,
+                                                fullSect.disablePar, dictionary);
                                     }
 
-                                    // Group sub-parameters (with a full metadata header for each!)
-                                    List<ImmutableDisplayNameMap.Entry<ConfigVal<?>>> entries = new ArrayList<>();
-                                    for (ImmutableDisplayNameMap.Entry<ConfigVal<?>> entry : parGroup.getValues()) {
-                                        entries.add(entry);
+                                    fileWriter.write(bordersOnly + (deep > 0 ? delimiter : empty) + sectionBorder);
+                                    fileWriter.newLine();
+
+                                } else if (section instanceof ConfigParBaseImpl<?> par) {
+                                    int    deep        = par.getDeep();
+                                    String bordersOnly = StringUtils.repeat(sectionBorder, delimiter, deep);
+                                    String bordersTab  = bordersOnly + (deep > 0 ? delimiter : empty);
+
+                                    boolean hasComment = par.getComment() != null;
+                                    if (hasComment) {
+                                        writeCommentLines(fileWriter, bordersTab, par.getComment());
                                     }
 
-                                    for (int i = 0; i < entries.size(); i++) {
-                                        ImmutableDisplayNameMap.Entry<ConfigVal<?>> entry     = entries.get(i);
-                                        ConfigValImpl                               configVal = (ConfigValImpl) entry.value();
+                                    if (section instanceof ConfigParImpl<?> parImpl) {
+                                        ConfigValImpl configVal = parImpl.getConfigVal();
 
-                                        writeValueMetadata(fileWriter, groupContentTab, true, configVal, dictionary);
+                                        // Explicit Side and States of the parameter
+                                        boolean wroteMeta = writeSideAndStatesMetadata(fileWriter, bordersTab,
+                                                parImpl.hasExplicitSide() ? parImpl.getSide() : null,
+                                                configVal.getStates(), dictionary);
 
+                                        // Full documentation header of the parameter
+                                        writeValueMetadata(fileWriter, bordersTab, !hasComment && !wroteMeta, configVal, dictionary);
+
+                                        // Value line: [Badges] ●/◆/▶ Name → [Formatted value]
                                         IValType type = configVal.getType();
-                                        String subParIcon = type == ValType.SIMPLE_LIST ? parSubListStart
-                                                : type == ValType.SIMPLE_CONDITION ? parSubConditionStart : parSubStart;
-                                        String subBadges = formatStateBadges(configVal.getStates());
+                                        String parIcon = type == ValType.SIMPLE_LIST ? parListStart
+                                                : type == ValType.SIMPLE_CONDITION ? parConditionStart : parStart;
+                                        String badges = formatStateBadges(configVal.getStates());
 
                                         writeFormattedValueLines(
-                                                fileWriter, groupContentTab, groupContentTab + sectionBorder + delimiter,
-                                                subBadges + subParIcon + " " + entry.key().getDisplayName() + " " + parEqual + " ",
+                                                fileWriter, bordersTab, bordersTab + sectionBorder + delimiter,
+                                                badges + parIcon + " " + par.getName().getDisplayName() + " " + parEqual + " ",
                                                 configVal
                                         );
 
-                                        if (i < entries.size() - 1) {
+                                    } else if (section instanceof ConfigParGroupImpl<?> parGroup) {
+                                        // Explicit Side and States of the group itself
+                                        writeSideAndStatesMetadata(fileWriter, bordersTab,
+                                                parGroup.hasExplicitSide() ? parGroup.getSide() : null,
+                                                parGroup.getStates(), dictionary);
+
+                                        // Group header: [Badges] ◉ Name → ⟪
+                                        String groupBadges = formatStateBadges(parGroup.getStates());
+                                        fileWriter.write(MouseStrings.format("{0}{1}{2} {3} {4} {5}",
+                                                bordersTab, groupBadges, groupStart,
+                                                par.getName().getDisplayName(), parEqual, groupOpen));
+                                        fileWriter.newLine();
+
+                                        String groupContentTab = bordersTab + delimiter;
+
+                                        // Group disabler
+                                        if (parGroup.canBeDisabled() && parGroup.disablePar != null) {
+                                            writeDisabler(fileWriter, groupContentTab, groupDisabler,
+                                                    parGroup.disablePar, dictionary);
                                             fileWriter.write(groupContentTab);
                                             fileWriter.newLine();
                                         }
+
+                                        // Group sub-parameters (with a full metadata header for each!)
+                                        List<ImmutableDisplayNameMap.Entry<ConfigVal<?>>> entries = new ArrayList<>();
+                                        for (ImmutableDisplayNameMap.Entry<ConfigVal<?>> entry : parGroup.getValues()) {
+                                            entries.add(entry);
+                                        }
+
+                                        for (int i = 0; i < entries.size(); i++) {
+                                            ImmutableDisplayNameMap.Entry<ConfigVal<?>> entry     = entries.get(i);
+                                            ConfigValImpl                               configVal = (ConfigValImpl) entry.value();
+
+                                            writeValueMetadata(fileWriter, groupContentTab, true, configVal, dictionary);
+
+                                            IValType type = configVal.getType();
+                                            String subParIcon = type == ValType.SIMPLE_LIST ? parSubListStart
+                                                    : type == ValType.SIMPLE_CONDITION ? parSubConditionStart : parSubStart;
+                                            String subBadges = formatStateBadges(configVal.getStates());
+
+                                            writeFormattedValueLines(
+                                                    fileWriter, groupContentTab, groupContentTab + sectionBorder + delimiter,
+                                                    subBadges + subParIcon + " " + entry.key().getDisplayName() + " " + parEqual + " ",
+                                                    configVal
+                                            );
+
+                                            if (i < entries.size() - 1) {
+                                                fileWriter.write(groupContentTab);
+                                                fileWriter.newLine();
+                                            }
+                                        }
+
+                                        // Group closing: ⟫
+                                        fileWriter.write(bordersTab + groupClose);
+                                        fileWriter.newLine();
                                     }
-
-                                    // Group closing: ⟫
-                                    fileWriter.write(bordersTab + groupClose);
-                                    fileWriter.newLine();
                                 }
+                            } catch (IOException e) {
+                                if (logger != null) logger.atError().withException(e).log("Failed writing element: {0}", section.getName());
                             }
-                        } catch (IOException e) {
-                            if (logger != null) logger.atError().withException(e).log("Failed writing element: {0}", section.getName());
-                        }
-                    },
-                    section -> {
-                        try {
-                            if (section instanceof ConfigSectImpl) {
-                                int    deep        = section.getDeep();
-                                String bordersOnly = StringUtils.repeat(sectionBorder, delimiter, deep);
-                                String bordersTab  = bordersOnly + (deep > 0 ? delimiter : empty);
+                        },
+                        section -> {
+                            try {
+                                if (section instanceof ConfigSectImpl) {
+                                    int    deep        = section.getDeep();
+                                    String bordersOnly = StringUtils.repeat(sectionBorder, delimiter, deep);
+                                    String bordersTab  = bordersOnly + (deep > 0 ? delimiter : empty);
 
-                                fileWriter.write(bordersTab + sectionCorner);
-                                fileWriter.newLine();
+                                    fileWriter.write(bordersTab + sectionCorner);
+                                    fileWriter.newLine();
 
-                                if (deep > 0) {
-                                    fileWriter.write(bordersOnly);
-                                    fileWriter.newLine();
-                                } else if (!section.equals(config.sections.getLast())) {
-                                    fileWriter.newLine();
+                                    if (deep > 0) {
+                                        fileWriter.write(bordersOnly);
+                                        fileWriter.newLine();
+                                    } else if (!section.equals(config.sections.getLast())) {
+                                        fileWriter.newLine();
+                                    }
+                                } else if (section instanceof ConfigParBaseImpl) {
+                                    int deep = section.getDeep();
+                                    if (deep > 0) {
+                                        fileWriter.write(StringUtils.repeat(sectionBorder, delimiter, deep));
+                                        fileWriter.newLine();
+                                    }
                                 }
-                            } else if (section instanceof ConfigParBaseImpl) {
-                                int deep = section.getDeep();
-                                if (deep > 0) {
-                                    fileWriter.write(StringUtils.repeat(sectionBorder, delimiter, deep));
-                                    fileWriter.newLine();
-                                }
+                            } catch (IOException e) {
+                                if (logger != null) logger.atError().withException(e).log("Failed closing element: {0}", section.getName());
                             }
-                        } catch (IOException e) {
-                            if (logger != null) logger.atError().withException(e).log("Failed closing element: {0}", section.getName());
                         }
-                    }
-            );
+                );
+            }
 
             Path tempPath   = tempFile.toPath();
             Path targetPath = file.toPath();
@@ -321,6 +323,13 @@ public final class ConfigParser {
             }
             return IOResultImpl.createSuccess();
         } catch (IOException e) {
+            if (logger != null) {
+                logger.atError()
+                        .withException(e)
+                        .withPrefix(LogPrefixes.CONFIG)
+                        .withStyle(ConsoleColor.RED_BG)
+                        .log("Failed to write config file '{0}'", file.getAbsolutePath());
+            }
             return IOResultImpl.createError(e);
         }
     }

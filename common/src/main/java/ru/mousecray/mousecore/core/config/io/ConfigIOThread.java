@@ -10,8 +10,11 @@ package ru.mousecray.mousecore.core.config.io;
 import ru.mousecray.mousecore.api.config.io.IOFuture;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
 import ru.mousecray.mousecore.core.config.MouseConfigImpl;
+import ru.mousecray.mousecore.core.config.parser.ConfigParser;
 
+import java.io.File;
 import java.nio.file.Files;
+import java.nio.file.attribute.FileTime;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -37,8 +40,10 @@ public class ConfigIOThread extends Thread {
 
     public IOFuture loadIntermediately(MouseConfigImpl config) {
         return new IOFutureImpl(false, config, service.submit(() -> {
-            if (!Files.getLastModifiedTime(config.getPath().getAbsoluteFile().toPath()).equals(
-                    config.parser.lastModTime)) {
+            File configFile = new File(config.getPath(), config.getName() + ConfigParser.EXTENSION);
+            if (!configFile.exists()) return config.loadInternal();
+            FileTime currentModTime = Files.getLastModifiedTime(configFile.toPath());
+            if (!currentModTime.equals(config.parser.lastModTime)) {
                 IOResultImpl load = config.loadInternal();
                 config.lastSyncSec = sec;
                 return load;
@@ -49,7 +54,7 @@ public class ConfigIOThread extends Thread {
 
     public IOFuture saveIntermediately(MouseConfigImpl config, boolean markUnloaded) {
         return new IOFutureImpl(true, config, service.submit(() -> {
-            if (config.hasUnsavedChanges()) {
+            if (!config.fileExists() || config.hasUnsavedChanges()) {
                 IOResultImpl save = config.saveInternal(markUnloaded);
                 config.lastSaveSec = sec;
                 return save;
@@ -110,8 +115,8 @@ public class ConfigIOThread extends Thread {
                         if (entry != null && !entry.getKey().hasUnsavedChanges()) {
                             service.submit(() -> {
                                 try {
-                                    if (!Files.getLastModifiedTime(entry.getKey().path.getAbsoluteFile().toPath()).equals(
-                                            entry.getKey().parser.lastModTime)) {
+                                    File configFile = new File(entry.getKey().path, entry.getKey().getName() + ConfigParser.EXTENSION);
+                                    if (configFile.exists() && !Files.getLastModifiedTime(configFile.toPath()).equals(entry.getKey().parser.lastModTime)) {
                                         entry.getValue().call();
                                     }
                                 } catch (Exception e) {

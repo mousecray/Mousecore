@@ -60,7 +60,7 @@ public class MousecoreConfig {
         GUI_DEBUG_CONTAINERS_LAYOUT = internal.getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_LAYOUT);
 
         internal.load();
-        internal.save(false);
+        internal.save(false).waitResult();
     }
 
     private MouseConfig setupStructure(String modId, String folderName, MouseLogger logger) {
