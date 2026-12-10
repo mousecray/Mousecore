@@ -99,7 +99,7 @@ public class MousecoreConfig {
                 .buildDisabler()
             .buildSection()
 
-            .createSection(null, Const.SECT_DEBUG_NAME, "Logger")
+            .createSection(null, Const.SECT_LOGGER_NAME, "Logger")
                 .setDisplayName(ConfigLang.RU_RU, "Логгер")
                 .setComment("Logging settings for mods using Mousecore.")
                 .setComment(ConfigLang.RU_RU, "Настройки логирования для модов использующих Mousecore.")
@@ -297,8 +297,8 @@ public class MousecoreConfig {
         static final String SECT_CACHE_EFFECT_STATE_NAME      = "cacheEffectState";
         static final String SECT_CACHE_ENCHANTMENT_STATE_NAME = "cacheEnchantmentState";
         static final String SECT_DEBUG_NAME                   = "debug";
-        static final String SECT_LOGGER_NAME                  = "logger";
         static final String SECT_DEBUG_GUI_NAME               = "debugGui";
+        static final String SECT_LOGGER_NAME                  = "logger";
 
         static final String PAR_CACHE_BLOCK_STATE_NAME            = "blockStateCache";
         static final String PAR_CACHE_BLOCK_STATE_DATA_NAME       = "blockStateCacheData";
