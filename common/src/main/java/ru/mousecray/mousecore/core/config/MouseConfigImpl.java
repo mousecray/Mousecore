@@ -538,6 +538,15 @@ public class MouseConfigImpl implements MouseConfig {
         ReentrantReadWriteLock lock = getSyncLock();
         if (lock != null) lock.readLock().lock();
         try {
+            reloadCacheDirect();
+
+            if (structureMeta == null) {
+                Set<String> currentPaths = collectAllStructuralPaths();
+                File        metaFile     = ConfigStructureMeta.getMetaFile(path, name);
+                structureMeta = new ConfigStructureMeta(schemaVersion, currentPaths, Collections.emptySet());
+                structureMeta.save(metaFile, logger);
+            }
+
             IOResultImpl result = parser.writeFile();
             if (result.getType() == ConfigIOResultType.SUCCESS) {
                 synchronized (dirtySections) { dirtySections.clear(); }

@@ -54,12 +54,9 @@ public class ConfigIOThread extends Thread {
 
     public IOFuture saveIntermediately(MouseConfigImpl config, boolean markUnloaded) {
         return new IOFutureImpl(true, config, service.submit(() -> {
-            if (!config.fileExists() || config.hasUnsavedChanges()) {
-                IOResultImpl save = config.saveInternal(markUnloaded);
-                config.lastSaveSec = sec;
-                return save;
-            }
-            return IOResultImpl.createSkipped();
+            IOResultImpl save = config.saveInternal(markUnloaded);
+            config.lastSaveSec = sec;
+            return save;
         }));
     }
 

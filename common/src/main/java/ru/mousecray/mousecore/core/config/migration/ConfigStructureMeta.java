@@ -74,8 +74,9 @@ public final class ConfigStructureMeta {
     }
 
     public static File getMetaFile(File configParentDir, String configName) {
-        File dir = new File(configParentDir, "." + configName + File.separator + "binary");
-        return new File(dir, "meta.bin");
+        File systemDir = ConfigBackupManager.getOrCreateSystemDir(configParentDir);
+        File dir       = new File(systemDir, "meta");
+        return new File(dir, configName + ".bin");
     }
 
     @Nullable

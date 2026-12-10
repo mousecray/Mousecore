@@ -32,7 +32,22 @@ public final class ConfigBackupManager {
     private ConfigBackupManager() { }
 
     public static File getBackupDir(File configParentDir, String configName) {
-        return new File(configParentDir, "." + configName + File.separator + "backups");
+        File systemDir = getOrCreateSystemDir(configParentDir);
+        return new File(systemDir, "backups" + File.separator + configName);
+    }
+
+    public static File getOrCreateSystemDir(File configParentDir) {
+        File systemDir = new File(configParentDir, ".system");
+        if (!systemDir.exists() && systemDir.mkdirs()) hideOnWindows(systemDir);
+        return systemDir;
+    }
+
+    public static void hideOnWindows(File file) {
+        try {
+            if (System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win")) {
+                Files.setAttribute(file.toPath(), "dos:hidden", true);
+            }
+        } catch (Exception ignored) { }
     }
 
     @Nullable
