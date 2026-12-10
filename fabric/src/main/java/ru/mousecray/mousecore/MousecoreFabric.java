@@ -8,6 +8,8 @@ import ru.mousecray.mousecore.event.PlayerEvents;
 import ru.mousecray.mousecore.event.ServerEvents;
 
 public class MousecoreFabric implements ModInitializer {
+    private static Mousecore mousecore;
+
     @Override
     public void onInitialize() {
         Mousecore.getInstance().getLogger().atInfo()
@@ -17,5 +19,9 @@ public class MousecoreFabric implements ModInitializer {
 
         PlayerEvents.registerAll();
         ServerEvents.registerAll();
+
+        mousecore = Mousecore.getInstance();
     }
+
+    public static Mousecore getMousecore() { return mousecore; }
 }

@@ -11,6 +11,8 @@ import ru.mousecray.mousecore.event.PlayerEvents;
 
 @Mod(MouseStaticData.MOUSECORE_MOD_ID)
 public class MousecoreForge {
+    private static Mousecore mousecore;
+
     public MousecoreForge(FMLJavaModLoadingContext ignoredContext) {
         Mousecore.getInstance().getLogger().atInfo()
                 .withPrefix(LogPrefixes.INIT)
@@ -18,5 +20,9 @@ public class MousecoreForge {
                 .log("Initialize Forge library");
 
         MinecraftForge.EVENT_BUS.register(new PlayerEvents());
+
+        mousecore = Mousecore.getInstance();
     }
+
+    public static Mousecore getMousecore() { return mousecore; }
 }
