@@ -136,6 +136,13 @@ public abstract class MGuiPanel<T extends MGuiPanel<T>> implements MGuiElement<T
         if (lastSelectedElement instanceof MGuiPanel) {
             MGuiElement<?> nested = ((MGuiPanel<?>) lastSelectedElement).getLastSelectedElementRecursively();
             return nested != null ? nested : lastSelectedElement;
+        } else if (lastSelectedElement instanceof MGuiScrollPanel) {
+            MGuiPanel<?> content = ((MGuiScrollPanel<?>) lastSelectedElement).getContent();
+            if (content != null) {
+                MGuiElement<?> nested = content.getLastSelectedElementRecursively();
+                if (nested != null) return nested;
+            }
+            return lastSelectedElement;
         }
         return lastSelectedElement;
     }

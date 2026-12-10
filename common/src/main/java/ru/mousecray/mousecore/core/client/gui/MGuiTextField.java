@@ -169,7 +169,10 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends EditBox 
         }
 
         hasSelection = checkIsOnText(mouseX, mouseY);
-        if (hasSelection && mouseButton == 0) setCursorPosition(getCharIndexAtMouse(mouseX));
+        if (hasSelection && mouseButton == 0) {
+            setCursorPosition(getCharIndexAtMouse(mouseX));
+            setHighlightPos(getCursorPosition());
+        }
 
         getCore().setTickDown(0);
         getStateManager().add(MGuiElementState.PRESSED);

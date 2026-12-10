@@ -72,6 +72,7 @@ public abstract class MGuiScreen extends Screen {
 
     @Nullable private MGuiAnchorPanel rootPanel;
     private           int             currentFocusIndex = -1;
+    private           boolean         handledPress      = false;
 
     protected     FontSize          fontSize      = FontSize.NORMAL;
     private final MouseLogger       logger;
@@ -237,6 +238,7 @@ public abstract class MGuiScreen extends Screen {
 
     protected void resetGui() {
         currentElementID = 0;
+        handledPress = false;
         rootPanel = new MGuiAnchorPanel(new GuiShape(0, 0, guiDefaultSize.x(), guiDefaultSize.y()));
         rootPanel.setScreen(this);
         rootPanel.setScaleRules(new GuiScaleRules(GuiScaleType.FLOW));
@@ -325,15 +327,21 @@ public abstract class MGuiScreen extends Screen {
             } else clearFocus();
         }
 
+        handledPress = handled;
         if (!handled) return super.mouseClicked(mouseX, mouseY, mouseButton);
         return true;
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int state) {
-        if (rootPanel != null) {
-            Minecraft mc = minecraft != null ? minecraft : Minecraft.getInstance();
-            rootPanel.dispatchMouseReleased(mc, (int) mouseX, (int) mouseY, state);
+        if (handledPress) {
+            handledPress = false;
+            setDragging(false);
+            if (rootPanel != null) {
+                Minecraft mc = minecraft != null ? minecraft : Minecraft.getInstance();
+                rootPanel.dispatchMouseReleased(mc, (int) mouseX, (int) mouseY, state);
+            }
+            return true;
         }
         return super.mouseReleased(mouseX, mouseY, state);
     }
