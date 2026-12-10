@@ -242,8 +242,9 @@ public class MousecoreConfig {
                 .setComment("Colored borders, padding and margins in Mousecore gui containers and elements.")
                 .setComment(ConfigLang.RU_RU, "Раскраска границ, отступов и полей в gui-контейнерах и gui-элементах Mousecore.")
                 .createPlusMinus()
+                    .setDefaultValue(PlusMinusType.FALSE)
                 .buildPlusMinus()
-                .buildParameter()
+            .buildParameter()
 
             .createParameter(Const.SECT_DEBUG_GUI, Const.PAR_DEBUG_GUI_CONTAINERS_LEGEND_NAME, "Legend")
                 .setDisplayName(ConfigLang.RU_RU, "Легенда")
@@ -251,6 +252,7 @@ public class MousecoreConfig {
                 .setComment(ConfigLang.RU_RU, "Отображение легенды со значениями цветов для границ и отступов в gui-контейнерах и gui-элементах Mousecore.")
                 .createPlusMinus()
                     .addConstraint(Constraint.Builder.create().setDisabledType(Const.PAR_DEBUG_GUI_CONTAINERS_PAD).setLogicalType().setConditionEqual(PlusMinusType.create(false)))
+                    .setDefaultValue(PlusMinusType.FALSE)
                 .buildPlusMinus()
             .buildParameter()
 
@@ -259,6 +261,7 @@ public class MousecoreConfig {
                 .setComment("Display the sizes and coordinates of Mousecore gui containers and gui elements on hover.")
                 .setComment(ConfigLang.RU_RU, "Отображение размеров и координат gui-контейнеров и gui-элементов Mousecore при наведении.")
                 .createPlusMinus()
+                    .setDefaultValue(PlusMinusType.FALSE)
                 .buildPlusMinus()
             .buildParameter()
 
@@ -267,6 +270,7 @@ public class MousecoreConfig {
                 .setComment("Displaying layout of Mousecore gui containers and gui elements on hover.")
                 .setComment(ConfigLang.RU_RU, "Отображение компановки gui-контейнеров и gui-элементов Mousecore при наведении.")
                 .createPlusMinus()
+                    .setDefaultValue(PlusMinusType.FALSE)
                 .buildPlusMinus()
             .buildParameter()
 
