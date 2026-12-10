@@ -17,7 +17,8 @@ import ru.mousecray.mousecore.api.log.MouseLogger;
 
 @FieldsAreNonnullByDefault
 public class MousecoreConfig {
-    private final MouseConfig internal;
+    private final        MouseConfig internal;
+    private static final int         CONFIG_VERSION = 2;
 
     public final ConfigValPlusMinus BLOCK_STATE_CACHE;
     public final ConfigValPlusMinus BLOCK_STATE_CACHE_DATA;
@@ -29,6 +30,8 @@ public class MousecoreConfig {
     public final ConfigValPlusMinus EFFECT_STATE_CACHE_DATA;
     public final ConfigValPlusMinus ENCHANTMENT_STATE_CACHE;
     public final ConfigValPlusMinus ENCHANTMENT_STATE_CACHE_DATA;
+
+    public final ConfigValPlusMinus COLORED_LOGS;
 
     public final ConfigValPlusMinus GUI_DEBUG_CONTAINERS_PAD;
     public final ConfigValPlusMinus GUI_DEBUG_CONTAINERS_LEGEND;
@@ -59,8 +62,13 @@ public class MousecoreConfig {
         GUI_DEBUG_CONTAINERS_SIZE = internal.getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_SIZE);
         GUI_DEBUG_CONTAINERS_LAYOUT = internal.getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_LAYOUT);
 
+        COLORED_LOGS = internal.getBooleanVal(Const.PAR_COLORED_LOGS);
+
         internal.load();
         internal.save(false).waitResult();
+
+        logger.setColorFilter(COLORED_LOGS::isTrue);
+        logger.flushBuffer();
     }
 
     private MouseConfig setupStructure(String modId, String folderName, MouseLogger logger) {
@@ -68,6 +76,7 @@ public class MousecoreConfig {
                 //@formatter:off
         .create(modId, Const.FILE_GENERAL_NAME, "config/" + folderName, logger)
             .setAutoDisable()
+            .setSchemaVersion(CONFIG_VERSION)
 
             .createDictionary()
                 .setDefaults()
@@ -86,6 +95,14 @@ public class MousecoreConfig {
                 .setDisplayName(ConfigLang.RU_RU, "Отладка")
                 .setComment("Debugging settings for Mousecore systems.")
                 .setComment(ConfigLang.RU_RU, "Настройки отладки для систем Mousecore.")
+                .createDisabler()
+                .buildDisabler()
+            .buildSection()
+
+            .createSection(null, Const.SECT_DEBUG_NAME, "Logger")
+                .setDisplayName(ConfigLang.RU_RU, "Логгер")
+                .setComment("Logging settings for mods using Mousecore.")
+                .setComment(ConfigLang.RU_RU, "Настройки логирования для модов использующих Mousecore.")
                 .createDisabler()
                 .buildDisabler()
             .buildSection()
@@ -252,6 +269,14 @@ public class MousecoreConfig {
                 .createPlusMinus()
                 .buildPlusMinus()
             .buildParameter()
+
+            .createParameter(Const.SECT_LOGGER, Const.PAR_COLORED_LOGS_NAME, "Colored Logs")
+                .setDisplayName(ConfigLang.RU_RU, "Цветные логи")
+                .setComment("Using special characters for coloring lines when logging. Incompatible with some consoles and may make document logs difficult to read.")
+                .setComment(ConfigLang.RU_RU, "Использование спец. символов для окрашивания строк при логировании. Несовместимо с некоторыми консолями и может усложнять чтение логов в виде документов.")
+                .createPlusMinus()
+                .buildPlusMinus()
+            .buildParameter()
         .buildConfig();
         //@formatter:on
     }
@@ -262,31 +287,34 @@ public class MousecoreConfig {
         static final String FILE_GENERAL_NAME = "general";
 
         static final String SECT_CACHE_NAME                   = "cache";
-        static final String SECT_CACHE_BLOCK_STATE_NAME       = "cache_block_state";
-        static final String SECT_CACHE_ITEM_STATE_NAME        = "cache_item_state";
-        static final String SECT_CACHE_ENTITY_STATE_NAME      = "cache_entity_state";
-        static final String SECT_CACHE_EFFECT_STATE_NAME      = "cache_effect_state";
-        static final String SECT_CACHE_ENCHANTMENT_STATE_NAME = "cache_enchantment_state";
+        static final String SECT_CACHE_BLOCK_STATE_NAME       = "cacheBlockState";
+        static final String SECT_CACHE_ITEM_STATE_NAME        = "cacheItemState";
+        static final String SECT_CACHE_ENTITY_STATE_NAME      = "cacheEntityState";
+        static final String SECT_CACHE_EFFECT_STATE_NAME      = "cacheEffectState";
+        static final String SECT_CACHE_ENCHANTMENT_STATE_NAME = "cacheEnchantmentState";
         static final String SECT_DEBUG_NAME                   = "debug";
-        static final String SECT_DEBUG_GUI_NAME               = "debug_gui";
+        static final String SECT_LOGGER_NAME                  = "logger";
+        static final String SECT_DEBUG_GUI_NAME               = "debugGui";
 
-        static final String PAR_CACHE_BLOCK_STATE_NAME            = "block_state_cache";
-        static final String PAR_CACHE_BLOCK_STATE_DATA_NAME       = "block_state_cache_data";
-        static final String PAR_CACHE_ITEM_STATE_NAME             = "item_state_cache";
-        static final String PAR_CACHE_ITEM_STATE_DATA_NAME        = "item_state_cache_data";
-        static final String PAR_CACHE_ENTITY_STATE_NAME           = "entity_state_cache";
-        static final String PAR_CACHE_ENTITY_STATE_DATA_NAME      = "entity_state_cache_data";
-        static final String PAR_CACHE_EFFECT_STATE_NAME           = "effect_state_cache";
-        static final String PAR_CACHE_EFFECT_STATE_DATA_NAME      = "effect_state_cache_data";
-        static final String PAR_CACHE_ENCHANTMENT_STATE_NAME      = "enchantment_state_cache";
-        static final String PAR_CACHE_ENCHANTMENT_STATE_DATA_NAME = "enchantment_state_cache_data";
-        static final String PAR_DEBUG_GUI_CONTAINERS_PAD_NAME     = "gui_debug_containers_pad";
-        static final String PAR_DEBUG_GUI_CONTAINERS_LEGEND_NAME  = "gui_debug_containers_legend";
-        static final String PAR_DEBUG_GUI_CONTAINERS_SIZE_NAME    = "gui_debug_containers_size";
-        static final String PAR_DEBUG_GUI_CONTAINERS_LAYOUT_NAME  = "gui_debug_containers_layout";
+        static final String PAR_CACHE_BLOCK_STATE_NAME            = "blockStateCache";
+        static final String PAR_CACHE_BLOCK_STATE_DATA_NAME       = "blockStateCacheData";
+        static final String PAR_CACHE_ITEM_STATE_NAME             = "itemStateCache";
+        static final String PAR_CACHE_ITEM_STATE_DATA_NAME        = "itemStateCacheData";
+        static final String PAR_CACHE_ENTITY_STATE_NAME           = "entityStateCache";
+        static final String PAR_CACHE_ENTITY_STATE_DATA_NAME      = "entityStateCacheData";
+        static final String PAR_CACHE_EFFECT_STATE_NAME           = "effectStateCache";
+        static final String PAR_CACHE_EFFECT_STATE_DATA_NAME      = "effectStateCacheData";
+        static final String PAR_CACHE_ENCHANTMENT_STATE_NAME      = "enchantmentStateCache";
+        static final String PAR_CACHE_ENCHANTMENT_STATE_DATA_NAME = "enchantmentStateCacheData";
+        static final String PAR_DEBUG_GUI_CONTAINERS_PAD_NAME     = "guiDebugContainersPad";
+        static final String PAR_DEBUG_GUI_CONTAINERS_LEGEND_NAME  = "guiDebugContainersLegend";
+        static final String PAR_DEBUG_GUI_CONTAINERS_SIZE_NAME    = "guiDebugContainersSize";
+        static final String PAR_DEBUG_GUI_CONTAINERS_LAYOUT_NAME  = "guiDebugContainersLayout";
+        static final String PAR_COLORED_LOGS_NAME                 = "coloredLogs";
 
-        static final String SECT_CACHE = SECT_CACHE_NAME;
-        static final String SECT_DEBUG = SECT_DEBUG_NAME;
+        static final String SECT_CACHE  = SECT_CACHE_NAME;
+        static final String SECT_DEBUG  = SECT_DEBUG_NAME;
+        static final String SECT_LOGGER = SECT_LOGGER_NAME;
 
         static final String SECT_CACHE_BLOCK_STATE       = SECT_CACHE + "." + SECT_CACHE_BLOCK_STATE_NAME;
         static final String SECT_CACHE_ITEM_STATE        = SECT_CACHE + "." + SECT_CACHE_ITEM_STATE_NAME;
@@ -310,5 +338,7 @@ public class MousecoreConfig {
         static final String PAR_DEBUG_GUI_CONTAINERS_LEGEND = SECT_DEBUG_GUI + "." + PAR_DEBUG_GUI_CONTAINERS_LEGEND_NAME;
         static final String PAR_DEBUG_GUI_CONTAINERS_SIZE   = SECT_DEBUG_GUI + "." + PAR_DEBUG_GUI_CONTAINERS_SIZE_NAME;
         static final String PAR_DEBUG_GUI_CONTAINERS_LAYOUT = SECT_DEBUG_GUI + "." + PAR_DEBUG_GUI_CONTAINERS_LAYOUT_NAME;
+
+        static final String PAR_COLORED_LOGS = SECT_LOGGER + "." + PAR_COLORED_LOGS_NAME;
     }
 }

@@ -11,7 +11,20 @@ import ru.mousecray.mousecore.api.anno.Fast;
 import ru.mousecray.mousecore.api.anno.Slowly;
 import ru.mousecray.mousecore.api.utils.MouseStrings;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.regex.Pattern;
+
 public class MouseLogger {
+    private static final Pattern COLOR_PATTERN = Pattern.compile("\\u001B\\[[;?0-9]*[a-zA-Z]|§[0-9a-fk-orA-FK-OR]");
+
+    private final    List<Runnable> logBuffer = new ArrayList<>();
+    private volatile boolean        buffering = false;
+
+    private static volatile BooleanSupplier globalColorFilter = null;
+    private volatile        BooleanSupplier colorFilter       = null;
+
     private final Logger logger;
     private final String prefixPattern;
     private final String prefixColors;
@@ -22,21 +35,95 @@ public class MouseLogger {
         this.prefixColors = ConsoleColor.getColorString(prefixColors);
     }
 
+    /**
+     * Enables log buffering mode (for the early initialization stage).
+     */
+    public void startBuffering() { buffering = true; }
+
+    /**
+     * Disables buffering and outputs all accumulated logs
+     * using the current color settings.
+     */
+    public void flushBuffer() {
+        buffering = false;
+        List<Runnable> queued;
+        synchronized (logBuffer) {
+            queued = new ArrayList<>(logBuffer);
+            logBuffer.clear();
+        }
+        for (Runnable action : queued) action.run();
+    }
+
+    /**
+     * Sets a color filter for a specific logger instance.
+     */
+    public void setColorFilter(BooleanSupplier filter) {
+        colorFilter = filter;
+    }
+
+    /**
+     * Sets a global color filter for all MouseLogger instances.
+     */
+    public static void setGlobalColorFilter(BooleanSupplier filter) {
+        globalColorFilter = filter;
+    }
+
+    public boolean isColored() {
+        if (colorFilter != null) return colorFilter.getAsBoolean();
+        if (globalColorFilter != null) return globalColorFilter.getAsBoolean();
+        return true;
+    }
+
+    /**
+     * Fast stripping of color codes from a string.
+     * If escape characters are absent, returns the original string without creating a {@link java.util.regex.Matcher}.
+     */
+    @Fast
+    public static String stripColors(String input) {
+        if (input == null || input.isEmpty()) return input;
+        if (input.indexOf('\u001B') == -1 && input.indexOf('§') == -1) {
+            return input;
+        }
+        return COLOR_PATTERN.matcher(input).replaceAll("");
+    }
+
     @Fast
     public void log(Level level, String prefix, ConsoleColor[] style, Throwable exception, String text, Object... args) {
         if (!logger.isEnabled(level)) return;
 
-        String        message      = (args != null && args.length > 0) ? MouseStrings.format(text, args) : text;
+        if (buffering && level != Level.FATAL && level != Level.ERROR) {
+            String earlyFormatted = (args != null && args.length > 0) ? MouseStrings.format(text, args) : text;
+            synchronized (logBuffer) {
+                if (buffering) {
+                    logBuffer.add(() -> log(level, prefix, style, exception, earlyFormatted));
+                    return;
+                }
+            }
+        }
+
+        boolean colored = isColored();
+        String  message = (args != null && args.length > 0) ? MouseStrings.format(text, args) : text;
+
+        if (!colored && message != null) {
+            message = stripColors(message);
+        }
+
         StringBuilder finalMessage = new StringBuilder();
 
         if (prefix != null && prefixPattern != null) {
-            finalMessage.append(prefixColors)
-                    .append(prefixPattern.replace("${value}", prefix))
-                    .append(ConsoleColor.RESET)
-                    .append(" ");
+            if (colored) {
+                finalMessage.append(prefixColors)
+                        .append(prefixPattern.replace("${value}", prefix))
+                        .append(ConsoleColor.RESET)
+                        .append(" ");
+            } else {
+                String cleanPrefix = stripColors(prefix);
+                finalMessage.append(stripColors(prefixPattern.replace("${value}", cleanPrefix)))
+                        .append(" ");
+            }
         }
 
-        boolean hasStyle = style != null && style.length > 0;
+        boolean hasStyle = colored && style != null && style.length > 0;
         if (hasStyle) finalMessage.append(ConsoleColor.getColorString(style));
 
         finalMessage.append(message);

@@ -4,6 +4,7 @@ import org.apache.logging.log4j.LogManager;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.MouseLogger;
 import ru.mousecray.mousecore.api.utils.MouseStaticData;
+import ru.mousecray.mousecore.core.log.Log4jFileColorFilter;
 
 public final class Mousecore {
     private static Mousecore instance;
@@ -13,7 +14,11 @@ public final class Mousecore {
     private final MousecoreConfig config;
 
     private Mousecore() {
+        Log4jFileColorFilter.install();
+
         logger = new MouseLogger(LogManager.getLogger(MouseStaticData.MOUSECORE_MOD_ID), "[${value}]", ConsoleColor.PURPLE);
+        logger.startBuffering();
+
         config = new MousecoreConfig(MouseStaticData.MOUSECORE_MOD_ID, MouseStaticData.MOUSECORE_MOD_ID, logger);
     }
 
