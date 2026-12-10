@@ -7,13 +7,13 @@
 
 package ru.mousecray.mousecore.core.client.gui.control;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiLabel;
-import ru.mousecray.mouseproject.api.client.gui.component.lang.MGuiString;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiShape;
+import ru.mousecray.mousecore.core.client.gui.MGuiLabel;
+import ru.mousecray.mousecore.core.client.gui.component.lang.MGuiString;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiShape;
 
-@SideOnly(Side.CLIENT)
+import javax.annotation.ParametersAreNonnullByDefault;
+
+@ParametersAreNonnullByDefault
 public class MGuiSimpleLabel extends MGuiLabel<MGuiSimpleLabel> {
     public MGuiSimpleLabel(MGuiString text, GuiShape shape) {
         super(shape);

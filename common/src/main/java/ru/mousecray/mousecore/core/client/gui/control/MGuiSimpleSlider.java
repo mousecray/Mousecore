@@ -7,25 +7,22 @@
 
 package ru.mousecray.mousecore.core.client.gui.control;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.component.texture.MGuiTexturePack;
-import ru.mousecray.mouseproject.api.client.gui.component.texture.MGuiTextureScaleRules;
-import ru.mousecray.mouseproject.api.client.gui.control.base.MGuiBaseSlider;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiVector;
-import ru.mousecray.mouseproject.api.client.gui.dim.IGuiVector;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiOrientation;
+import ru.mousecray.mousecore.core.client.gui.component.texture.MGuiTexturePack;
+import ru.mousecray.mousecore.core.client.gui.component.texture.MGuiTextureScaleRules;
+import ru.mousecray.mousecore.core.client.gui.control.base.MGuiBaseSlider;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiVector;
+import ru.mousecray.mousecore.core.client.gui.dim.IGuiVector;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiOrientation;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-import static ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementState.HOVERED;
-import static ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementState.PRESSED;
-import static ru.mousecray.mouseproject.api.client.gui.component.texture.MGuiTextureScaleType.*;
-import static ru.mousecray.mouseproject.api.utils.MouseStaticData.CONTROLS_TEXTURES;
-import static ru.mousecray.mouseproject.api.utils.MouseStaticData.CONTROLS_TEXTURES_SIZE;
+import static ru.mousecray.mousecore.api.utils.MouseStaticData.CONTROLS_TEXTURES;
+import static ru.mousecray.mousecore.api.utils.MouseStaticData.CONTROLS_TEXTURES_SIZE;
+import static ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState.HOVERED;
+import static ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState.PRESSED;
+import static ru.mousecray.mousecore.core.client.gui.component.texture.MGuiTextureScaleType.*;
 
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
 public class MGuiSimpleSlider extends MGuiBaseSlider<MGuiSimpleSlider> {
 

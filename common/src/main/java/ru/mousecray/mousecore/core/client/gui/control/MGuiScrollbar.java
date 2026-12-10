@@ -7,33 +7,33 @@
 
 package ru.mousecray.mousecore.core.client.gui.control;
 
-import mcp.MethodsReturnNonnullByDefault;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.MGuiButton;
-import ru.mousecray.mouseproject.api.client.gui.MGuiPanel;
-import ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementState;
-import ru.mousecray.mouseproject.api.client.gui.component.texture.MGuiTexture;
-import ru.mousecray.mouseproject.api.client.gui.component.texture.MGuiTexturePack;
-import ru.mousecray.mouseproject.api.client.gui.dim.*;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiOrientation;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiScaleRules;
-import ru.mousecray.mouseproject.api.client.gui.dim.layout.GuiScaleType;
-import ru.mousecray.mouseproject.api.client.gui.event.GuiMouseClickEvent;
-import ru.mousecray.mouseproject.api.client.gui.event.GuiMouseDragEvent;
-import ru.mousecray.mouseproject.api.client.gui.event.GuiTickEvent;
-import ru.mousecray.mouseproject.core.MouseProject;
+import net.minecraft.client.gui.GuiGraphics;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.log.ConsoleColor;
+import ru.mousecray.mousecore.api.log.LogPrefixes;
+import ru.mousecray.mousecore.core.client.gui.MGuiButton;
+import ru.mousecray.mousecore.core.client.gui.MGuiPanel;
+import ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState;
+import ru.mousecray.mousecore.core.client.gui.component.texture.MGuiTexture;
+import ru.mousecray.mousecore.core.client.gui.component.texture.MGuiTexturePack;
+import ru.mousecray.mousecore.core.client.gui.dim.*;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiOrientation;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiScaleRules;
+import ru.mousecray.mousecore.core.client.gui.dim.layout.GuiScaleType;
+import ru.mousecray.mousecore.core.client.gui.event.GuiMouseClickEvent;
+import ru.mousecray.mousecore.core.client.gui.event.GuiMouseDragEvent;
+import ru.mousecray.mousecore.core.client.gui.event.GuiTickEvent;
 
+import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-import static ru.mousecray.mouseproject.api.utils.MouseStaticData.CONTROLS_TEXTURES;
-import static ru.mousecray.mouseproject.api.utils.MouseStaticData.CONTROLS_TEXTURES_SIZE;
+import static ru.mousecray.mousecore.api.utils.MouseStaticData.CONTROLS_TEXTURES;
+import static ru.mousecray.mousecore.api.utils.MouseStaticData.CONTROLS_TEXTURES_SIZE;
 
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@MethodReturnsNonnullByDefault
 public class MGuiScrollbar extends MGuiPanel<MGuiScrollbar> {
     private GuiOrientation orientation = GuiOrientation.VERTICAL;
 
@@ -43,14 +43,14 @@ public class MGuiScrollbar extends MGuiPanel<MGuiScrollbar> {
 
     private MGuiTexturePack thumbForegroundTexturePack = MGuiTexturePack.EMPTY();
 
-    private IGuiVector lastParentDefaultSize, lastParentContentSize;
+    @Nullable private IGuiVector lastParentDefaultSize, lastParentContentSize;
 
     private float contentSize  = 1f;
     private float viewportSize = 1f;
     private float scrollValue  = 0f;
     private float scrollStep   = 20f;
 
-    private Consumer<Float> onScroll;
+    @Nullable private Consumer<Float> onScroll;
 
     public MGuiScrollbar(GuiShape shape) {
         super(shape);
@@ -70,10 +70,11 @@ public class MGuiScrollbar extends MGuiPanel<MGuiScrollbar> {
 
     public void setOrientation(GuiOrientation orientation) {
         if (getScreen() != null) {
-            MouseProject.LOGGER.warn(
-                    "Orientation cannot be setup immediately to MGuiScrollbar that added to container." +
-                            " It set now, but actual element size will be updated on the next gui size calculation."
-            );
+            getLogger().atWarn()
+                    .withPrefix(LogPrefixes.GUI)
+                    .withStyle(ConsoleColor.YELLOW_BG)
+                    .log("Orientation cannot be setup immediately to MGuiScrollbar that added to container." +
+                            " It set now, but actual element size will be updated on the next gui size calculation.");
         }
         if (this.orientation != orientation) {
             this.orientation = orientation;
@@ -173,8 +174,8 @@ public class MGuiScrollbar extends MGuiPanel<MGuiScrollbar> {
         else if (clickPos > thumbEnd) setScrollValue(scrollValue + viewportSize, true);
     }
 
-    public void setOnScroll(Consumer<Float> onScroll) { this.onScroll = onScroll; }
-    public void setScrollStep(float step)             { scrollStep = step; }
+    public void setOnScroll(@Nullable Consumer<Float> onScroll) { this.onScroll = onScroll; }
+    public void setScrollStep(float step)                       { scrollStep = step; }
 
     public void updateSizes(float viewportSize, float contentSize) {
         this.viewportSize = viewportSize;
@@ -310,6 +311,9 @@ public class MGuiScrollbar extends MGuiPanel<MGuiScrollbar> {
         public void onDrawForeground(GuiTickEvent<ScrollbarThumb> event) {
             super.onDrawForeground(event);
 
+            GuiGraphics guiGraphics = event.getGuiGraphics();
+            if (guiGraphics == null) return;
+
             MGuiTexture fgTex = thumbForegroundTexturePack.getCalculatedTexture(getStateManager());
             if (fgTex != null) {
                 float w         = getCalculatedShape().width();
@@ -318,7 +322,7 @@ public class MGuiScrollbar extends MGuiPanel<MGuiScrollbar> {
                 float linesX    = getCalculatedShape().x() + (w - linesSize) / 2f;
                 float linesY    = getCalculatedShape().y() + (h - linesSize) / 2f;
 
-                fgTex.draw(event.getMc(), linesX, linesY, linesSize, linesSize);
+                fgTex.draw(guiGraphics, linesX, linesY, linesSize, linesSize);
             }
         }
     }

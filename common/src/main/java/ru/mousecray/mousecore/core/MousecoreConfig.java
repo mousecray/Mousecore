@@ -12,6 +12,7 @@ import ru.mousecray.mousecore.api.config.MouseConfig;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.val.logic.ConfigValPlusMinus;
+import ru.mousecray.mousecore.api.customtype.values.logic.PlusMinusType;
 import ru.mousecray.mousecore.api.log.MouseLogger;
 
 @FieldsAreNonnullByDefault
@@ -232,7 +233,7 @@ public class MousecoreConfig {
                 .setComment("Display a legend with color values for borders and padding in Mousecore gui containers and gui elements.")
                 .setComment(ConfigLang.RU_RU, "Отображение легенды со значениями цветов для границ и отступов в gui-контейнерах и gui-элементах Mousecore.")
                 .createPlusMinus()
-                    .addConstraint(Constraint.Builder.create().setDisabledType(Const.PAR_DEBUG_GUI_CONTAINERS_LAYOUT).setLogicalType().setConditionDisabled())
+                    .addConstraint(Constraint.Builder.create().setDisabledType(Const.PAR_DEBUG_GUI_CONTAINERS_PAD).setLogicalType().setConditionEqual(PlusMinusType.create(false)))
                 .buildPlusMinus()
             .buildParameter()
 

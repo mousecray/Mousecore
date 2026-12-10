@@ -7,27 +7,24 @@
 
 package ru.mousecray.mousecore.core.client.gui.control;
 
-import mcp.MethodsReturnNonnullByDefault;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.commons.lang3.StringUtils;
-import ru.mousecray.mouseproject.api.client.gui.component.lang.MGuiString;
-import ru.mousecray.mouseproject.api.client.gui.component.texture.MGuiTexturePack;
-import ru.mousecray.mouseproject.api.client.gui.control.base.MGuiBaseTextField;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiVector;
-import ru.mousecray.mouseproject.api.client.gui.event.GuiTextTypedEvent;
-import ru.mousecray.mouseproject.api.client.gui.misc.NumberMode;
+import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.core.client.gui.component.lang.MGuiString;
+import ru.mousecray.mousecore.core.client.gui.component.texture.MGuiTexturePack;
+import ru.mousecray.mousecore.core.client.gui.control.base.MGuiBaseTextField;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiVector;
+import ru.mousecray.mousecore.core.client.gui.event.GuiTextTypedEvent;
+import ru.mousecray.mousecore.core.client.gui.misc.NumberMode;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Objects;
 
-import static ru.mousecray.mouseproject.api.utils.MouseStaticData.CONTROLS_TEXTURES;
-import static ru.mousecray.mouseproject.api.utils.MouseStaticData.CONTROLS_TEXTURES_SIZE;
+import static ru.mousecray.mousecore.api.utils.MouseStaticData.CONTROLS_TEXTURES;
+import static ru.mousecray.mousecore.api.utils.MouseStaticData.CONTROLS_TEXTURES_SIZE;
 
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@MethodReturnsNonnullByDefault
 public class MGuiNumberField extends MGuiBaseTextField<MGuiNumberField> {
     private NumberMode numberMode;
 

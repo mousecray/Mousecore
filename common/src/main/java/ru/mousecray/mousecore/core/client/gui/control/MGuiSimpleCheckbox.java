@@ -7,26 +7,23 @@
 
 package ru.mousecray.mousecore.core.client.gui.control;
 
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import ru.mousecray.mouseproject.api.client.gui.component.color.MGuiColorPack;
-import ru.mousecray.mouseproject.api.client.gui.component.lang.MGuiString;
-import ru.mousecray.mouseproject.api.client.gui.component.texture.MGuiTexturePack;
-import ru.mousecray.mouseproject.api.client.gui.control.base.MGuiBaseCheckbox;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiShape;
-import ru.mousecray.mouseproject.api.client.gui.dim.GuiVector;
+import net.minecraft.client.gui.Font;
+import ru.mousecray.mousecore.core.client.gui.component.color.MGuiColorPack;
+import ru.mousecray.mousecore.core.client.gui.component.lang.MGuiString;
+import ru.mousecray.mousecore.core.client.gui.component.texture.MGuiTexturePack;
+import ru.mousecray.mousecore.core.client.gui.control.base.MGuiBaseCheckbox;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiShape;
+import ru.mousecray.mousecore.core.client.gui.dim.GuiVector;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-import static ru.mousecray.mouseproject.api.client.gui.component.state.MGuiElementState.*;
-import static ru.mousecray.mouseproject.api.utils.MouseStaticData.CONTROLS_TEXTURES;
-import static ru.mousecray.mouseproject.api.utils.MouseStaticData.CONTROLS_TEXTURES_SIZE;
+import static ru.mousecray.mousecore.api.utils.MouseStaticData.CONTROLS_TEXTURES;
+import static ru.mousecray.mousecore.api.utils.MouseStaticData.CONTROLS_TEXTURES_SIZE;
+import static ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState.*;
 
-@SideOnly(Side.CLIENT)
 @ParametersAreNonnullByDefault
 public class MGuiSimpleCheckbox extends MGuiBaseCheckbox<MGuiSimpleCheckbox> {
-    public MGuiSimpleCheckbox(GuiShape shape, MGuiString text, FontRenderer fontRenderer) {
+    public MGuiSimpleCheckbox(GuiShape shape, MGuiString text, Font fontRenderer) {
         super(shape, text, fontRenderer);
         setTexturePack(MGuiTexturePack.Builder
                 .create(
