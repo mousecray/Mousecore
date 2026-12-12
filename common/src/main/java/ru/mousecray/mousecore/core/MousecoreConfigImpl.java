@@ -8,18 +8,17 @@
 package ru.mousecray.mousecore.core;
 
 import ru.mousecray.mousecore.api.anno.FieldsAreNonnullByDefault;
+import ru.mousecray.mousecore.api.arch.MousecoreConfig;
 import ru.mousecray.mousecore.api.config.MouseConfig;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 import ru.mousecray.mousecore.api.config.utils.Constraint;
 import ru.mousecray.mousecore.api.config.val.logic.ConfigValPlusMinus;
 import ru.mousecray.mousecore.api.customtype.values.logic.PlusMinusType;
 import ru.mousecray.mousecore.api.log.MouseLogger;
+import ru.mousecray.mousecore.api.utils.MouseStaticData;
 
 @FieldsAreNonnullByDefault
-public class MousecoreConfig {
-    private final        MouseConfig internal;
-    private static final int         CONFIG_VERSION = 2;
-
+public class MousecoreConfigImpl extends MousecoreConfig {
     public final ConfigValPlusMinus BLOCK_STATE_CACHE;
     public final ConfigValPlusMinus BLOCK_STATE_CACHE_DATA;
     public final ConfigValPlusMinus ITEM_STATE_CACHE;
@@ -39,42 +38,43 @@ public class MousecoreConfig {
     public final ConfigValPlusMinus GUI_DEBUG_CONTAINERS_LAYOUT;
 
     @SuppressWarnings("DataFlowIssue")
-    public MousecoreConfig(String modId, String folderName, MouseLogger logger) {
-        internal = setupStructure(modId, folderName, logger);
+    public MousecoreConfigImpl(MouseLogger logger) {
+        super(2, MouseStaticData.MOUSECORE_MOD_ID, MouseStaticData.MOUSECORE_MOD_ID, logger);
 
-        BLOCK_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_BLOCK_STATE);
-        BLOCK_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_BLOCK_STATE_DATA);
+        BLOCK_STATE_CACHE = getInternal().getBooleanVal(Const.PAR_CACHE_BLOCK_STATE);
+        BLOCK_STATE_CACHE_DATA = getInternal().getBooleanVal(Const.PAR_CACHE_BLOCK_STATE_DATA);
 
-        ITEM_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_ITEM_STATE);
-        ITEM_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_ITEM_STATE_DATA);
+        ITEM_STATE_CACHE = getInternal().getBooleanVal(Const.PAR_CACHE_ITEM_STATE);
+        ITEM_STATE_CACHE_DATA = getInternal().getBooleanVal(Const.PAR_CACHE_ITEM_STATE_DATA);
 
-        ENTITY_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_ENTITY_STATE);
-        ENTITY_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_ENTITY_STATE_DATA);
+        ENTITY_STATE_CACHE = getInternal().getBooleanVal(Const.PAR_CACHE_ENTITY_STATE);
+        ENTITY_STATE_CACHE_DATA = getInternal().getBooleanVal(Const.PAR_CACHE_ENTITY_STATE_DATA);
 
-        EFFECT_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_EFFECT_STATE);
-        EFFECT_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_EFFECT_STATE_DATA);
+        EFFECT_STATE_CACHE = getInternal().getBooleanVal(Const.PAR_CACHE_EFFECT_STATE);
+        EFFECT_STATE_CACHE_DATA = getInternal().getBooleanVal(Const.PAR_CACHE_EFFECT_STATE_DATA);
 
-        ENCHANTMENT_STATE_CACHE = internal.getBooleanVal(Const.PAR_CACHE_ENCHANTMENT_STATE);
-        ENCHANTMENT_STATE_CACHE_DATA = internal.getBooleanVal(Const.PAR_CACHE_ENCHANTMENT_STATE_DATA);
+        ENCHANTMENT_STATE_CACHE = getInternal().getBooleanVal(Const.PAR_CACHE_ENCHANTMENT_STATE);
+        ENCHANTMENT_STATE_CACHE_DATA = getInternal().getBooleanVal(Const.PAR_CACHE_ENCHANTMENT_STATE_DATA);
 
-        GUI_DEBUG_CONTAINERS_PAD = internal.getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_PAD);
-        GUI_DEBUG_CONTAINERS_LEGEND = internal.getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_LEGEND);
-        GUI_DEBUG_CONTAINERS_SIZE = internal.getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_SIZE);
-        GUI_DEBUG_CONTAINERS_LAYOUT = internal.getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_LAYOUT);
+        GUI_DEBUG_CONTAINERS_PAD = getInternal().getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_PAD);
+        GUI_DEBUG_CONTAINERS_LEGEND = getInternal().getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_LEGEND);
+        GUI_DEBUG_CONTAINERS_SIZE = getInternal().getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_SIZE);
+        GUI_DEBUG_CONTAINERS_LAYOUT = getInternal().getBooleanVal(Const.PAR_DEBUG_GUI_CONTAINERS_LAYOUT);
 
-        COLORED_LOGS = internal.getBooleanVal(Const.PAR_COLORED_LOGS);
+        COLORED_LOGS = getInternal().getBooleanVal(Const.PAR_COLORED_LOGS);
 
-        internal.load();
-        internal.save(false).waitResult();
+        getInternal().load();
+        getInternal().save(false).waitResult();
 
         logger.setColorFilter(COLORED_LOGS::isTrue);
         logger.flushBuffer();
     }
 
-    private MouseConfig setupStructure(String modId, String folderName, MouseLogger logger) {
+    @Override
+    protected MouseConfig setupStructure(String modId, String folderName, MouseLogger logger) {
         return MouseConfig
                 //@formatter:off
-        .create(modId, Const.FILE_GENERAL_NAME, "config/" + folderName, logger)
+        .create(modId, Const.FILE_GENERAL_NAME, folderName, logger)
             .setAutoDisable()
             .setSchemaVersion(CONFIG_VERSION)
 
@@ -285,7 +285,7 @@ public class MousecoreConfig {
         //@formatter:on
     }
 
-    public MouseConfig getInternal() { return internal; }
+    @Override public MouseConfig getInternal() { return internal; }
 
     private static class Const {
         static final String FILE_GENERAL_NAME = "general";

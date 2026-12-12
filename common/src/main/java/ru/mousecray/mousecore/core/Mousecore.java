@@ -10,8 +10,8 @@ public final class Mousecore {
     private static Mousecore instance;
     public static Mousecore getInstance() { return instance != null ? instance : (instance = new Mousecore()); }
 
-    private final MouseLogger     logger;
-    private final MousecoreConfig config;
+    private final MouseLogger         logger;
+    private final MousecoreConfigImpl config;
 
     private Mousecore() {
         Log4jFileColorFilter.install();
@@ -19,9 +19,9 @@ public final class Mousecore {
         logger = new MouseLogger(LogManager.getLogger(MouseStaticData.MOUSECORE_MOD_ID), "[${value}]", ConsoleColor.PURPLE);
         logger.startBuffering();
 
-        config = new MousecoreConfig(MouseStaticData.MOUSECORE_MOD_ID, MouseStaticData.MOUSECORE_MOD_ID, logger);
+        config = new MousecoreConfigImpl(logger);
     }
 
-    public MouseLogger getLogger()     { return logger; }
-    public MousecoreConfig getConfig() { return config; }
+    public MouseLogger getLogger()         { return logger; }
+    public MousecoreConfigImpl getConfig() { return config; }
 }

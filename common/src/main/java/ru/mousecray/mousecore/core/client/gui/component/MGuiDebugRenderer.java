@@ -15,7 +15,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.core.Mousecore;
-import ru.mousecray.mousecore.core.MousecoreConfig;
+import ru.mousecray.mousecore.core.MousecoreConfigImpl;
 import ru.mousecray.mousecore.core.client.gui.MGuiElement;
 import ru.mousecray.mousecore.core.client.gui.MGuiLabel;
 import ru.mousecray.mousecore.core.client.gui.MGuiPanel;
@@ -80,11 +80,11 @@ public class MGuiDebugRenderer {
             int mouseX,
             int mouseY
     ) {
-        MousecoreConfig cfg        = Mousecore.getInstance().getConfig();
-        boolean         showPad    = cfg.GUI_DEBUG_CONTAINERS_PAD.isTrue();
-        boolean         showLegend = cfg.GUI_DEBUG_CONTAINERS_LEGEND.isTrue();
-        boolean         showSize   = cfg.GUI_DEBUG_CONTAINERS_SIZE.isTrue();
-        boolean         showLayout = cfg.GUI_DEBUG_CONTAINERS_LAYOUT.isTrue();
+        MousecoreConfigImpl cfg        = Mousecore.getInstance().getConfig();
+        boolean             showPad    = cfg.GUI_DEBUG_CONTAINERS_PAD.isTrue();
+        boolean             showLegend = cfg.GUI_DEBUG_CONTAINERS_LEGEND.isTrue();
+        boolean             showSize   = cfg.GUI_DEBUG_CONTAINERS_SIZE.isTrue();
+        boolean             showLayout = cfg.GUI_DEBUG_CONTAINERS_LAYOUT.isTrue();
 
         if (!showPad && !showLegend && !showSize && !showLayout) return;
 
