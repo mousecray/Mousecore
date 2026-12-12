@@ -5,8 +5,11 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.api.arch.proxy;
+package ru.mousecray.mousecore.api.arch.loader.server;
 
-public class MouseClientProxy extends MouseCommonProxy {
 
+import ru.mousecray.mousecore.api.arch.ctx.server.MouseCommandContext;
+
+public interface MouseCommandLoader {
+    default void create(MouseCommandContext ctx) { }
 }

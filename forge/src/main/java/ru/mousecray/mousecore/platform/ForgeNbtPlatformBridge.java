@@ -1,10 +1,3 @@
-/*
- * ***************************************************************************
- * Copyright © 2026 mousecray
- * Licensed under the GNU Lesser General Public License, Version 3.0
- * **************************************************************************
- */
-
 package ru.mousecray.mousecore.platform;
 
 import net.minecraft.nbt.CompoundTag;
@@ -14,8 +7,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 import ru.mousecray.mousecore.api.platform.NbtPlatformBridge;
+import ru.mousecray.mousecore.mixin.BlockEntityAccessor;
 
 public class ForgeNbtPlatformBridge extends NbtPlatformBridge {
+
     @Override
     @Nullable
     public CompoundTag getPersistentDataOrNull(Entity entity) {
@@ -56,8 +51,8 @@ public class ForgeNbtPlatformBridge extends NbtPlatformBridge {
     @Override
     @Nullable
     public CompoundTag getPersistentDataOrNull(BlockEntity blockEntity) {
-        CompoundTag data = blockEntity.getPersistentData();
-        return data.isEmpty() ? null : data;
+        CompoundTag data = ((BlockEntityAccessor) blockEntity).mousecore$getCustomPersistentData();
+        return (data == null || data.isEmpty()) ? null : data;
     }
 
     @Override
@@ -66,5 +61,9 @@ public class ForgeNbtPlatformBridge extends NbtPlatformBridge {
     }
 
     @Override
-    public void clearPersistentDataIfEmpty(BlockEntity blockEntity) { }
+    public void clearPersistentDataIfEmpty(BlockEntity blockEntity) {
+        BlockEntityAccessor accessor = (BlockEntityAccessor) blockEntity;
+        CompoundTag         data     = accessor.mousecore$getCustomPersistentData();
+        if (data != null && data.isEmpty()) accessor.mousecore$setCustomPersistentData(null);
+    }
 }

@@ -5,8 +5,6 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.api.arch.proxy;
+package ru.mousecray.mousecore.api.arch.net;
 
-public class MouseCommonProxy {
-
-}
+public interface MousePacket { }

@@ -1,9 +1,7 @@
-/*
- * ***************************************************************************
+/*******************************************************************************
  * Copyright © 2026 mousecray
  * Licensed under the GNU Lesser General Public License, Version 3.0
- * **************************************************************************
- */
+ ******************************************************************************/
 
 package ru.mousecray.mousecore.event;
 
@@ -13,10 +11,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
-public class PlayerEvents {
-
+public final class ForgePlayerEvents {
     @SubscribeEvent
-    public static void onPlayerClone(PlayerEvent.Clone event) {
+    public void onPlayerClone(PlayerEvent.Clone event) {
         CompoundTag oldRoot = event.getOriginal().getPersistentData();
         if (oldRoot.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
             CompoundTag oldPersisted = oldRoot.getCompound(Player.PERSISTED_NBT_TAG);

@@ -16,6 +16,9 @@
   "entrypoints": {
     "main": [
       "ru.mousecray.mousecore.MousecoreFabric"
+    ],
+    "client": [
+      "ru.mousecray.mousecore.MousecoreFabric"
     ]
   },
   "mixins": [

@@ -5,8 +5,10 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.api.arch.proxy;
+package ru.mousecray.mousecore.api.arch.loader.common;
 
-public class MouseServerProxy extends MouseCommonProxy {
-    
+import ru.mousecray.mousecore.api.arch.ctx.common.MouseEntityContext;
+
+public interface MouseEntityLoader {
+    default void create(MouseEntityContext ctx) { }
 }
