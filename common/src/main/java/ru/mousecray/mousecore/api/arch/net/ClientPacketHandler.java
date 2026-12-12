@@ -7,10 +7,9 @@
 
 package ru.mousecray.mousecore.api.arch.net;
 
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.client.Minecraft;
 
-public interface MousePacketCodec<T extends MousePacket> {
-    Class<T> packetClass();
-    void write(FriendlyByteBuf buf, T packet);
-    T read(FriendlyByteBuf buf);
+@FunctionalInterface
+public interface ClientPacketHandler<T extends MousePacket> {
+    void handle(T packet, Minecraft client);
 }

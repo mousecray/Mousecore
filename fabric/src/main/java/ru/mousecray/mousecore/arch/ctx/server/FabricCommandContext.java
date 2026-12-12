@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class FabricCommandContext implements MouseCommandContext {
-
     private static final Map<String, FabricCommandContext> INSTANCES = new ConcurrentHashMap<>();
 
     private final Map<ResourceLocation, CommandBuilder> builders = new ConcurrentHashMap<>();

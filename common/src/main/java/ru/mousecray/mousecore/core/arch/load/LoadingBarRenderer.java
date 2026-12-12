@@ -5,7 +5,7 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.core.client;
+package ru.mousecray.mousecore.core.arch.load;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;

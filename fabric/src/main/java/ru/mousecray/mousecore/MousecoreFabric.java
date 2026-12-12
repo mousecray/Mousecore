@@ -21,9 +21,9 @@ import ru.mousecray.mousecore.api.log.MouseLogger;
 import ru.mousecray.mousecore.arch.ctx.server.FabricCommandContext;
 import ru.mousecray.mousecore.arch.ctx.server.FabricServerLifecycleContext;
 import ru.mousecray.mousecore.core.Mousecore;
+import ru.mousecray.mousecore.core.arch.load.MouseLoadProgress;
+import ru.mousecray.mousecore.core.arch.load.MouseModInstantiator;
 import ru.mousecray.mousecore.core.arch.load.MouseModelCollector;
-import ru.mousecray.mousecore.core.load.MouseLoadProgress;
-import ru.mousecray.mousecore.core.load.MouseModInstantiator;
 import ru.mousecray.mousecore.event.FabricServerEvents;
 import ru.mousecray.mousecore.event.PlayerEvents;
 

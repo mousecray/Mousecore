@@ -13,14 +13,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import ru.mousecray.mousecore.api.arch.net.MousePacket;
-import ru.mousecray.mousecore.api.arch.net.MousePacketCodec;
+import ru.mousecray.mousecore.api.arch.net.MousePacketParser;
 import ru.mousecray.mousecore.api.arch.net.MousePacketSender;
-import ru.mousecray.mousecore.arch.ctx.server.FabricPacketContext;
+import ru.mousecray.mousecore.arch.ctx.common.FabricPacketContext;
 
 public final class FabricPacketSender implements MousePacketSender {
     @SuppressWarnings("unchecked") @Override
     public <T extends MousePacket> void sendToPlayer(ServerPlayer player, ResourceLocation id, T packet) {
-        MousePacketCodec<T> codec = (MousePacketCodec<T>) FabricPacketContext.getCodec(id);
+        MousePacketParser<T> codec = (MousePacketParser<T>) FabricPacketContext.getCodec(id);
         if (codec == null) throw new IllegalArgumentException("No packet codec registered for id: " + id);
         FriendlyByteBuf buf = PacketByteBufs.create();
         codec.write(buf, packet);
@@ -29,7 +29,7 @@ public final class FabricPacketSender implements MousePacketSender {
 
     @SuppressWarnings("unchecked") @Override
     public <T extends MousePacket> void sendToAll(MinecraftServer server, ResourceLocation id, T packet) {
-        MousePacketCodec<T> codec = (MousePacketCodec<T>) FabricPacketContext.getCodec(id);
+        MousePacketParser<T> codec = (MousePacketParser<T>) FabricPacketContext.getCodec(id);
         if (codec == null) throw new IllegalArgumentException("No packet codec registered for id: " + id);
         FriendlyByteBuf buf = PacketByteBufs.create();
         codec.write(buf, packet);
@@ -41,7 +41,7 @@ public final class FabricPacketSender implements MousePacketSender {
 
     @SuppressWarnings("unchecked") @Override
     public <T extends MousePacket> void sendToServer(ResourceLocation id, T packet) {
-        MousePacketCodec<T> codec = (MousePacketCodec<T>) FabricPacketContext.getCodec(id);
+        MousePacketParser<T> codec = (MousePacketParser<T>) FabricPacketContext.getCodec(id);
         if (codec == null) throw new IllegalArgumentException("No packet codec registered for id: " + id);
         FriendlyByteBuf buf = PacketByteBufs.create();
         codec.write(buf, packet);

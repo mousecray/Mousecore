@@ -5,25 +5,22 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.core.load;
+package ru.mousecray.mousecore.core.arch.load;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class MouseLoadProgress {
-
-    public enum Stage {CORE, MODS}
-
-    private static final Map<Stage, Float> PROGRESS         = new ConcurrentHashMap<>();
-    private static final Map<Stage, Float> TOTALS           = new ConcurrentHashMap<>();
-    private static final AtomicInteger     CORE_STEPS_DONE  = new AtomicInteger();
-    private static final AtomicInteger     CORE_STEPS_TOTAL = new AtomicInteger();
+    private static final Map<MouseLoadStage, Float> PROGRESS         = new ConcurrentHashMap<>();
+    private static final Map<MouseLoadStage, Float> TOTALS           = new ConcurrentHashMap<>();
+    private static final AtomicInteger              CORE_STEPS_DONE  = new AtomicInteger();
+    private static final AtomicInteger              CORE_STEPS_TOTAL = new AtomicInteger();
 
     private static volatile String currentMod = "";
 
     static {
-        for (Stage s : Stage.values()) {
+        for (MouseLoadStage s : MouseLoadStage.values()) {
             PROGRESS.put(s, 0f);
             TOTALS.put(s, 1f);
         }
@@ -50,7 +47,7 @@ public final class MouseLoadProgress {
     private static void recalcCore() {
         int total = CORE_STEPS_TOTAL.get();
         int done  = Math.min(CORE_STEPS_DONE.get(), total);
-        PROGRESS.put(Stage.CORE, total > 0 ? (float) done / total : 0f);
+        PROGRESS.put(MouseLoadStage.CORE, total > 0 ? (float) done / total : 0f);
     }
 
     public static void setCurrentMod(String modId) {
@@ -68,14 +65,14 @@ public final class MouseLoadProgress {
 
     public static void finishAllMods() {
         currentMod = "";
-        PROGRESS.put(Stage.MODS, 1f);
+        PROGRESS.put(MouseLoadStage.MODS, 1f);
     }
 
-    public static void set(Stage stage, float value) {
+    public static void set(MouseLoadStage stage, float value) {
         PROGRESS.put(stage, clamp(value));
     }
 
-    public static float get(Stage stage) {
+    public static float get(MouseLoadStage stage) {
         return PROGRESS.getOrDefault(stage, 0f);
     }
 

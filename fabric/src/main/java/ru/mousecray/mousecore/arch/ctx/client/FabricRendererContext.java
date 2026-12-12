@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseRendererContext;
 
 public final class FabricRendererContext implements MouseRendererContext {
-
     public FabricRendererContext(String modId) { }
 
     @Override

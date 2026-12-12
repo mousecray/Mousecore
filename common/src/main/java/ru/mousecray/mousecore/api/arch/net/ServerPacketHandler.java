@@ -5,10 +5,11 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.api.arch.loader.server;
+package ru.mousecray.mousecore.api.arch.net;
 
-import ru.mousecray.mousecore.api.arch.ctx.server.MousePacketContext;
+import net.minecraft.server.level.ServerPlayer;
 
-public interface MousePacketLoader {
-    default void create(MousePacketContext ctx) { }
+@FunctionalInterface
+public interface ServerPacketHandler<T extends MousePacket> {
+    void handle(T packet, ServerPlayer sender);
 }

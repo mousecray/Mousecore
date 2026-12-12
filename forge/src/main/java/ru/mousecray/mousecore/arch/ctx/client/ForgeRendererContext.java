@@ -15,6 +15,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseRendererContext;
+import ru.mousecray.mousecore.arch.utils.BlockEntityEntry;
+import ru.mousecray.mousecore.arch.utils.EntityEntry;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -38,17 +40,5 @@ public final class ForgeRendererContext implements MouseRendererContext {
     static void flush(EntityRenderersEvent.RegisterRenderers event) {
         for (EntityEntry<?> e : ENTITY_RENDERERS) e.register(event);
         for (BlockEntityEntry<?> e : BE_RENDERERS) e.register(event);
-    }
-
-    private record EntityEntry<T extends Entity>(EntityType<T> type, EntityRendererProvider<T> factory) {
-        void register(EntityRenderersEvent.RegisterRenderers event) {
-            event.registerEntityRenderer(type, factory);
-        }
-    }
-
-    private record BlockEntityEntry<T extends BlockEntity>(BlockEntityType<T> type, BlockEntityRendererProvider<T> factory) {
-        void register(EntityRenderersEvent.RegisterRenderers event) {
-            event.registerBlockEntityRenderer(type, factory);
-        }
     }
 }

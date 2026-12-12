@@ -12,6 +12,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseScreenContext;
+import ru.mousecray.mousecore.arch.utils.ScreenEntry;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -22,18 +23,11 @@ public final class ForgeScreenContext implements MouseScreenContext {
     public ForgeScreenContext(String modId) { }
 
     @Override
-    public <M extends AbstractContainerMenu, U extends Screen & MenuAccess<M>> void createScreen(
-            MenuType<? extends M> type, MenuScreens.ScreenConstructor<M, U> factory) {
+    public <M extends AbstractContainerMenu, U extends Screen & MenuAccess<M>> void createScreen(MenuType<? extends M> type, MenuScreens.ScreenConstructor<M, U> factory) {
         SCREENS.add(new ScreenEntry<>(type, factory));
     }
 
     public static void flush(FMLClientSetupEvent event) {
         event.enqueueWork(() -> { for (ScreenEntry<?, ?> e : SCREENS) e.register(); });
-    }
-
-    private record ScreenEntry<M extends AbstractContainerMenu, U extends Screen & MenuAccess<M>>(
-            MenuType<? extends M> type, MenuScreens.ScreenConstructor<M, U> factory
-    ) {
-        void register() { MenuScreens.register(type, factory); }
     }
 }

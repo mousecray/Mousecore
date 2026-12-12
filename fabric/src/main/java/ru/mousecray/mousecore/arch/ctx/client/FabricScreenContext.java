@@ -15,7 +15,6 @@ import net.minecraft.world.inventory.MenuType;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseScreenContext;
 
 public final class FabricScreenContext implements MouseScreenContext {
-
     public FabricScreenContext(String modId) { }
 
     @Override

@@ -14,9 +14,7 @@ import net.minecraft.world.entity.EntityType;
 import java.util.function.Supplier;
 
 public interface MouseEntityContext {
-
     ResourceLocation id(String path);
-
 
     <T extends Entity> void createEntityType(ResourceLocation id, Supplier<? extends EntityType<T>> supplier);
 

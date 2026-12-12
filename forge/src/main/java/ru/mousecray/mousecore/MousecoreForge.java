@@ -18,7 +18,7 @@ import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
 import ru.mousecray.mousecore.api.utils.MouseStaticData;
 import ru.mousecray.mousecore.core.Mousecore;
-import ru.mousecray.mousecore.core.load.MouseModInstantiator;
+import ru.mousecray.mousecore.core.arch.load.MouseModInstantiator;
 import ru.mousecray.mousecore.event.ForgeClientEvents;
 import ru.mousecray.mousecore.event.ForgeModLifecycleEvents;
 import ru.mousecray.mousecore.event.ForgePlayerEvents;

@@ -7,7 +7,7 @@ package ru.mousecray.mousecore.event;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.server.MinecraftServer;
-import ru.mousecray.mousecore.core.load.MouseLoadProgress;
+import ru.mousecray.mousecore.core.arch.load.MouseLoadProgress;
 import ru.mousecray.mousecore.platform.FabricPlatformHelper;
 
 public class FabricServerEvents {

@@ -14,8 +14,8 @@ import ru.mousecray.mousecore.api.arch.loader.client.MouseScreenLoader;
 import ru.mousecray.mousecore.api.arch.loader.common.MouseBlockLoader;
 import ru.mousecray.mousecore.api.arch.loader.common.MouseEntityLoader;
 import ru.mousecray.mousecore.api.arch.loader.common.MouseItemLoader;
+import ru.mousecray.mousecore.api.arch.loader.common.MousePacketLoader;
 import ru.mousecray.mousecore.api.arch.loader.server.MouseCommandLoader;
-import ru.mousecray.mousecore.api.arch.loader.server.MousePacketLoader;
 import ru.mousecray.mousecore.api.arch.loader.server.MouseServerLifecycleLoader;
 import ru.mousecray.mousecore.api.utils.MouseSide;
 

@@ -5,11 +5,6 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.api.arch.net;
+package ru.mousecray.mousecore.core.arch.load;
 
-import net.minecraft.client.Minecraft;
-
-@FunctionalInterface
-public interface ClientboundHandler<T extends MousePacket> {
-    void handle(T packet, Minecraft client);
-}
+public enum MouseLoadStage {CORE, MODS}

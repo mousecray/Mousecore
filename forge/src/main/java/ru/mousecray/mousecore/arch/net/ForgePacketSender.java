@@ -18,7 +18,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class ForgePacketSender implements MousePacketSender {
-
     private final Map<String, SimpleChannel> channels       = new ConcurrentHashMap<>();
     private final Map<String, AtomicInteger> discriminators = new ConcurrentHashMap<>();
 

@@ -9,7 +9,7 @@ package ru.mousecray.mousecore.event;
 
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
-import ru.mousecray.mousecore.core.load.MouseLoadProgress;
+import ru.mousecray.mousecore.core.arch.load.MouseLoadProgress;
 
 public final class ForgeModLifecycleEvents {
     @SubscribeEvent
