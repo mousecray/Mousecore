@@ -13,41 +13,35 @@ import ru.mousecray.mousecore.api.log.LogPrefixes;
 import ru.mousecray.mousecore.api.log.MouseLogger;
 
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 
 public final class MouseModInstantiator {
     private MouseModInstantiator() { }
 
     public static void instantiateAll(Collection<Class<?>> classes, MouseLogger logger) {
+        List<Class<?>> validMods = new ArrayList<>();
+        for (Class<?> clazz : classes) {
+            if (!MousecoreMod.class.isAssignableFrom(clazz)) continue;
+            if (Modifier.isAbstract(clazz.getModifiers())) continue;
+            if (clazz.isAnnotationPresent(NoAutoLoad.class)) continue;
+            if (MousecoreMod.hasInstance(clazz)) continue;
+            validMods.add(clazz);
+        }
+
         logger.atInfo()
                 .withPrefix(LogPrefixes.INIT)
-                .log("Discovered {0} candidate mod class(es)", classes.size());
+                .log("Discovered {0} Mousecore mod(s) to instantiate", validMods.size());
 
-        for (Class<?> clazz : classes) {
-            if (!MousecoreMod.class.isAssignableFrom(clazz)) {
-                logger.atWarn()
-                        .withPrefix(LogPrefixes.INIT)
-                        .log("Skipping non-MousecoreMod class {0}", clazz.getName());
-                continue;
-            }
-            if (Modifier.isAbstract(clazz.getModifiers())) continue;
-            if (clazz.isAnnotationPresent(NoAutoLoad.class)) {
-                logger.atDebug()
-                        .withPrefix(LogPrefixes.INIT)
-                        .log("Skipping class {0} marked with @NoAutoLoad", clazz.getName());
-                continue;
-            }
-            if (MousecoreMod.hasInstance(clazz)) {
-                logger.atDebug()
-                        .withPrefix(LogPrefixes.INIT)
-                        .log("Mod class {0} is already instantiated, skipping duplicate creation", clazz.getName());
-                continue;
-            }
+        MouseLoadProgress.setCoreSteps(Math.max(1, validMods.size()));
 
+        for (Class<?> clazz : validMods) {
             try {
                 var constructor = clazz.getDeclaredConstructor();
                 constructor.setAccessible(true);
                 constructor.newInstance();
+                MouseLoadProgress.incrementCoreStep();
                 logger.atInfo()
                         .withPrefix(LogPrefixes.INIT)
                         .log("Successfully initialized Mousecore mod: {0}", clazz.getName());

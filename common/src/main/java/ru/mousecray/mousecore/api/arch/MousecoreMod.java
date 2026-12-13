@@ -47,6 +47,7 @@ public abstract class MousecoreMod<T extends MousecoreConfig> {
 
     protected MousecoreMod(String modId) {
         this.modId = modId;
+        MouseLoadProgress.setCurrentMod(modId);
 
         Log4jFileColorFilter.install();
 

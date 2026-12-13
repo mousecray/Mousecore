@@ -39,10 +39,7 @@ public class MousecoreConfigImpl extends MousecoreConfig {
 
     @SuppressWarnings("DataFlowIssue")
     public MousecoreConfigImpl(MouseLogger logger) {
-        super(2, MouseStaticData.MOUSECORE_MOD_ID, MouseStaticData.MOUSECORE_MOD_ID, logger, () -> {
-            logger.setColorFilter(Mousecore.getInstance().getConfig().COLORED_LOGS::isTrue);
-            logger.flushBuffer();
-        });
+        super(2, MouseStaticData.MOUSECORE_MOD_ID, MouseStaticData.MOUSECORE_MOD_ID, logger);
 
         BLOCK_STATE_CACHE = getInternal().getBooleanVal(Const.PAR_CACHE_BLOCK_STATE);
         BLOCK_STATE_CACHE_DATA = getInternal().getBooleanVal(Const.PAR_CACHE_BLOCK_STATE_DATA);

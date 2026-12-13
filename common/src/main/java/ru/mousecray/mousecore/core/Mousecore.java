@@ -8,7 +8,7 @@ import ru.mousecray.mousecore.core.log.Log4jFileColorFilter;
 
 public final class Mousecore {
     private static volatile Mousecore instance;
-    
+
     public static Mousecore getInstance() {
         if (instance == null) synchronized (Mousecore.class) { if (instance == null) new Mousecore(); }
         return instance;
@@ -25,6 +25,9 @@ public final class Mousecore {
         logger.startBuffering();
 
         config = new MousecoreConfigImpl(logger);
+
+        logger.setColorFilter(config.COLORED_LOGS::isTrue);
+        logger.flushBuffer();
     }
 
     public MouseLogger getLogger()         { return logger; }

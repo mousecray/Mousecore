@@ -1,173 +1,271 @@
-/*
- * ***************************************************************************
+/*******************************************************************************
  * Copyright © 2026 mousecray
  * Licensed under the GNU Lesser General Public License, Version 3.0
- * **************************************************************************
- */
+ ******************************************************************************/
 
 package ru.mousecray.mousecore.core.arch.load;
 
-import com.mojang.blaze3d.font.GlyphInfo;
-import com.mojang.blaze3d.font.GlyphProvider;
-import com.mojang.blaze3d.font.SheetGlyphInfo;
-import com.mojang.blaze3d.font.TrueTypeGlyphProvider;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.*;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.font.FontSet;
-import net.minecraft.client.gui.font.glyphs.BakedGlyph;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.IoSupplier;
+import org.joml.Matrix4f;
 import org.lwjgl.stb.STBTTFontinfo;
 import org.lwjgl.stb.STBTruetype;
+import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import ru.mousecray.mousecore.api.utils.MouseStaticData;
 
-import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
-import java.util.List;
-import java.util.function.Function;
+import java.nio.IntBuffer;
 
 public final class LoadingFont {
     private static final String CUSTOM_TTF_PATH = "/assets/" + MouseStaticData.MOUSECORE_MOD_ID + "/font/loading.ttf";
 
-    private static Font    font;
-    private static FontSet fontSet;
-    private static boolean initialized = false;
+    private static final Int2ObjectMap<Glyph> GLYPHS      = new Int2ObjectOpenHashMap<>();
+    private static       DynamicTexture       texture;
+    private static       boolean              initialized = false;
+
+    private record Glyph(float u0, float v0, float u1, float v1, float w, float h, float xOff, float yOff, float advance) { }
 
     private LoadingFont() { }
 
-    public static Font getFont() {
+    public static void ensureInit() {
         if (!initialized) {
             initialized = true;
-            init();
+            if (!tryLoadCustomTtf()) {
+                tryLoadVanillaAscii();
+            }
         }
-        return font != null ? font : Minecraft.getInstance().font;
     }
 
     public static void dispose() {
-        if (fontSet != null) {
-            fontSet.close();
-            fontSet = null;
+        if (texture != null) {
+            texture.close();
+            texture = null;
         }
-        font = null;
+        GLYPHS.clear();
         initialized = false;
     }
 
-    private static void init() {
-        Minecraft     mc       = Minecraft.getInstance();
-        GlyphProvider provider = tryLoadCustomTtf();
-        if (provider == null) {
-            provider = tryLoadVanillaAscii(mc);
+    public static float width(@Nullable String text) {
+        ensureInit();
+        if (text == null || text.isEmpty()) return 0.0F;
+        float w = 0.0F;
+        for (int i = 0; i < text.length(); i++) {
+            Glyph g = GLYPHS.get(text.charAt(i));
+            if (g == null) g = GLYPHS.get('?');
+            w += (g != null ? g.advance : 4.0F);
         }
-        if (provider == null) {
-            return;
-        }
-
-        fontSet = new FontSet(mc.getTextureManager(), ResourceLocation.fromNamespaceAndPath(MouseStaticData.MOUSECORE_MOD_ID, "loading"));
-        fontSet.reload(List.of(provider));
-        font = new Font(rl -> fontSet, false);
+        return w;
     }
 
-    @Nullable
-    private static GlyphProvider tryLoadCustomTtf() {
-        try (InputStream is = LoadingFont.class.getResourceAsStream(CUSTOM_TTF_PATH)) {
-            if (is == null) return null;
+    public static void draw(GuiGraphics graphics, @Nullable String text, float x, float y, float scale, int argbColor) {
+        ensureInit();
+        if (texture == null || text == null || text.isEmpty()) return;
 
-            byte[]     bytes = is.readAllBytes();
-            ByteBuffer buf   = MemoryUtil.memAlloc(bytes.length);
+        float a = ((argbColor >> 24) & 0xFF) / 255.0F;
+        float r = ((argbColor >> 16) & 0xFF) / 255.0F;
+        float g = ((argbColor >> 8) & 0xFF) / 255.0F;
+        float b = (argbColor & 0xFF) / 255.0F;
+
+        Matrix4f matrix = graphics.pose().last().pose();
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, texture.getId());
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+
+        BufferBuilder bb = Tesselator.getInstance().getBuilder();
+        bb.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+
+        float cursorX = x;
+        for (int i = 0; i < text.length(); i++) {
+            Glyph glyph = GLYPHS.get(text.charAt(i));
+            if (glyph == null) glyph = GLYPHS.get('?');
+            if (glyph == null) {
+                cursorX += 4.0F * scale;
+                continue;
+            }
+            if (glyph.w > 0.0F && glyph.h > 0.0F) {
+                float x0 = cursorX + glyph.xOff * scale;
+                float y0 = y + glyph.yOff * scale;
+                float x1 = x0 + glyph.w * scale;
+                float y1 = y0 + glyph.h * scale;
+
+                bb.vertex(matrix, x0, y1, 0.0F).uv(glyph.u0, glyph.v1).color(r, g, b, a).endVertex();
+                bb.vertex(matrix, x1, y1, 0.0F).uv(glyph.u1, glyph.v1).color(r, g, b, a).endVertex();
+                bb.vertex(matrix, x1, y0, 0.0F).uv(glyph.u1, glyph.v0).color(r, g, b, a).endVertex();
+                bb.vertex(matrix, x0, y0, 0.0F).uv(glyph.u0, glyph.v0).color(r, g, b, a).endVertex();
+            }
+            cursorX += glyph.advance * scale;
+        }
+
+        BufferUploader.drawWithShader(bb.end());
+    }
+
+    private static boolean tryLoadCustomTtf() {
+        ByteBuffer    buf  = null;
+        STBTTFontinfo info = null;
+        try (InputStream is = LoadingFont.class.getResourceAsStream(CUSTOM_TTF_PATH)) {
+            if (is == null) return false;
+
+            byte[] bytes = is.readAllBytes();
+            buf = MemoryUtil.memAlloc(bytes.length);
             buf.put(bytes);
             buf.flip();
 
-            STBTTFontinfo info = STBTTFontinfo.malloc();
+            info = STBTTFontinfo.malloc();
             if (!STBTruetype.stbtt_InitFont(info, buf)) {
-                info.free();
-                MemoryUtil.memFree(buf);
-                return null;
+                return false;
             }
 
-            return new TrueTypeGlyphProvider(buf, info, 11.0F, 2.0F, 0.0F, 0.0F, "");
+            final int   atlasSize  = 256;
+            final float oversample = 2.0F;
+            final float pixelH     = 8.0F * oversample;
+
+            NativeImage image = new NativeImage(NativeImage.Format.RGBA, atlasSize, atlasSize, true);
+            float       scale = STBTruetype.stbtt_ScaleForPixelHeight(info, pixelH);
+
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                IntBuffer pAscent  = stack.mallocInt(1);
+                IntBuffer pDescent = stack.mallocInt(1);
+                IntBuffer pGap     = stack.mallocInt(1);
+                STBTruetype.stbtt_GetFontVMetrics(info, pAscent, pDescent, pGap);
+                float ascentPx = pAscent.get(0) * scale;
+
+                IntBuffer pAdv = stack.mallocInt(1);
+                IntBuffer pLsb = stack.mallocInt(1);
+                IntBuffer px0  = stack.mallocInt(1);
+                IntBuffer py0  = stack.mallocInt(1);
+                IntBuffer px1  = stack.mallocInt(1);
+                IntBuffer py1  = stack.mallocInt(1);
+
+                int penX = 1;
+                int penY = 1;
+                int rowH = 0;
+
+                for (int code = 32; code <= 0x0451; code++) {
+                    if (code > 126 && code < 0x0401) continue;
+                    if (code > 0x0401 && code < 0x0410) continue;
+                    if (code > 0x044F && code < 0x0451) continue;
+
+                    STBTruetype.stbtt_GetCodepointHMetrics(info, code, pAdv, pLsb);
+                    float advance = (pAdv.get(0) * scale) / oversample;
+
+                    STBTruetype.stbtt_GetCodepointBitmapBox(info, code, scale, scale, px0, py0, px1, py1);
+                    int gw = px1.get(0) - px0.get(0);
+                    int gh = py1.get(0) - py0.get(0);
+
+                    if (gw <= 0 || gh <= 0) {
+                        GLYPHS.put(code, new Glyph(0, 0, 0, 0, 0, 0, 0, 0, advance));
+                        continue;
+                    }
+
+                    if (penX + gw + 1 >= atlasSize) {
+                        penX = 1;
+                        penY += rowH + 1;
+                        rowH = 0;
+                    }
+                    if (penY + gh + 1 >= atlasSize) break;
+
+                    ByteBuffer bmp = MemoryUtil.memAlloc(gw * gh);
+                    try {
+                        STBTruetype.stbtt_MakeCodepointBitmap(info, bmp, gw, gh, gw, scale, scale, code);
+                        for (int py = 0; py < gh; py++) {
+                            for (int px = 0; px < gw; px++) {
+                                int a = bmp.get(py * gw + px) & 0xFF;
+                                if (a > 0) {
+                                    image.setPixelRGBA(penX + px, penY + py, (a << 24) | 0x00FFFFFF);
+                                }
+                            }
+                        }
+                    } finally {
+                        MemoryUtil.memFree(bmp);
+                    }
+
+                    float u0   = (float) penX / atlasSize;
+                    float v0   = (float) penY / atlasSize;
+                    float u1   = (float) (penX + gw) / atlasSize;
+                    float v1   = (float) (penY + gh) / atlasSize;
+                    float xOff = px0.get(0) / oversample;
+                    float yOff = (ascentPx + py0.get(0)) / oversample;
+
+                    GLYPHS.put(code, new Glyph(u0, v0, u1, v1, gw / oversample, gh / oversample, xOff, yOff, advance));
+
+                    penX += gw + 1;
+                    if (gh > rowH) rowH = gh;
+                }
+            }
+
+            texture = new DynamicTexture(image);
+            texture.setFilter(true, false);
+            return true;
         } catch (Throwable ignored) {
-            return null;
+            return false;
+        } finally {
+            if (info != null) info.free();
+            if (buf != null) MemoryUtil.memFree(buf);
         }
     }
 
-    @Nullable
-    private static GlyphProvider tryLoadVanillaAscii(Minecraft mc) {
+    private static void tryLoadVanillaAscii() {
         try {
+            Minecraft mc = Minecraft.getInstance();
             IoSupplier<InputStream> supplier = mc.getVanillaPackResources()
                     .getResource(PackType.CLIENT_RESOURCES, ResourceLocation.parse("textures/font/ascii.png"));
-            if (supplier == null) return null;
+            if (supplier == null) return;
 
             try (InputStream is = supplier.get()) {
                 NativeImage image = NativeImage.read(is);
-                return new VanillaAsciiGlyphProvider(image);
+                int         texW  = image.getWidth();
+                int         texH  = image.getHeight();
+                int         cellW = texW / 16;
+                int         cellH = texH / 16;
+
+                GLYPHS.put(' ', new Glyph(0, 0, 0, 0, 0, 0, 0, 0, 4.0F));
+
+                for (int code = 33; code <= 126; code++) {
+                    int   col     = code % 16;
+                    int   row     = code / 16;
+                    int   srcX    = col * cellW;
+                    int   srcY    = row * cellH;
+                    int   actualW = measureWidth(image, srcX, srcY, cellW, cellH);
+                    float advance = actualW + 1.0F;
+
+                    float u0 = (float) srcX / texW;
+                    float v0 = (float) srcY / texH;
+                    float u1 = (float) (srcX + cellW) / texW;
+                    float v1 = (float) (srcY + cellH) / texH;
+
+                    GLYPHS.put(code, new Glyph(u0, v0, u1, v1, cellW, cellH, 0.0F, 0.0F, advance));
+                }
+
+                texture = new DynamicTexture(image);
+                texture.setFilter(false, false);
             }
-        } catch (Throwable ignored) {
-            return null;
-        }
+        } catch (Throwable ignored) { }
     }
 
-    private static final class VanillaAsciiGlyphProvider implements GlyphProvider {
-        private final NativeImage              image;
-        private final Int2ObjectMap<GlyphInfo> glyphs = new Int2ObjectOpenHashMap<>();
-
-        VanillaAsciiGlyphProvider(NativeImage image) {
-            this.image = image;
-            int cellW = image.getWidth() / 16;
-            int cellH = image.getHeight() / 16;
-
-            glyphs.put(' ', (GlyphInfo.SpaceGlyphInfo) () -> 4.0F);
-
-            for (int code = 33; code <= 126; code++) {
-                int col  = code % 16;
-                int row  = code / 16;
-                int srcX = col * cellW;
-                int srcY = row * cellH;
-
-                int   actualW = measureWidth(image, srcX, srcY, cellW, cellH);
-                float advance = actualW + 1.0F;
-
-                glyphs.put(code, new GlyphInfo() {
-                    @Override public float getAdvance() { return advance; }
-
-                    @Nonnull @Override
-                    public BakedGlyph bake(@Nonnull Function<SheetGlyphInfo, BakedGlyph> sheetProcessor) {
-                        return sheetProcessor.apply(new SheetGlyphInfo() {
-                            @Override public int getPixelWidth()   { return cellW; }
-                            @Override public int getPixelHeight()  { return cellH; }
-                            @Override public float getOversample() { return 1.0F; }
-                            @Override public boolean isColored()   { return false; }
-
-                            @Override
-                            public void upload(int xOffset, int yOffset) {
-                                image.upload(0, xOffset, yOffset, srcX, srcY, cellW, cellH, false, false, false, false);
-                            }
-                        });
-                    }
-                });
-            }
-        }
-
-        private static int measureWidth(NativeImage img, int srcX, int srcY, int w, int h) {
-            for (int x = w - 1; x >= 0; x--) {
-                for (int y = 0; y < h; y++) {
-                    if ((img.getPixelRGBA(srcX + x, srcY + y) & 0xFF000000) != 0) {
-                        return x + 1;
-                    }
+    private static int measureWidth(NativeImage img, int srcX, int srcY, int w, int h) {
+        for (int x = w - 1; x >= 0; x--) {
+            for (int y = 0; y < h; y++) {
+                if ((img.getPixelRGBA(srcX + x, srcY + y) & 0xFF000000) != 0) {
+                    return x + 1;
                 }
             }
-            return 0;
         }
-
-        @Override public GlyphInfo getGlyph(int codePoint)    { return glyphs.get(codePoint); }
-        @Nonnull @Override public IntSet getSupportedGlyphs() { return glyphs.keySet(); }
-        @Override public void close()                         { image.close(); }
+        return 0;
     }
 }

@@ -10,7 +10,6 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.util.Mth;
 import net.minecraftforge.client.loading.ForgeLoadingOverlay;
 import net.minecraftforge.fml.earlydisplay.DisplayWindow;
 import org.joml.Matrix4f;
@@ -21,11 +20,10 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import ru.mousecray.mousecore.api.utils.MouseStaticData;
+import ru.mousecray.mousecore.api.utils.MouseMath;
 import ru.mousecray.mousecore.core.arch.load.LoadingBarRenderer;
 import ru.mousecray.mousecore.core.arch.load.LoadingFont;
 import ru.mousecray.mousecore.core.arch.load.MouseLoadProgress;
-import ru.mousecray.mousecore.core.arch.load.MouseLoadStage;
 
 @Mixin(ForgeLoadingOverlay.class)
 public abstract class ForgeLoadingOverlayMixin {
@@ -59,7 +57,7 @@ public abstract class ForgeLoadingOverlayMixin {
             return;
         }
 
-        float alpha = fadeouttimer >= 0.0F ? 1.0F - Mth.clamp(fadeouttimer, 0.0F, 1.0F) : 1.0F;
+        float alpha = fadeouttimer >= 0.0F ? 1.0F - MouseMath.clamp(fadeouttimer, 0.0F, 1.0F) : 1.0F;
 
         var   window   = minecraft.getWindow();
         int   fbWidth  = window.getWidth();
@@ -68,17 +66,16 @@ public abstract class ForgeLoadingOverlayMixin {
         int   theight  = displayWindow.context().height();
         float scale    = displayWindow.context().scale() * Math.min((float) fbWidth / twidth, (float) fbHeight / theight) / 2f;
 
-        float wtop    = Mth.clamp(fbHeight * 0.5f - scale * theight, 0, fbHeight);
-        float wbottom = Mth.clamp(fbHeight * 0.5f + scale * theight, 0, fbHeight);
+        float wtop    = MouseMath.clamp(fbHeight * 0.5f - scale * theight, 0, fbHeight);
+        float wbottom = MouseMath.clamp(fbHeight * 0.5f + scale * theight, 0, fbHeight);
 
         double guiScale        = window.getGuiScale();
         float  canvasTopGui    = (float) ((fbHeight - wbottom) / guiScale);
         float  canvasHeightGui = (float) ((wbottom - wtop) / guiScale);
 
         int x = (g.guiWidth() - LoadingBarRenderer.BAR_WIDTH) / 2;
-        int y = Math.round(canvasTopGui + canvasHeightGui * 0.085f);
+        int y = MouseMath.round(canvasTopGui + canvasHeightGui * 0.13f);
 
-        LoadingBarRenderer.drawProgress(g, x, y, MouseStaticData.MOUSECORE_MOD_NAME, MouseLoadProgress.get(MouseLoadStage.CORE), alpha);
-        LoadingBarRenderer.drawActivity(g, x, y + 18, MouseStaticData.MOUSECORE_MOD_NAME + " Mods", MouseLoadProgress.getCurrentMod(), alpha);
+        LoadingBarRenderer.draw(g, x, y, MouseLoadProgress.getDisplayMod(), MouseLoadProgress.getDisplayProgress(), alpha);
     }
 }

@@ -6,6 +6,7 @@
 package ru.mousecray.mousecore.api.utils;
 
 import net.minecraft.util.Mth;
+import ru.mousecray.mousecore.api.anno.Bridge;
 
 import javax.annotation.Nullable;
 import java.util.Arrays;
@@ -84,5 +85,13 @@ public final class MouseMath {
         return Mth.clamp(normalized, 0.0f, 1.0f);  // Constraint [0, 1]
     }
 
-    private MouseMath() { throw new UnsupportedOperationException("Cannot create utility class"); }
+    @Bridge public static float clamp(float x, float min, float max) { return Mth.clamp(x, min, max); }
+    @Bridge public static int round(float x)                         { return Math.round(x); }
+    @Bridge public static int min(int a, int b)                      { return Math.min(a, b); }
+    @Bridge public static float min(float a, float b)                { return Math.min(a, b); }
+    @Bridge public static float abs(float a)                         { return Math.abs(a); }
+
+    public static float clamp1f(float v)                             { return clamp(v, 0f, 1f); }
+
+    private MouseMath()                                              { throw new UnsupportedOperationException("Cannot create utility class"); }
 }
