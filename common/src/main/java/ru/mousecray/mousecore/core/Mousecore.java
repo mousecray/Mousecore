@@ -11,6 +11,7 @@ import ru.mousecray.mousecore.api.arch.content.MouseBlock;
 import ru.mousecray.mousecore.api.arch.content.MouseItem;
 import ru.mousecray.mousecore.api.arch.content.builtin.MouseDamages;
 import ru.mousecray.mousecore.api.arch.content.builtin.MouseEffects;
+import ru.mousecray.mousecore.api.arch.content.builtin.MousePackets;
 import ru.mousecray.mousecore.api.arch.content.builtin.MouseSounds;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
@@ -60,6 +61,7 @@ public final class Mousecore {
         ph.registerSounds(MouseStaticData.MOUSECORE_MOD_ID, MouseSounds::new);
         ph.registerEffects(MouseStaticData.MOUSECORE_MOD_ID, MouseEffects::new);
         ph.registerDamageTypes(MouseStaticData.MOUSECORE_MOD_ID, MouseDamages::new);
+        ph.registerPackets(MouseStaticData.MOUSECORE_MOD_ID, MousePackets::new);
     }
 
     public void instantiateAll(Collection<Class<?>> classes, MouseLogger logger) {

@@ -7,7 +7,11 @@
 
 package ru.mousecray.mousecore.platform;
 
+import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import ru.mousecray.mousecore.core.arch.content.MouseClientScreens;
 
 final class FabricClientExecutor {
     @SuppressWarnings("ConstantValue")
@@ -30,5 +34,10 @@ final class FabricClientExecutor {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getLanguageManager() == null) return null;
         return mc.getLanguageManager().getSelected();
+    }
+
+    static void openScreen(ResourceLocation id, byte[] bytes) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(bytes));
+        try { MouseClientScreens.open(id, buf); } finally { buf.release(); }
     }
 }

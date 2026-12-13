@@ -1,13 +1,12 @@
-/*
- * ***************************************************************************
+/*******************************************************************************
  * Copyright © 2026 mousecray
  * Licensed under the GNU Lesser General Public License, Version 3.0
- * **************************************************************************
- */
+ ******************************************************************************/
 
 package ru.mousecray.mousecore.platform;
 
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
@@ -18,7 +17,7 @@ import net.minecraftforge.fml.loading.FMLLoader;
 import net.minecraftforge.network.NetworkHooks;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import ru.mousecray.mousecore.MousecoreForge;
-import ru.mousecray.mousecore.api.arch.content.plug.PassMobEffect;
+import ru.mousecray.mousecore.api.arch.content.PassMobEffect;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseParticleContext;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseRendererContext;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseScreenContext;
@@ -41,10 +40,13 @@ import ru.mousecray.mousecore.arch.ctx.common.*;
 import ru.mousecray.mousecore.arch.ctx.server.ForgeCommandContext;
 import ru.mousecray.mousecore.arch.ctx.server.ForgeServerLifecycleContext;
 import ru.mousecray.mousecore.arch.net.ForgePacketSender;
+import ru.mousecray.mousecore.core.arch.load.MouseAutoRegister;
+import ru.mousecray.mousecore.core.arch.load.MouseDamageContextImpl;
 import ru.mousecray.mousecore.event.ForgeClientEvents;
 import ru.mousecray.mousecore.event.ForgeModLifecycleEvents;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -80,7 +82,8 @@ public class ForgePlatformHelper extends PlatformHelper {
         return true;
     }
 
-    @Nonnull @Override
+    @Nonnull
+    @Override
     public String getGameLocale() {
         if (isClientSide()) {
             String clientLang = ForgeClientExecutor.getLanguage();
@@ -89,11 +92,17 @@ public class ForgePlatformHelper extends PlatformHelper {
         return Locale.getDefault().toString().toLowerCase(Locale.ROOT);
     }
 
-    @Override public MouseBlockContext createBlockContext(String modId) { return new ForgeBlockContext(modId, MousecoreForge.getModBus()); }
-    @Override public MouseItemContext createItemContext(String modId)   { return new ForgeItemContext(modId, MousecoreForge.getModBus()); }
-    @Override
-    public MouseEntityContext createEntityContext(String modId) { return new ForgeEntityContext(modId, MousecoreForge.getModBus()); }
-    @Override public MousePacketContext createPacketContext(String modId) { return new ForgePacketContext(modId, packetSender); }
+    // ======================== CONTEXT FACTORIES ========================
+
+    @Override public MouseBlockContext createBlockContext(String modId)             { return new ForgeBlockContext(modId, MousecoreForge.getModBus()); }
+    @Override public MouseItemContext createItemContext(String modId)               { return new ForgeItemContext(modId, MousecoreForge.getModBus()); }
+    @Override public MouseEntityContext createEntityContext(String modId)           { return new ForgeEntityContext(modId, MousecoreForge.getModBus()); }
+    @Override public MouseSoundContext createSoundContext(String modId)             { return new ForgeSoundContext(modId, MousecoreForge.getModBus()); }
+    @Override public MouseEffectContext createEffectContext(String modId)           { return new ForgeEffectContext(modId, MousecoreForge.getModBus()); }
+    @Override public MouseCreativeTabContext createCreativeTabContext(String modId) { return new ForgeCreativeTabContext(modId, MousecoreForge.getModBus()); }
+    @Override public MouseMenuContext createMenuContext(String modId)               { return new ForgeMenuContext(modId, MousecoreForge.getModBus()); }
+    @Override public MouseDamageContext createDamageContext(String modId)           { return new MouseDamageContextImpl(modId); }
+    @Override public MousePacketContext createPacketContext(String modId)           { return new ForgePacketContext(modId, packetSender); }
 
     @Override
     public MouseRendererContext createRendererContext(String modId) {
@@ -115,39 +124,81 @@ public class ForgePlatformHelper extends PlatformHelper {
 
     @Override public MouseCommandContext createCommandContext(String modId)                 { return new ForgeCommandContext(modId); }
     @Override public MouseServerLifecycleContext createServerLifecycleContext(String modId) { return new ForgeServerLifecycleContext(modId); }
-
     @Override public MousePacketSender getPacketSender()                                    { return packetSender; }
 
-    private void requireClient() {
-        if (!isClientSide()) throw new IllegalStateException("Client-only context requested on a dedicated server");
+    @Override
+    public PassMobEffect createPassMobEffect() {
+        return new ForgePassMobEffect();
     }
 
-    @Override
-    public void registerBlocks(String modId, Supplier<MouseBlockLoader> loaderSupplier) {
-        ForgeModLifecycleEvents.queueBlocks(modId, loaderSupplier);
-    }
+    // ======================== REGISTRATION SCHEDULING ========================
 
-    @Override
-    public void registerItems(String modId, Supplier<MouseItemLoader> loaderSupplier) {
-        ForgeModLifecycleEvents.queueItems(modId, loaderSupplier);
-    }
-
-    @Override
-    public void registerEntities(String modId, Supplier<MouseEntityLoader> loaderSupplier) {
-        ForgeModLifecycleEvents.queueEntities(modId, loaderSupplier);
-    }
-
-    @Override public MouseSoundContext createSoundContext(String modId)             { return new ForgeSoundContext(modId, MousecoreForge.getModBus()); }
-    @Override public MouseEffectContext createEffectContext(String modId)           { return new ForgeEffectContext(modId, MousecoreForge.getModBus()); }
-    @Override public MouseCreativeTabContext createCreativeTabContext(String modId) { return new ForgeCreativeTabContext(modId, MousecoreForge.getModBus()); }
-
-    @Override
-    public MouseMenuContext createMenuContext(String modId) { return new ForgeMenuContext(modId, MousecoreForge.getModBus()); }
-
+    @Override public void registerBlocks(String modId, Supplier<MouseBlockLoader> s)             { ForgeModLifecycleEvents.queueBlocks(modId, s); }
+    @Override public void registerItems(String modId, Supplier<MouseItemLoader> s)               { ForgeModLifecycleEvents.queueItems(modId, s); }
+    @Override public void registerEntities(String modId, Supplier<MouseEntityLoader> s)          { ForgeModLifecycleEvents.queueEntities(modId, s); }
     @Override public void registerSounds(String modId, Supplier<MouseSoundLoader> s)             { ForgeModLifecycleEvents.queueSounds(modId, s); }
     @Override public void registerEffects(String modId, Supplier<MouseEffectLoader> s)           { ForgeModLifecycleEvents.queueEffects(modId, s); }
     @Override public void registerCreativeTabs(String modId, Supplier<MouseCreativeTabLoader> s) { ForgeModLifecycleEvents.queueTabs(modId, s); }
     @Override public void registerMenus(String modId, Supplier<MouseMenuLoader> s)               { ForgeModLifecycleEvents.queueMenus(modId, s); }
+
+    @Override
+    public void registerDamageTypes(String modId, Supplier<MouseDamageLoader> loaderSupplier) {
+        MouseDamageLoader loader = loaderSupplier.get();
+        if (loader != null) {
+            MouseDamageContext ctx = createDamageContext(modId);
+            loader.create(ctx);
+            MouseAutoRegister.damageTypes(ctx, loader);
+        }
+    }
+
+    @Override
+    public void registerPackets(String modId, Supplier<MousePacketLoader> loaderSupplier) {
+        MousePacketLoader loader = loaderSupplier.get();
+        if (loader != null) {
+            loader.create(createPacketContext(modId));
+        }
+    }
+
+    @Override
+    public void registerRenderers(String modId, Supplier<MouseRendererLoader> loaderSupplier) {
+        requireClient();
+        ForgeClientEvents.queueRendererLoader(() -> {
+            MouseRendererLoader loader = loaderSupplier.get();
+            if (loader != null) loader.create(createRendererContext(modId));
+        });
+    }
+
+    @Override
+    public void registerScreens(String modId, Supplier<MouseScreenLoader> loaderSupplier) {
+        requireClient();
+        ForgeClientEvents.queueScreenLoader(() -> {
+            MouseScreenLoader loader = loaderSupplier.get();
+            if (loader != null) loader.create(createScreenContext(modId));
+        });
+    }
+
+    @Override
+    public void registerParticles(String modId, Supplier<MouseParticleLoader> loaderSupplier) {
+        requireClient();
+        ForgeClientEvents.queueParticleLoader(() -> {
+            MouseParticleLoader loader = loaderSupplier.get();
+            if (loader != null) loader.create(createParticleContext(modId));
+        });
+    }
+
+    @Override
+    public void registerCommands(String modId, Supplier<MouseCommandLoader> loaderSupplier) {
+        MouseCommandLoader loader = loaderSupplier.get();
+        if (loader != null) {
+            loader.create(createCommandContext(modId));
+        }
+    }
+
+    @Override
+    public void registerServerLifecycle(String modId, Supplier<MouseServerLifecycleLoader> loaderSupplier) {
+        MouseServerLifecycleLoader loader = loaderSupplier.get();
+        if (loader != null) loader.create(createServerLifecycleContext(modId));
+    }
 
     @Override
     public void openExtendedMenu(ServerPlayer player, MenuProvider provider, Consumer<FriendlyByteBuf> extraDataWriter) {
@@ -155,52 +206,13 @@ public class ForgePlatformHelper extends PlatformHelper {
     }
 
     @Override
-    public void registerPackets(String modId, Supplier<MousePacketLoader> s) {
-        var loader = s.get();
-        if (loader != null) loader.create(createPacketContext(modId));
-    }
-
-    @Override
-    public void registerRenderers(String modId, Supplier<MouseRendererLoader> s) {
+    public void openScreen(ResourceLocation id, @Nullable Consumer<FriendlyByteBuf> extraDataWriter) {
         requireClient();
-        ForgeClientEvents.queueRendererLoader(() -> {
-            var loader = s.get();
-            if (loader != null) loader.create(createRendererContext(modId));
-        });
+        byte[] bytes = encodeExtraData(extraDataWriter);
+        executeOnClient(() -> ForgeClientExecutor.openScreen(id, bytes));
     }
 
-    @Override
-    public void registerScreens(String modId, Supplier<MouseScreenLoader> s) {
-        requireClient();
-        ForgeClientEvents.queueScreenLoader(() -> {
-            var loader = s.get();
-            if (loader != null) loader.create(createScreenContext(modId));
-        });
-    }
-
-    @Override
-    public void registerParticles(String modId, Supplier<MouseParticleLoader> s) {
-        requireClient();
-        ForgeClientEvents.queueParticleLoader(() -> {
-            var loader = s.get();
-            if (loader != null) loader.create(createParticleContext(modId));
-        });
-    }
-
-    @Override
-    public void registerCommands(String modId, Supplier<MouseCommandLoader> s) {
-        var loader = s.get();
-        if (loader != null) loader.create(createCommandContext(modId));
-    }
-
-    @Override
-    public void registerServerLifecycle(String modId, Supplier<MouseServerLifecycleLoader> s) {
-        var loader = s.get();
-        if (loader != null) loader.create(createServerLifecycleContext(modId));
-    }
-
-    @Override
-    public PassMobEffect createPassMobEffect() {
-        return new ForgePassMobEffect();
+    private void requireClient() {
+        if (!isClientSide()) throw new IllegalStateException("Client-only context/action requested on a dedicated server");
     }
 }

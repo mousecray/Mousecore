@@ -1,9 +1,7 @@
-/*
- * ***************************************************************************
+/*******************************************************************************
  * Copyright © 2026 mousecray
  * Licensed under the GNU Lesser General Public License, Version 3.0
- * **************************************************************************
- */
+ ******************************************************************************/
 
 package ru.mousecray.mousecore.platform;
 
@@ -12,6 +10,7 @@ import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
@@ -41,6 +40,7 @@ import ru.mousecray.mousecore.arch.ctx.server.FabricCommandContext;
 import ru.mousecray.mousecore.arch.ctx.server.FabricServerLifecycleContext;
 import ru.mousecray.mousecore.arch.net.FabricPacketSender;
 import ru.mousecray.mousecore.core.arch.load.MouseAutoRegister;
+import ru.mousecray.mousecore.core.arch.load.MouseDamageContextImpl;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -51,19 +51,26 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class FabricPlatformHelper extends PlatformHelper {
-    private static volatile MinecraftServer    currentServer;
-    private final           FabricPacketSender packetSender      = new FabricPacketSender();
-    private static final    List<Runnable>     CLIENT_INIT_TASKS = new CopyOnWriteArrayList<>();
-    private static volatile boolean            clientInitialized = false;
+    private static final    List<Runnable>  CLIENT_INIT_TASKS = new CopyOnWriteArrayList<>();
+    private static volatile boolean         clientInitialized = false;
+    private static volatile MinecraftServer currentServer;
+
+    private final FabricPacketSender packetSender = new FabricPacketSender();
 
     public static void setCurrentServer(@Nullable MinecraftServer server) { currentServer = server; }
 
-    @Override public String getPlatformName()                             { return "Fabric"; }
-    @Override public boolean isModLoaded(String modId)                    { return FabricLoader.getInstance().isModLoaded(modId); }
-    @Override public boolean isDevelopmentEnvironment()                   { return FabricLoader.getInstance().isDevelopmentEnvironment(); }
-    @Override public boolean isClientSide()                               { return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT; }
-    @Override public boolean isServerRunning()                            { return currentServer != null; }
-    @Override public boolean isOnClientThread()                           { return isClientSide() && FabricClientExecutor.isOnClientThread(); }
+    public static void flushClientInitTasks() {
+        clientInitialized = true;
+        for (Runnable task : CLIENT_INIT_TASKS) task.run();
+        CLIENT_INIT_TASKS.clear();
+    }
+
+    @Override public String getPlatformName()           { return "Fabric"; }
+    @Override public boolean isModLoaded(String modId)  { return FabricLoader.getInstance().isModLoaded(modId); }
+    @Override public boolean isDevelopmentEnvironment() { return FabricLoader.getInstance().isDevelopmentEnvironment(); }
+    @Override public boolean isClientSide()             { return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT; }
+    @Override public boolean isServerRunning()          { return currentServer != null; }
+    @Override public boolean isOnClientThread()         { return isClientSide() && FabricClientExecutor.isOnClientThread(); }
 
     @Override
     public boolean isOnServerThread() {
@@ -86,7 +93,8 @@ public class FabricPlatformHelper extends PlatformHelper {
         return true;
     }
 
-    @Nonnull @Override
+    @Nonnull
+    @Override
     public @NotNull String getGameLocale() {
         if (isClientSide()) {
             String clientLang = FabricClientExecutor.getLanguage();
@@ -95,10 +103,17 @@ public class FabricPlatformHelper extends PlatformHelper {
         return Locale.getDefault().toString().toLowerCase(Locale.ROOT);
     }
 
-    @Override public MouseBlockContext createBlockContext(String modId)   { return new FabricBlockContext(modId); }
-    @Override public MouseItemContext createItemContext(String modId)     { return new FabricItemContext(modId); }
-    @Override public MouseEntityContext createEntityContext(String modId) { return new FabricEntityContext(modId); }
-    @Override public MousePacketContext createPacketContext(String modId) { return new FabricPacketContext(modId, packetSender); }
+    // ======================== CONTEXT FACTORIES ========================
+
+    @Override public MouseBlockContext createBlockContext(String modId)             { return new FabricBlockContext(modId); }
+    @Override public MouseItemContext createItemContext(String modId)               { return new FabricItemContext(modId); }
+    @Override public MouseEntityContext createEntityContext(String modId)           { return new FabricEntityContext(modId); }
+    @Override public MouseSoundContext createSoundContext(String modId)             { return new FabricSoundContext(modId); }
+    @Override public MouseEffectContext createEffectContext(String modId)           { return new FabricEffectContext(modId); }
+    @Override public MouseCreativeTabContext createCreativeTabContext(String modId) { return new FabricCreativeTabContext(modId); }
+    @Override public MouseMenuContext createMenuContext(String modId)               { return new FabricMenuContext(modId); }
+    @Override public MouseDamageContext createDamageContext(String modId)           { return new MouseDamageContextImpl(modId); }
+    @Override public MousePacketContext createPacketContext(String modId)           { return new FabricPacketContext(modId, packetSender); }
 
     @Override
     public MouseRendererContext createRendererContext(String modId) {
@@ -120,12 +135,9 @@ public class FabricPlatformHelper extends PlatformHelper {
 
     @Override public MouseCommandContext createCommandContext(String modId)                 { return new FabricCommandContext(modId); }
     @Override public MouseServerLifecycleContext createServerLifecycleContext(String modId) { return new FabricServerLifecycleContext(modId); }
-
     @Override public MousePacketSender getPacketSender()                                    { return packetSender; }
 
-    private void requireClient() {
-        if (!isClientSide()) throw new IllegalStateException("Client-only context requested on a dedicated server");
-    }
+    // ======================== REGISTRATION SCHEDULING ========================
 
     @Override
     public void registerBlocks(String modId, Supplier<MouseBlockLoader> loaderSupplier) {
@@ -156,11 +168,6 @@ public class FabricPlatformHelper extends PlatformHelper {
             MouseAutoRegister.entities(ctx, loader);
         }
     }
-
-    @Override public MouseSoundContext createSoundContext(String modId)             { return new FabricSoundContext(modId); }
-    @Override public MouseEffectContext createEffectContext(String modId)           { return new FabricEffectContext(modId); }
-    @Override public MouseCreativeTabContext createCreativeTabContext(String modId) { return new FabricCreativeTabContext(modId); }
-    @Override public MouseMenuContext createMenuContext(String modId)               { return new FabricMenuContext(modId); }
 
     @Override
     public void registerSounds(String modId, Supplier<MouseSoundLoader> loaderSupplier) {
@@ -201,20 +208,79 @@ public class FabricPlatformHelper extends PlatformHelper {
     }
 
     @Override
+    public void registerDamageTypes(String modId, Supplier<MouseDamageLoader> loaderSupplier) {
+        MouseDamageLoader loader = loaderSupplier.get();
+        if (loader != null) {
+            MouseDamageContext ctx = createDamageContext(modId);
+            loader.create(ctx);
+            MouseAutoRegister.damageTypes(ctx, loader);
+        }
+    }
+
+    @Override
+    public void registerPackets(String modId, Supplier<MousePacketLoader> loaderSupplier) {
+        MousePacketLoader loader = loaderSupplier.get();
+        if (loader != null) {
+            loader.create(createPacketContext(modId));
+        }
+    }
+
+    @Override
+    public void registerRenderers(String modId, Supplier<MouseRendererLoader> loaderSupplier) {
+        runOnClientInit(() -> {
+            MouseRendererLoader loader = loaderSupplier.get();
+            if (loader != null) loader.create(createRendererContext(modId));
+        });
+    }
+
+    @Override
+    public void registerScreens(String modId, Supplier<MouseScreenLoader> loaderSupplier) {
+        runOnClientInit(() -> {
+            MouseScreenLoader loader = loaderSupplier.get();
+            if (loader != null) loader.create(createScreenContext(modId));
+        });
+    }
+
+    @Override
+    public void registerParticles(String modId, Supplier<MouseParticleLoader> loaderSupplier) {
+        runOnClientInit(() -> {
+            MouseParticleLoader loader = loaderSupplier.get();
+            if (loader != null) loader.create(createParticleContext(modId));
+        });
+    }
+
+    @Override
+    public void registerCommands(String modId, Supplier<MouseCommandLoader> loaderSupplier) {
+        MouseCommandLoader loader = loaderSupplier.get();
+        if (loader != null) {
+            loader.create(createCommandContext(modId));
+        }
+    }
+
+    @Override
+    public void registerServerLifecycle(String modId, Supplier<MouseServerLifecycleLoader> loaderSupplier) {
+        MouseServerLifecycleLoader loader = loaderSupplier.get();
+        if (loader != null) {
+            loader.create(createServerLifecycleContext(modId));
+        }
+    }
+
+    @Override
     public void openExtendedMenu(ServerPlayer player, MenuProvider provider, Consumer<FriendlyByteBuf> extraDataWriter) {
         player.openMenu(new ExtendedScreenHandlerFactory() {
             @Override public void writeScreenOpeningData(ServerPlayer p, FriendlyByteBuf buf) { extraDataWriter.accept(buf); }
             @Nonnull @Override public Component getDisplayName()                              { return provider.getDisplayName(); }
 
             @Nullable @Override
-            public AbstractContainerMenu createMenu(int syncId, @Nonnull Inventory inv, Player p) { return provider.createMenu(syncId, inv, p); }
+            public AbstractContainerMenu createMenu(int syncId, @Nonnull Inventory inv, @Nonnull Player p) { return provider.createMenu(syncId, inv, p); }
         });
     }
 
-    public static void flushClientInitTasks() {
-        clientInitialized = true;
-        for (Runnable task : CLIENT_INIT_TASKS) task.run();
-        CLIENT_INIT_TASKS.clear();
+    @Override
+    public void openScreen(ResourceLocation id, @Nullable Consumer<FriendlyByteBuf> extraDataWriter) {
+        requireClient();
+        byte[] bytes = encodeExtraData(extraDataWriter);
+        executeOnClient(() -> FabricClientExecutor.openScreen(id, bytes));
     }
 
     private void runOnClientInit(Runnable task) {
@@ -223,45 +289,7 @@ public class FabricPlatformHelper extends PlatformHelper {
         else CLIENT_INIT_TASKS.add(task);
     }
 
-    @Override
-    public void registerPackets(String modId, Supplier<MousePacketLoader> s) {
-        var loader = s.get();
-        if (loader != null) loader.create(createPacketContext(modId));
-    }
-
-    @Override
-    public void registerRenderers(String modId, Supplier<MouseRendererLoader> s) {
-        runOnClientInit(() -> {
-            var loader = s.get();
-            if (loader != null) loader.create(createRendererContext(modId));
-        });
-    }
-
-    @Override
-    public void registerScreens(String modId, Supplier<MouseScreenLoader> s) {
-        runOnClientInit(() -> {
-            var loader = s.get();
-            if (loader != null) loader.create(createScreenContext(modId));
-        });
-    }
-
-    @Override
-    public void registerParticles(String modId, Supplier<MouseParticleLoader> s) {
-        runOnClientInit(() -> {
-            var loader = s.get();
-            if (loader != null) loader.create(createParticleContext(modId));
-        });
-    }
-
-    @Override
-    public void registerCommands(String modId, Supplier<MouseCommandLoader> s) {
-        var loader = s.get();
-        if (loader != null) loader.create(createCommandContext(modId));
-    }
-
-    @Override
-    public void registerServerLifecycle(String modId, Supplier<MouseServerLifecycleLoader> s) {
-        var loader = s.get();
-        if (loader != null) loader.create(createServerLifecycleContext(modId));
+    private void requireClient() {
+        if (!isClientSide()) throw new IllegalStateException("Client-only context/action requested on a dedicated server");
     }
 }

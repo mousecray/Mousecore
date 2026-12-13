@@ -1,9 +1,7 @@
-/*
- * ***************************************************************************
+/*******************************************************************************
  * Copyright © 2026 mousecray
  * Licensed under the GNU Lesser General Public License, Version 3.0
- * **************************************************************************
- */
+ ******************************************************************************/
 
 package ru.mousecray.mousecore.event;
 
@@ -23,19 +21,24 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public final class ForgeModLifecycleEvents {
-    private static final List<ModEntry<MouseBlockLoader>>       BLOCK_LOADERS       = new CopyOnWriteArrayList<>();
-    private static final List<ModEntry<MouseItemLoader>>        ITEM_LOADERS        = new CopyOnWriteArrayList<>();
-    private static final List<ModEntry<MouseEntityLoader>>      ENTITY_LOADERS      = new CopyOnWriteArrayList<>();
-    private static final List<Consumer<RegisterEvent>>          PENDING_BLOCK_ITEMS = new CopyOnWriteArrayList<>();
-    private static final List<ModEntry<MouseSoundLoader>>       SOUND_LOADERS       = new CopyOnWriteArrayList<>();
-    private static final List<ModEntry<MouseEffectLoader>>      EFFECT_LOADERS      = new CopyOnWriteArrayList<>();
-    private static final List<ModEntry<MouseCreativeTabLoader>> TAB_LOADERS         = new CopyOnWriteArrayList<>();
-    private static final List<ModEntry<MouseMenuLoader>>        MENU_LOADERS        = new CopyOnWriteArrayList<>();
-    private static final List<Consumer<RegisterEvent>>          PENDING_POTIONS     = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseBlockLoader>>       BLOCK_LOADERS  = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseItemLoader>>        ITEM_LOADERS   = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseEntityLoader>>      ENTITY_LOADERS = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseSoundLoader>>       SOUND_LOADERS  = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseEffectLoader>>      EFFECT_LOADERS = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseCreativeTabLoader>> TAB_LOADERS    = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseMenuLoader>>        MENU_LOADERS   = new CopyOnWriteArrayList<>();
 
-    public static void queueBlocks(String modId, Supplier<MouseBlockLoader> supplier)    { BLOCK_LOADERS.add(new ModEntry<>(modId, supplier)); }
-    public static void queueItems(String modId, Supplier<MouseItemLoader> supplier)      { ITEM_LOADERS.add(new ModEntry<>(modId, supplier)); }
-    public static void queueEntities(String modId, Supplier<MouseEntityLoader> supplier) { ENTITY_LOADERS.add(new ModEntry<>(modId, supplier)); }
+    private static final List<Consumer<RegisterEvent>> PENDING_BLOCK_ITEMS = new CopyOnWriteArrayList<>();
+    private static final List<Consumer<RegisterEvent>> PENDING_POTIONS     = new CopyOnWriteArrayList<>();
+
+    public static void queueBlocks(String modId, Supplier<MouseBlockLoader> s)     { BLOCK_LOADERS.add(new ModEntry<>(modId, s)); }
+    public static void queueItems(String modId, Supplier<MouseItemLoader> s)       { ITEM_LOADERS.add(new ModEntry<>(modId, s)); }
+    public static void queueEntities(String modId, Supplier<MouseEntityLoader> s)  { ENTITY_LOADERS.add(new ModEntry<>(modId, s)); }
+    public static void queueSounds(String modId, Supplier<MouseSoundLoader> s)     { SOUND_LOADERS.add(new ModEntry<>(modId, s)); }
+    public static void queueEffects(String modId, Supplier<MouseEffectLoader> s)   { EFFECT_LOADERS.add(new ModEntry<>(modId, s)); }
+    public static void queueTabs(String modId, Supplier<MouseCreativeTabLoader> s) { TAB_LOADERS.add(new ModEntry<>(modId, s)); }
+    public static void queueMenus(String modId, Supplier<MouseMenuLoader> s)       { MENU_LOADERS.add(new ModEntry<>(modId, s)); }
 
     @SubscribeEvent
     public void onRegister(RegisterEvent event) {
@@ -120,11 +123,6 @@ public final class ForgeModLifecycleEvents {
     public void onLoadComplete(FMLLoadCompleteEvent event) {
         MouseLoadProgress.finishAllMods();
     }
-
-    public static void queueSounds(String modId, Supplier<MouseSoundLoader> s)     { SOUND_LOADERS.add(new ModEntry<>(modId, s)); }
-    public static void queueEffects(String modId, Supplier<MouseEffectLoader> s)   { EFFECT_LOADERS.add(new ModEntry<>(modId, s)); }
-    public static void queueTabs(String modId, Supplier<MouseCreativeTabLoader> s) { TAB_LOADERS.add(new ModEntry<>(modId, s)); }
-    public static void queueMenus(String modId, Supplier<MouseMenuLoader> s)       { MENU_LOADERS.add(new ModEntry<>(modId, s)); }
 
     private record ModEntry<T>(String modId, Supplier<T> supplier) { }
 }

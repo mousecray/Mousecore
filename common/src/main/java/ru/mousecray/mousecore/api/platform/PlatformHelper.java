@@ -7,10 +7,13 @@
 
 package ru.mousecray.mousecore.api.platform;
 
+import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
-import ru.mousecray.mousecore.api.arch.content.plug.PassMobEffect;
+import ru.mousecray.mousecore.api.arch.content.PassMobEffect;
+import ru.mousecray.mousecore.api.arch.content.builtin.MousePackets;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseParticleContext;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseRendererContext;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseScreenContext;
@@ -24,9 +27,8 @@ import ru.mousecray.mousecore.api.arch.loader.common.*;
 import ru.mousecray.mousecore.api.arch.loader.server.MouseCommandLoader;
 import ru.mousecray.mousecore.api.arch.loader.server.MouseServerLifecycleLoader;
 import ru.mousecray.mousecore.api.arch.net.MousePacketSender;
+import ru.mousecray.mousecore.api.arch.net.builtin.OpenClientScreenPacket;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
-import ru.mousecray.mousecore.core.arch.load.MouseAutoRegister;
-import ru.mousecray.mousecore.core.arch.load.MouseDamageContextImpl;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -443,9 +445,7 @@ public abstract class PlatformHelper {
      * @return a fresh damage context bound to the given mod; never {@code null}
      * @see MouseDamageContext
      */
-    public MouseDamageContext createDamageContext(String modId) {
-        return new MouseDamageContextImpl(modId);
-    }
+    public abstract MouseDamageContext createDamageContext(String modId);
 
     /**
      * Schedules or immediately executes block registration for the given mod.
@@ -535,27 +535,6 @@ public abstract class PlatformHelper {
     public abstract void registerMenus(String modId, Supplier<MouseMenuLoader> loaderSupplier);
 
     /**
-     * Registers damage types and binds them to {@link ru.mousecray.mousecore.api.arch.utils.MouseDamageSources}
-     * for the given mod.
-     *
-     * <p>Executes {@link MouseDamageLoader#create(MouseDamageContext)} followed by
-     * {@link ru.mousecray.mousecore.core.arch.load.MouseAutoRegister#damageTypes}. Safe to run
-     * during mod construction on all platforms because {@link net.minecraft.world.damagesource.DamageType}
-     * instances do not access frozen registries upon construction.</p>
-     *
-     * @param modId          the mod identifier; must not be {@code null} or empty
-     * @param loaderSupplier supplier providing the damage loader, or {@code null} if unused; must not be {@code null}
-     */
-    public void registerDamageTypes(String modId, Supplier<MouseDamageLoader> loaderSupplier) {
-        MouseDamageLoader loader = loaderSupplier.get();
-        if (loader != null) {
-            MouseDamageContext ctx = createDamageContext(modId);
-            loader.create(ctx);
-            MouseAutoRegister.damageTypes(ctx, loader);
-        }
-    }
-
-    /**
      * Registers network packets for the given mod using the platform's packet context.
      *
      * @param modId          the mod identifier; must not be {@code null} or empty
@@ -640,4 +619,81 @@ public abstract class PlatformHelper {
      * @return a new {@link PassMobEffect} instance; never {@code null}
      */
     public PassMobEffect createPassMobEffect() { return new PassMobEffect(); }
+
+    /**
+     * Registers damage types and binds them to {@link ru.mousecray.mousecore.api.arch.utils.MouseDamageSources}
+     * for the given mod.
+     *
+     * <p>Executes {@link MouseDamageLoader#create(MouseDamageContext)} followed by automatic
+     * field registration. Safe to invoke during mod construction on all platforms because
+     * {@link net.minecraft.world.damagesource.DamageType} instances do not access frozen
+     * registries upon construction.</p>
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the damage loader, or {@code null} if unused; must not be {@code null}
+     */
+    public abstract void registerDamageTypes(String modId, Supplier<MouseDamageLoader> loaderSupplier);
+
+    /**
+     * Opens a registered plain (non-container) screen on the client side.
+     *
+     * <p>The screen must have been previously registered via
+     * {@link MouseScreenContext#createScreen(ResourceLocation, java.util.function.Supplier)} or
+     * {@link MouseScreenContext#createScreen(ResourceLocation, java.util.function.Function)}.
+     * Safe to invoke from common code within a client-side check ({@code level.isClientSide()}),
+     * without referencing any client-only classes.</p>
+     *
+     * @param id the screen identifier; must not be {@code null}
+     * @throws IllegalStateException if called on a dedicated server
+     */
+    public void openScreen(ResourceLocation id) { openScreen(id, null); }
+
+    /**
+     * Opens a registered plain (non-container) screen on the client side, writing custom
+     * initialization arguments into a buffer passed to the screen factory.
+     *
+     * <p>If called from a non-main thread, execution is automatically scheduled onto the
+     * client main thread via {@link #executeOnClient(Runnable)}.</p>
+     *
+     * @param id              the screen identifier; must not be {@code null}
+     * @param extraDataWriter optional callback writing opening data into the buffer, or {@code null}
+     * @throws IllegalStateException if called on a dedicated server
+     */
+    public abstract void openScreen(ResourceLocation id, @Nullable Consumer<FriendlyByteBuf> extraDataWriter);
+
+    /**
+     * Instructs the specified player's client to open a registered plain (non-container) screen.
+     *
+     * <p>Transmits {@link MousePackets#OPEN_CLIENT_SCREEN_ID} to {@code player}.</p>
+     *
+     * @param player the target server player; must not be {@code null}
+     * @param id     the screen identifier; must not be {@code null}
+     */
+    public void openClientScreen(ServerPlayer player, ResourceLocation id) { openClientScreen(player, id, null); }
+
+    /**
+     * Instructs the specified player's client to open a registered plain (non-container) screen,
+     * transmitting custom initialization data inside a {@link FriendlyByteBuf}.
+     *
+     * @param player          the target server player; must not be {@code null}
+     * @param id              the screen identifier; must not be {@code null}
+     * @param extraDataWriter optional callback writing opening data into the buffer, or {@code null}
+     */
+    public void openClientScreen(ServerPlayer player, ResourceLocation id, @Nullable Consumer<FriendlyByteBuf> extraDataWriter) {
+        byte[] bytes = encodeExtraData(extraDataWriter);
+        getPacketSender().sendToPlayer(player, MousePackets.OPEN_CLIENT_SCREEN_ID, new OpenClientScreenPacket(id, bytes));
+    }
+
+    protected static byte[] encodeExtraData(@Nullable Consumer<FriendlyByteBuf> extraDataWriter) {
+        if (extraDataWriter == null) return new byte[0];
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            extraDataWriter.accept(buf);
+            byte[] bytes = new byte[buf.readableBytes()];
+            buf.readBytes(bytes);
+            return bytes;
+        } finally {
+            buf.release();
+        }
+    }
 }

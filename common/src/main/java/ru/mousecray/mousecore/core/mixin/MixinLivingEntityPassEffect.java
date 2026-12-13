@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import ru.mousecray.mousecore.api.arch.content.plug.PassMobEffect;
+import ru.mousecray.mousecore.api.arch.content.PassMobEffect;
 
 @Mixin(LivingEntity.class)
 public abstract class MixinLivingEntityPassEffect {

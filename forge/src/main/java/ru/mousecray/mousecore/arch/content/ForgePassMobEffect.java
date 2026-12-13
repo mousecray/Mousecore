@@ -9,7 +9,7 @@ package ru.mousecray.mousecore.arch.content;
 
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraftforge.client.extensions.common.IClientMobEffectExtensions;
-import ru.mousecray.mousecore.api.arch.content.plug.PassMobEffect;
+import ru.mousecray.mousecore.api.arch.content.PassMobEffect;
 
 import java.util.function.Consumer;
 
