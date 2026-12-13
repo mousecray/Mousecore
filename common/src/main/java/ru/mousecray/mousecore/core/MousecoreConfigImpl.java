@@ -76,7 +76,7 @@ public class MousecoreConfigImpl extends MousecoreConfig {
                 //@formatter:off
         .create(modId, Const.FILE_GENERAL_NAME, folderName, logger)
             .setAutoDisable()
-            .setSchemaVersion(CONFIG_VERSION)
+            .setSchemaVersion(getConfigVersion())
 
             .createDictionary()
                 .setDefaults()
@@ -284,8 +284,6 @@ public class MousecoreConfigImpl extends MousecoreConfig {
         .buildConfig();
         //@formatter:on
     }
-
-    @Override public MouseConfig getInternal() { return internal; }
 
     private static class Const {
         static final String FILE_GENERAL_NAME = "general";
