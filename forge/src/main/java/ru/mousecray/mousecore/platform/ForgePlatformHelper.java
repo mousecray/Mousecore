@@ -18,6 +18,7 @@ import net.minecraftforge.fml.loading.FMLLoader;
 import net.minecraftforge.network.NetworkHooks;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import ru.mousecray.mousecore.MousecoreForge;
+import ru.mousecray.mousecore.api.arch.content.plug.PassMobEffect;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseParticleContext;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseRendererContext;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseScreenContext;
@@ -32,6 +33,7 @@ import ru.mousecray.mousecore.api.arch.loader.server.MouseCommandLoader;
 import ru.mousecray.mousecore.api.arch.loader.server.MouseServerLifecycleLoader;
 import ru.mousecray.mousecore.api.arch.net.MousePacketSender;
 import ru.mousecray.mousecore.api.platform.PlatformHelper;
+import ru.mousecray.mousecore.arch.content.ForgePassMobEffect;
 import ru.mousecray.mousecore.arch.ctx.client.ForgeParticleContext;
 import ru.mousecray.mousecore.arch.ctx.client.ForgeRendererContext;
 import ru.mousecray.mousecore.arch.ctx.client.ForgeScreenContext;
@@ -195,5 +197,10 @@ public class ForgePlatformHelper extends PlatformHelper {
     public void registerServerLifecycle(String modId, Supplier<MouseServerLifecycleLoader> s) {
         var loader = s.get();
         if (loader != null) loader.create(createServerLifecycleContext(modId));
+    }
+
+    @Override
+    public PassMobEffect createPassMobEffect() {
+        return new ForgePassMobEffect();
     }
 }

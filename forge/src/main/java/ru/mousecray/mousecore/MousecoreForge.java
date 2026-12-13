@@ -18,7 +18,6 @@ import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
 import ru.mousecray.mousecore.api.utils.MouseStaticData;
 import ru.mousecray.mousecore.core.Mousecore;
-import ru.mousecray.mousecore.core.arch.load.MouseModInstantiator;
 import ru.mousecray.mousecore.event.ForgeClientEvents;
 import ru.mousecray.mousecore.event.ForgeModLifecycleEvents;
 import ru.mousecray.mousecore.event.ForgePlayerEvents;
@@ -52,8 +51,10 @@ public class MousecoreForge {
         modBus.register(new ForgeModLifecycleEvents());
         if (FMLEnvironment.dist.isClient()) modBus.register(new ForgeClientEvents());
 
+        mousecore.registerBuiltinContent();
+
         var discovered = discoverMods();
-        MouseModInstantiator.instantiateAll(discovered, mousecore.getLogger());
+        mousecore.instantiateAll(discovered, mousecore.getLogger());
     }
 
     private static Set<Class<?>> discoverMods() {

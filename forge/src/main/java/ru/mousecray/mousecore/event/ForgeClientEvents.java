@@ -15,7 +15,7 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import ru.mousecray.mousecore.arch.ctx.client.ForgeParticleContext;
 import ru.mousecray.mousecore.arch.ctx.client.ForgeRendererContext;
 import ru.mousecray.mousecore.arch.ctx.client.ForgeScreenContext;
-import ru.mousecray.mousecore.core.arch.load.MouseModelCollector;
+import ru.mousecray.mousecore.core.Mousecore;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -52,6 +52,6 @@ public final class ForgeClientEvents {
 
     @SubscribeEvent
     public void onRegisterAdditionalModels(ModelEvent.RegisterAdditional event) {
-        MouseModelCollector.collect(event::register, event::register);
+        Mousecore.getInstance().collect(event::register, event::register);
     }
 }

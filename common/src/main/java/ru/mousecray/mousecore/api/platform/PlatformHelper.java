@@ -10,6 +10,7 @@ package ru.mousecray.mousecore.api.platform;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
+import ru.mousecray.mousecore.api.arch.content.plug.PassMobEffect;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseParticleContext;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseRendererContext;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseScreenContext;
@@ -629,4 +630,14 @@ public abstract class PlatformHelper {
      * @param extraDataWriter callback that writes custom data to the buffer passed to the client menu factory; must not be {@code null}
      */
     public abstract void openExtendedMenu(ServerPlayer player, MenuProvider provider, Consumer<FriendlyByteBuf> extraDataWriter);
+
+    /**
+     * Creates a platform-appropriate instance of the built-in no-op {@link PassMobEffect}.
+     *
+     * <p>On Forge, the returned instance provides {@code IClientMobEffectExtensions} to ensure
+     * it remains hidden in both the inventory and HUD even if forcefully applied.</p>
+     *
+     * @return a new {@link PassMobEffect} instance; never {@code null}
+     */
+    public PassMobEffect createPassMobEffect() { return new PassMobEffect(); }
 }

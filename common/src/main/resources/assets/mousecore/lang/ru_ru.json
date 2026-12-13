@@ -1,2 +1,5 @@
 {
+  "effect.mousecore.pass": "Пустой эффект",
+  "item.minecraft.potion.effect.pass": "Пустое зелье",
+  "death.attack.mousecore.pass": "%1$s умер"
 }

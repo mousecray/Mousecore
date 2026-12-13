@@ -22,8 +22,6 @@ import ru.mousecray.mousecore.arch.ctx.server.FabricCommandContext;
 import ru.mousecray.mousecore.arch.ctx.server.FabricServerLifecycleContext;
 import ru.mousecray.mousecore.core.Mousecore;
 import ru.mousecray.mousecore.core.arch.load.MouseLoadProgress;
-import ru.mousecray.mousecore.core.arch.load.MouseModInstantiator;
-import ru.mousecray.mousecore.core.arch.load.MouseModelCollector;
 import ru.mousecray.mousecore.event.FabricPlayerEvents;
 import ru.mousecray.mousecore.event.FabricServerEvents;
 import ru.mousecray.mousecore.platform.FabricPlatformHelper;
@@ -67,8 +65,10 @@ public class MousecoreFabric implements ModInitializer, ClientModInitializer {
             for (var cb : FabricServerLifecycleContext.ALL_STOPPED) cb.accept(server);
         });
 
+        mousecore.registerBuiltinContent();
+
         var discovered = discoverMods(mousecore.getLogger());
-        MouseModInstantiator.instantiateAll(discovered, mousecore.getLogger());
+        mousecore.instantiateAll(discovered, mousecore.getLogger());
     }
 
     public static Mousecore getMousecore() { return mousecore; }
@@ -76,7 +76,7 @@ public class MousecoreFabric implements ModInitializer, ClientModInitializer {
     @Override
     public void onInitializeClient() {
         FabricPlatformHelper.flushClientInitTasks();
-        ModelLoadingPlugin.register(ctx -> MouseModelCollector.collect(ctx::addModels, ctx::addModels));
+        ModelLoadingPlugin.register(ctx -> mousecore.collect(ctx::addModels, ctx::addModels));
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> MouseLoadProgress.finishAllMods());
     }
 
