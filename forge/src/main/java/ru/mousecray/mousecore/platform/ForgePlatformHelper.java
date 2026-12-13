@@ -7,37 +7,45 @@
 
 package ru.mousecray.mousecore.platform;
 
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLLoader;
+import net.minecraftforge.network.NetworkHooks;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import ru.mousecray.mousecore.MousecoreForge;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseParticleContext;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseRendererContext;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseScreenContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MouseBlockContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MouseEntityContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MouseItemContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MousePacketContext;
+import ru.mousecray.mousecore.api.arch.ctx.common.*;
 import ru.mousecray.mousecore.api.arch.ctx.server.MouseCommandContext;
 import ru.mousecray.mousecore.api.arch.ctx.server.MouseServerLifecycleContext;
+import ru.mousecray.mousecore.api.arch.loader.client.MouseParticleLoader;
+import ru.mousecray.mousecore.api.arch.loader.client.MouseRendererLoader;
+import ru.mousecray.mousecore.api.arch.loader.client.MouseScreenLoader;
+import ru.mousecray.mousecore.api.arch.loader.common.*;
+import ru.mousecray.mousecore.api.arch.loader.server.MouseCommandLoader;
+import ru.mousecray.mousecore.api.arch.loader.server.MouseServerLifecycleLoader;
 import ru.mousecray.mousecore.api.arch.net.MousePacketSender;
 import ru.mousecray.mousecore.api.platform.PlatformHelper;
 import ru.mousecray.mousecore.arch.ctx.client.ForgeParticleContext;
 import ru.mousecray.mousecore.arch.ctx.client.ForgeRendererContext;
 import ru.mousecray.mousecore.arch.ctx.client.ForgeScreenContext;
-import ru.mousecray.mousecore.arch.ctx.common.ForgeBlockContext;
-import ru.mousecray.mousecore.arch.ctx.common.ForgeEntityContext;
-import ru.mousecray.mousecore.arch.ctx.common.ForgeItemContext;
-import ru.mousecray.mousecore.arch.ctx.common.ForgePacketContext;
+import ru.mousecray.mousecore.arch.ctx.common.*;
 import ru.mousecray.mousecore.arch.ctx.server.ForgeCommandContext;
 import ru.mousecray.mousecore.arch.ctx.server.ForgeServerLifecycleContext;
 import ru.mousecray.mousecore.arch.net.ForgePacketSender;
+import ru.mousecray.mousecore.event.ForgeClientEvents;
+import ru.mousecray.mousecore.event.ForgeModLifecycleEvents;
 
 import javax.annotation.Nonnull;
 import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class ForgePlatformHelper extends PlatformHelper {
     private final ForgePacketSender packetSender = new ForgePacketSender();
@@ -110,5 +118,82 @@ public class ForgePlatformHelper extends PlatformHelper {
 
     private void requireClient() {
         if (!isClientSide()) throw new IllegalStateException("Client-only context requested on a dedicated server");
+    }
+
+    @Override
+    public void registerBlocks(String modId, Supplier<MouseBlockLoader> loaderSupplier) {
+        ForgeModLifecycleEvents.queueBlocks(modId, loaderSupplier);
+    }
+
+    @Override
+    public void registerItems(String modId, Supplier<MouseItemLoader> loaderSupplier) {
+        ForgeModLifecycleEvents.queueItems(modId, loaderSupplier);
+    }
+
+    @Override
+    public void registerEntities(String modId, Supplier<MouseEntityLoader> loaderSupplier) {
+        ForgeModLifecycleEvents.queueEntities(modId, loaderSupplier);
+    }
+
+    @Override public MouseSoundContext createSoundContext(String modId)             { return new ForgeSoundContext(modId, MousecoreForge.getModBus()); }
+    @Override public MouseEffectContext createEffectContext(String modId)           { return new ForgeEffectContext(modId, MousecoreForge.getModBus()); }
+    @Override public MouseCreativeTabContext createCreativeTabContext(String modId) { return new ForgeCreativeTabContext(modId, MousecoreForge.getModBus()); }
+
+    @Override
+    public MouseMenuContext createMenuContext(String modId) { return new ForgeMenuContext(modId, MousecoreForge.getModBus()); }
+
+    @Override public void registerSounds(String modId, Supplier<MouseSoundLoader> s)             { ForgeModLifecycleEvents.queueSounds(modId, s); }
+    @Override public void registerEffects(String modId, Supplier<MouseEffectLoader> s)           { ForgeModLifecycleEvents.queueEffects(modId, s); }
+    @Override public void registerCreativeTabs(String modId, Supplier<MouseCreativeTabLoader> s) { ForgeModLifecycleEvents.queueTabs(modId, s); }
+    @Override public void registerMenus(String modId, Supplier<MouseMenuLoader> s)               { ForgeModLifecycleEvents.queueMenus(modId, s); }
+
+    @Override
+    public void openExtendedMenu(ServerPlayer player, MenuProvider provider, Consumer<FriendlyByteBuf> extraDataWriter) {
+        NetworkHooks.openScreen(player, provider, extraDataWriter);
+    }
+
+    @Override
+    public void registerPackets(String modId, Supplier<MousePacketLoader> s) {
+        var loader = s.get();
+        if (loader != null) loader.create(createPacketContext(modId));
+    }
+
+    @Override
+    public void registerRenderers(String modId, Supplier<MouseRendererLoader> s) {
+        requireClient();
+        ForgeClientEvents.queueRendererLoader(() -> {
+            var loader = s.get();
+            if (loader != null) loader.create(createRendererContext(modId));
+        });
+    }
+
+    @Override
+    public void registerScreens(String modId, Supplier<MouseScreenLoader> s) {
+        requireClient();
+        ForgeClientEvents.queueScreenLoader(() -> {
+            var loader = s.get();
+            if (loader != null) loader.create(createScreenContext(modId));
+        });
+    }
+
+    @Override
+    public void registerParticles(String modId, Supplier<MouseParticleLoader> s) {
+        requireClient();
+        ForgeClientEvents.queueParticleLoader(() -> {
+            var loader = s.get();
+            if (loader != null) loader.create(createParticleContext(modId));
+        });
+    }
+
+    @Override
+    public void registerCommands(String modId, Supplier<MouseCommandLoader> s) {
+        var loader = s.get();
+        if (loader != null) loader.create(createCommandContext(modId));
+    }
+
+    @Override
+    public void registerServerLifecycle(String modId, Supplier<MouseServerLifecycleLoader> s) {
+        var loader = s.get();
+        if (loader != null) loader.create(createServerLifecycleContext(modId));
     }
 }

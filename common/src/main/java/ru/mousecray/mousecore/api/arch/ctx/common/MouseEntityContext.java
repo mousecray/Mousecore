@@ -16,7 +16,11 @@ import java.util.function.Supplier;
 public interface MouseEntityContext {
     ResourceLocation id(String path);
 
-    <T extends Entity> void createEntityType(ResourceLocation id, Supplier<? extends EntityType<T>> supplier);
+    <T extends Entity> EntityType<T> createEntityType(ResourceLocation id, Supplier<EntityType<T>> supplier);
+
+    default <T extends Entity> EntityType<T> createEntityType(ResourceLocation id, EntityType<T> instance) {
+        return createEntityType(id, () -> instance);
+    }
 
     boolean isRegistered(ResourceLocation id);
     boolean isRegistered(EntityType<?> instance);

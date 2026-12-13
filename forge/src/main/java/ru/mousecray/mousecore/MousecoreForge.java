@@ -12,7 +12,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.forgespi.language.ModFileScanData;
-import ru.mousecray.mousecore.api.anno.NoAutoLoad;
+import ru.mousecray.mousecore.api.anno.SkipAutoLoad;
 import ru.mousecray.mousecore.api.arch.MousecoreMod;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
@@ -66,7 +66,7 @@ public class MousecoreForge {
                 String annotationName = ad.annotationType().getClassName();
                 if ("net.minecraftforge.fml.common.Mod".equals(annotationName)) {
                     explicitModClasses.add(ad.clazz().getClassName());
-                } else if ("ru.mousecray.mousecore.api.anno.NoAutoLoad".equals(annotationName)) {
+                } else if ("ru.mousecray.mousecore.api.anno.SkipAutoLoad".equals(annotationName)) {
                     noAutoLoadClasses.add(ad.clazz().getClassName());
                 }
             }
@@ -85,7 +85,7 @@ public class MousecoreForge {
                 try {
                     Class<?> clazz = Class.forName(className, false, cl);
                     if (Modifier.isAbstract(clazz.getModifiers())) continue;
-                    if (clazz.isAnnotationPresent(NoAutoLoad.class)) continue;
+                    if (clazz.isAnnotationPresent(SkipAutoLoad.class)) continue;
                     if (MousecoreMod.class.isAssignableFrom(clazz)) {
                         result.add(clazz);
                     }

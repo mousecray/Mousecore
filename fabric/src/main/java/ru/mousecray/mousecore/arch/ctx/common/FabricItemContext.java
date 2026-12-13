@@ -24,10 +24,11 @@ public final class FabricItemContext implements MouseItemContext {
     @Override public ResourceLocation id(String path) { return new ResourceLocation(modId, path); }
 
     @Override
-    public void createItem(ResourceLocation id, Supplier<? extends Item> supplier) {
-        Item item = supplier.get();
+    public <T extends Item> T createItem(ResourceLocation id, Supplier<T> supplier) {
+        T item = supplier.get();
         registeredItems.put(id, item);
         Registry.register(BuiltInRegistries.ITEM, id, item);
+        return item;
     }
 
     @Override public boolean isRegistered(ResourceLocation id) { return registeredItems.containsKey(id); }

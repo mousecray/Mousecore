@@ -8,29 +8,10 @@
 package ru.mousecray.mousecore.api.arch;
 
 import org.apache.logging.log4j.LogManager;
-import ru.mousecray.mousecore.api.arch.ctx.client.MouseParticleContext;
-import ru.mousecray.mousecore.api.arch.ctx.client.MouseRendererContext;
-import ru.mousecray.mousecore.api.arch.ctx.client.MouseScreenContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MouseBlockContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MouseEntityContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MouseItemContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MousePacketContext;
-import ru.mousecray.mousecore.api.arch.ctx.server.MouseCommandContext;
-import ru.mousecray.mousecore.api.arch.ctx.server.MouseServerLifecycleContext;
-import ru.mousecray.mousecore.api.arch.loader.client.MouseParticleLoader;
-import ru.mousecray.mousecore.api.arch.loader.client.MouseRendererLoader;
-import ru.mousecray.mousecore.api.arch.loader.client.MouseScreenLoader;
-import ru.mousecray.mousecore.api.arch.loader.common.MouseBlockLoader;
-import ru.mousecray.mousecore.api.arch.loader.common.MouseEntityLoader;
-import ru.mousecray.mousecore.api.arch.loader.common.MouseItemLoader;
-import ru.mousecray.mousecore.api.arch.loader.common.MousePacketLoader;
-import ru.mousecray.mousecore.api.arch.loader.server.MouseCommandLoader;
-import ru.mousecray.mousecore.api.arch.loader.server.MouseServerLifecycleLoader;
 import ru.mousecray.mousecore.api.arch.proxy.MouseProxy;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.MouseLogger;
 import ru.mousecray.mousecore.api.platform.PlatformHelper;
-import ru.mousecray.mousecore.core.arch.load.MouseAutoRegister;
 import ru.mousecray.mousecore.core.arch.load.MouseLoadProgress;
 import ru.mousecray.mousecore.core.log.Log4jFileColorFilter;
 
@@ -58,68 +39,26 @@ public abstract class MousecoreMod<T extends MousecoreConfig> {
 
         proxy = createProxy();
 
-        PlatformHelper ph         = PlatformHelper.getInstance();
-        boolean        clientSide = ph.isClientSide();
+        PlatformHelper ph = PlatformHelper.getInstance();
 
-        MouseBlockLoader blockLoader = proxy.createBlockLoader();
-        if (blockLoader != null) {
-            MouseBlockContext ctx = ph.createBlockContext(modId);
-            blockLoader.create(ctx);
-            MouseAutoRegister.blocks(ctx, blockLoader);
+        ph.registerBlocks(modId, proxy::createBlockLoader);
+        ph.registerItems(modId, proxy::createItemLoader);
+        ph.registerEntities(modId, proxy::createEntityLoader);
+        ph.registerSounds(modId, proxy::createSoundLoader);
+        ph.registerEffects(modId, proxy::createEffectLoader);
+        ph.registerCreativeTabs(modId, proxy::createCreativeTabLoader);
+        ph.registerMenus(modId, proxy::createMenuLoader);
+        ph.registerDamageTypes(modId, proxy::createDamageLoader);
+        ph.registerPackets(modId, proxy::createPacketLoader);
+
+        if (ph.isClientSide()) {
+            ph.registerRenderers(modId, proxy::createRendererLoader);
+            ph.registerScreens(modId, proxy::createScreenLoader);
+            ph.registerParticles(modId, proxy::createParticleLoader);
         }
 
-        MouseItemLoader itemLoader = proxy.createItemLoader();
-        if (itemLoader != null) {
-            MouseItemContext ctx = ph.createItemContext(modId);
-            itemLoader.create(ctx);
-            MouseAutoRegister.items(ctx, itemLoader);
-        }
-
-        MouseEntityLoader entityLoader = proxy.createEntityLoader();
-        if (entityLoader != null) {
-            MouseEntityContext ctx = ph.createEntityContext(modId);
-            entityLoader.create(ctx);
-            MouseAutoRegister.entities(ctx, entityLoader);
-        }
-
-        MousePacketLoader packetLoader = proxy.createPacketLoader();
-        if (packetLoader != null) {
-            MousePacketContext ctx = ph.createPacketContext(modId);
-            packetLoader.create(ctx);
-        }
-
-
-        if (clientSide) {
-            MouseRendererLoader rendererLoader = proxy.createRendererLoader();
-            if (rendererLoader != null) {
-                MouseRendererContext ctx = ph.createRendererContext(modId);
-                rendererLoader.create(ctx);
-            }
-
-            MouseScreenLoader screenLoader = proxy.createScreenLoader();
-            if (screenLoader != null) {
-                MouseScreenContext ctx = ph.createScreenContext(modId);
-                screenLoader.create(ctx);
-            }
-
-            MouseParticleLoader particleLoader = proxy.createParticleLoader();
-            if (particleLoader != null) {
-                MouseParticleContext ctx = ph.createParticleContext(modId);
-                particleLoader.create(ctx);
-            }
-        }
-
-        MouseCommandLoader commandLoader = proxy.createCommandLoader();
-        if (commandLoader != null) {
-            MouseCommandContext ctx = ph.createCommandContext(modId);
-            commandLoader.create(ctx);
-        }
-
-        MouseServerLifecycleLoader lifecycleLoader = proxy.createServerLifecycleLoader();
-        if (lifecycleLoader != null) {
-            MouseServerLifecycleContext ctx = ph.createServerLifecycleContext(modId);
-            lifecycleLoader.create(ctx);
-        }
+        ph.registerCommands(modId, proxy::createCommandLoader);
+        ph.registerServerLifecycle(modId, proxy::createServerLifecycleLoader);
 
         MouseLoadProgress.markModDone(modId);
     }

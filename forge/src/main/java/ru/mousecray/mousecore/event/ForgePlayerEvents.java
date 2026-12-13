@@ -10,10 +10,13 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import ru.mousecray.mousecore.api.minecraft.achor.MouseAnchors;
 
 public final class ForgePlayerEvents {
     @SubscribeEvent
     public void onPlayerClone(PlayerEvent.Clone event) {
+        MouseAnchors.flush(event.getOriginal());
+
         CompoundTag oldRoot = event.getOriginal().getPersistentData();
         if (oldRoot.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
             CompoundTag oldPersisted = oldRoot.getCompound(Player.PERSISTED_NBT_TAG);
@@ -24,5 +27,7 @@ public final class ForgePlayerEvents {
                 }
             }
         }
+
+        MouseAnchors.onPlayerClone(event.getOriginal(), event.getEntity(), event.isWasDeath());
     }
 }

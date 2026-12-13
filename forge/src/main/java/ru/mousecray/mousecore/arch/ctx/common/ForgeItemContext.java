@@ -10,37 +10,47 @@ import net.minecraft.world.item.Item;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.RegisterEvent;
 import ru.mousecray.mousecore.api.arch.ctx.common.MouseItemContext;
 
+import javax.annotation.Nullable;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 public final class ForgeItemContext implements MouseItemContext {
-    private final String                                      modId;
-    private final DeferredRegister<Item>                      items;
-    private final Map<ResourceLocation, RegistryObject<Item>> itemObjects = new ConcurrentHashMap<>();
+    private final           String                      modId;
+    @Nullable private final RegisterEvent               event;
+    @Nullable private final DeferredRegister<Item>      fallbackItems;
+    private final           Map<ResourceLocation, Item> registeredItems = new ConcurrentHashMap<>();
+
+    public ForgeItemContext(String modId, RegisterEvent event) {
+        this.modId = modId;
+        this.event = event;
+        fallbackItems = null;
+    }
 
     public ForgeItemContext(String modId, IEventBus modBus) {
         this.modId = modId;
-        items = DeferredRegister.create(ForgeRegistries.ITEMS, modId);
-        items.register(modBus);
+        event = null;
+        fallbackItems = DeferredRegister.create(ForgeRegistries.ITEMS, modId);
+        fallbackItems.register(modBus);
     }
 
     @Override public ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(modId, path); }
 
     @Override
-    public void createItem(ResourceLocation id, Supplier<? extends Item> supplier) {
-        RegistryObject<Item> obj = items.register(id.getPath(), supplier);
-        itemObjects.put(id, obj);
+    public <T extends Item> T createItem(ResourceLocation id, Supplier<T> supplier) {
+        if (event != null) {
+            T item = supplier.get();
+            registeredItems.put(id, item);
+            event.register(ForgeRegistries.Keys.ITEMS, id, () -> item);
+            return item;
+        }
+        fallbackItems.register(id.getPath(), supplier);
+        return null;
     }
 
-    @Override public boolean isRegistered(ResourceLocation id) { return itemObjects.containsKey(id); }
-
-    @Override
-    public boolean isRegistered(Item instance) {
-        for (RegistryObject<Item> obj : itemObjects.values()) if (obj.isPresent() && obj.get() == instance) return true;
-        return false;
-    }
+    @Override public boolean isRegistered(ResourceLocation id) { return registeredItems.containsKey(id); }
+    @Override public boolean isRegistered(Item instance)       { return registeredItems.containsValue(instance); }
 }

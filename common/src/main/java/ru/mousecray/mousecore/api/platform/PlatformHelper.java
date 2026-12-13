@@ -7,21 +7,31 @@
 
 package ru.mousecray.mousecore.api.platform;
 
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseParticleContext;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseRendererContext;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseScreenContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MouseBlockContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MouseEntityContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MouseItemContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MousePacketContext;
+import ru.mousecray.mousecore.api.arch.ctx.common.*;
 import ru.mousecray.mousecore.api.arch.ctx.server.MouseCommandContext;
 import ru.mousecray.mousecore.api.arch.ctx.server.MouseServerLifecycleContext;
+import ru.mousecray.mousecore.api.arch.loader.client.MouseParticleLoader;
+import ru.mousecray.mousecore.api.arch.loader.client.MouseRendererLoader;
+import ru.mousecray.mousecore.api.arch.loader.client.MouseScreenLoader;
+import ru.mousecray.mousecore.api.arch.loader.common.*;
+import ru.mousecray.mousecore.api.arch.loader.server.MouseCommandLoader;
+import ru.mousecray.mousecore.api.arch.loader.server.MouseServerLifecycleLoader;
 import ru.mousecray.mousecore.api.arch.net.MousePacketSender;
 import ru.mousecray.mousecore.api.config.utils.ConfigLang;
+import ru.mousecray.mousecore.core.arch.load.MouseAutoRegister;
+import ru.mousecray.mousecore.core.arch.load.MouseDamageContextImpl;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.ServiceLoader;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Platform abstraction helper providing information about the current runtime environment
@@ -361,4 +371,262 @@ public abstract class PlatformHelper {
      * @see MousePacketSender
      */
     public abstract MousePacketSender getPacketSender();
+
+    /**
+     * Creates a platform-specific sound-event registration context for the given mod.
+     *
+     * <p>Mirrors {@link #createBlockContext(String)} for {@link net.minecraft.sounds.SoundEvent}s.
+     * On Forge the returned context is backed by {@code DeferredRegister} when created outside
+     * {@code RegisterEvent}; on Fabric it writes directly to {@code BuiltInRegistries.SOUND_EVENT}.</p>
+     *
+     * @param modId the mod identifier; must not be {@code null} or empty
+     * @return a fresh, mutable sound context bound to the given mod; never {@code null}
+     * @throws IllegalStateException if called before the platform has reached its mod-construction phase
+     * @see MouseSoundContext
+     */
+    public abstract MouseSoundContext createSoundContext(String modId);
+
+    /**
+     * Creates a platform-specific mob-effect and potion registration context for the given mod.
+     *
+     * <p>Supports registering both {@link net.minecraft.world.effect.MobEffect}s and
+     * {@link net.minecraft.world.item.alchemy.Potion}s through a single context. On Forge,
+     * potions are automatically routed to the {@code POTIONS} registry phase while effects go
+     * to {@code MOB_EFFECTS}.</p>
+     *
+     * @param modId the mod identifier; must not be {@code null} or empty
+     * @return a fresh, mutable effect context bound to the given mod; never {@code null}
+     * @throws IllegalStateException if called before the platform has reached its mod-construction phase
+     * @see MouseEffectContext
+     */
+    public abstract MouseEffectContext createEffectContext(String modId);
+
+    /**
+     * Creates a platform-specific creative-mode tab registration context for the given mod.
+     *
+     * <p>On Fabric, tab builders are backed by {@code FabricItemGroup.builder()}; on Forge,
+     * by {@code CreativeModeTab.builder()}. Both assign a default translatable title derived
+     * from the tab's {@link net.minecraft.resources.ResourceLocation} unless overridden.</p>
+     *
+     * @param modId the mod identifier; must not be {@code null} or empty
+     * @return a fresh, mutable creative-tab context bound to the given mod; never {@code null}
+     * @throws IllegalStateException if called before the platform has reached its mod-construction phase
+     * @see MouseCreativeTabContext
+     */
+    public abstract MouseCreativeTabContext createCreativeTabContext(String modId);
+
+    /**
+     * Creates a platform-specific container-menu registration context for the given mod.
+     *
+     * <p>Supports both standard vanilla {@link net.minecraft.world.inventory.MenuType}s and
+     * extended menu types carrying extra {@link net.minecraft.network.FriendlyByteBuf} opening
+     * data via Forge's {@code IForgeMenuType} and Fabric's {@code ExtendedScreenHandlerType}.</p>
+     *
+     * @param modId the mod identifier; must not be {@code null} or empty
+     * @return a fresh, mutable menu context bound to the given mod; never {@code null}
+     * @throws IllegalStateException if called before the platform has reached its mod-construction phase
+     * @see MouseMenuContext
+     */
+    public abstract MouseMenuContext createMenuContext(String modId);
+
+    /**
+     * Creates a damage-type registration context for the given mod.
+     *
+     * <p>Because {@link net.minecraft.world.damagesource.DamageType}s are data-driven in
+     * Minecraft 1.20.1, this context binds instances to their corresponding
+     * {@link net.minecraft.resources.ResourceKey}s for use with
+     * {@link ru.mousecray.mousecore.api.arch.utils.MouseDamageSources}, falling back to
+     * direct holders when no datapack JSON entry is present.</p>
+     *
+     * @param modId the mod identifier; must not be {@code null} or empty
+     * @return a fresh damage context bound to the given mod; never {@code null}
+     * @see MouseDamageContext
+     */
+    public MouseDamageContext createDamageContext(String modId) {
+        return new MouseDamageContextImpl(modId);
+    }
+
+    /**
+     * Schedules or immediately executes block registration for the given mod.
+     *
+     * <p>On Forge, the {@code loaderSupplier} is invoked lazily inside {@code RegisterEvent}
+     * for {@code ForgeRegistries.Keys.BLOCKS} when the block registry is unfrozen, ensuring
+     * static final {@link net.minecraft.world.level.block.Block} fields initialize safely.
+     * On Fabric, the loader is invoked immediately during mod initialization. After
+     * {@link MouseBlockLoader#create(MouseBlockContext)} completes,
+     * {@link ru.mousecray.mousecore.core.arch.load.MouseAutoRegister#blocks} is executed.</p>
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the block loader, or {@code null} if unused; must not be {@code null}
+     */
+    public abstract void registerBlocks(String modId, Supplier<MouseBlockLoader> loaderSupplier);
+
+    /**
+     * Schedules or immediately executes item registration for the given mod.
+     *
+     * <p>On Forge, runs inside {@code RegisterEvent} for {@code ForgeRegistries.Keys.ITEMS}
+     * after any pending block items have been registered. On Fabric, runs immediately.
+     * Automatically triggers {@link ru.mousecray.mousecore.core.arch.load.MouseAutoRegister#items}.</p>
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the item loader, or {@code null} if unused; must not be {@code null}
+     */
+    public abstract void registerItems(String modId, Supplier<MouseItemLoader> loaderSupplier);
+
+    /**
+     * Schedules or immediately executes entity-type registration for the given mod.
+     *
+     * <p>On Forge, runs inside {@code RegisterEvent} for {@code ForgeRegistries.Keys.ENTITY_TYPES}.
+     * On Fabric, runs immediately. Automatically triggers
+     * {@link ru.mousecray.mousecore.core.arch.load.MouseAutoRegister#entities}.</p>
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the entity loader, or {@code null} if unused; must not be {@code null}
+     */
+    public abstract void registerEntities(String modId, Supplier<MouseEntityLoader> loaderSupplier);
+
+    /**
+     * Schedules or immediately executes sound-event registration for the given mod.
+     *
+     * <p>On Forge, runs inside {@code RegisterEvent} for {@code ForgeRegistries.Keys.SOUND_EVENTS}.
+     * On Fabric, runs immediately. Automatically triggers
+     * {@link ru.mousecray.mousecore.core.arch.load.MouseAutoRegister#sounds}.</p>
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the sound loader, or {@code null} if unused; must not be {@code null}
+     */
+    public abstract void registerSounds(String modId, Supplier<MouseSoundLoader> loaderSupplier);
+
+    /**
+     * Schedules or immediately executes mob-effect and potion registration for the given mod.
+     *
+     * <p>On Forge, runs inside {@code RegisterEvent} for {@code ForgeRegistries.Keys.MOB_EFFECTS}
+     * and queues associated potions for {@code ForgeRegistries.Keys.POTIONS}. On Fabric, runs
+     * immediately. Automatically triggers
+     * {@link ru.mousecray.mousecore.core.arch.load.MouseAutoRegister#effects}.</p>
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the effect loader, or {@code null} if unused; must not be {@code null}
+     */
+    public abstract void registerEffects(String modId, Supplier<MouseEffectLoader> loaderSupplier);
+
+    /**
+     * Schedules or immediately executes creative-mode tab registration for the given mod.
+     *
+     * <p>On Forge, runs inside {@code RegisterEvent} for {@code Registries.CREATIVE_MODE_TAB}.
+     * On Fabric, runs immediately. Automatically triggers
+     * {@link ru.mousecray.mousecore.core.arch.load.MouseAutoRegister#creativeTabs}.</p>
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the creative-tab loader, or {@code null} if unused; must not be {@code null}
+     */
+    public abstract void registerCreativeTabs(String modId, Supplier<MouseCreativeTabLoader> loaderSupplier);
+
+    /**
+     * Schedules or immediately executes container-menu registration for the given mod.
+     *
+     * <p>On Forge, runs inside {@code RegisterEvent} for {@code ForgeRegistries.Keys.MENU_TYPES}.
+     * On Fabric, runs immediately.</p>
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the menu loader, or {@code null} if unused; must not be {@code null}
+     */
+    public abstract void registerMenus(String modId, Supplier<MouseMenuLoader> loaderSupplier);
+
+    /**
+     * Registers damage types and binds them to {@link ru.mousecray.mousecore.api.arch.utils.MouseDamageSources}
+     * for the given mod.
+     *
+     * <p>Executes {@link MouseDamageLoader#create(MouseDamageContext)} followed by
+     * {@link ru.mousecray.mousecore.core.arch.load.MouseAutoRegister#damageTypes}. Safe to run
+     * during mod construction on all platforms because {@link net.minecraft.world.damagesource.DamageType}
+     * instances do not access frozen registries upon construction.</p>
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the damage loader, or {@code null} if unused; must not be {@code null}
+     */
+    public void registerDamageTypes(String modId, Supplier<MouseDamageLoader> loaderSupplier) {
+        MouseDamageLoader loader = loaderSupplier.get();
+        if (loader != null) {
+            MouseDamageContext ctx = createDamageContext(modId);
+            loader.create(ctx);
+            MouseAutoRegister.damageTypes(ctx, loader);
+        }
+    }
+
+    /**
+     * Registers network packets for the given mod using the platform's packet context.
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the packet loader, or {@code null} if unused; must not be {@code null}
+     */
+    public abstract void registerPackets(String modId, Supplier<MousePacketLoader> loaderSupplier);
+
+    /**
+     * Schedules or executes client-only entity and block-entity renderer registration.
+     *
+     * <p>On Forge, the {@code loaderSupplier} is invoked during
+     * {@code EntityRenderersEvent.RegisterRenderers}. On Fabric, it is deferred until
+     * {@code ClientModInitializer#onInitializeClient} (or executed immediately if client
+     * initialization has already occurred).</p>
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the renderer loader, or {@code null} if unused; must not be {@code null}
+     * @throws IllegalStateException if {@link #isClientSide()} is {@code false}
+     */
+    public abstract void registerRenderers(String modId, Supplier<MouseRendererLoader> loaderSupplier);
+
+    /**
+     * Schedules or executes client-only menu-screen registration.
+     *
+     * <p>On Forge, the {@code loaderSupplier} is invoked during {@code FMLClientSetupEvent}.
+     * On Fabric, it is deferred until {@code ClientModInitializer#onInitializeClient}.</p>
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the screen loader, or {@code null} if unused; must not be {@code null}
+     * @throws IllegalStateException if {@link #isClientSide()} is {@code false}
+     */
+    public abstract void registerScreens(String modId, Supplier<MouseScreenLoader> loaderSupplier);
+
+    /**
+     * Schedules or executes client-only particle-provider registration.
+     *
+     * <p>On Forge, the {@code loaderSupplier} is invoked during
+     * {@code RegisterParticleProvidersEvent}. On Fabric, it is deferred until
+     * {@code ClientModInitializer#onInitializeClient}.</p>
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the particle loader, or {@code null} if unused; must not be {@code null}
+     * @throws IllegalStateException if {@link #isClientSide()} is {@code false}
+     */
+    public abstract void registerParticles(String modId, Supplier<MouseParticleLoader> loaderSupplier);
+
+    /**
+     * Registers server/common Brigadier commands for the given mod.
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the command loader, or {@code null} if unused; must not be {@code null}
+     */
+    public abstract void registerCommands(String modId, Supplier<MouseCommandLoader> loaderSupplier);
+
+    /**
+     * Registers server lifecycle callbacks for the given mod.
+     *
+     * @param modId          the mod identifier; must not be {@code null} or empty
+     * @param loaderSupplier supplier providing the server-lifecycle loader, or {@code null} if unused; must not be {@code null}
+     */
+    public abstract void registerServerLifecycle(String modId, Supplier<MouseServerLifecycleLoader> loaderSupplier);
+
+    /**
+     * Opens an extended container menu for the specified server player, writing additional
+     * initialization data into the network buffer transmitted to the client.
+     *
+     * <p>On Forge, delegates to {@code NetworkHooks.openScreen}; on Fabric, wraps the
+     * {@link net.minecraft.world.MenuProvider} in an {@code ExtendedScreenHandlerFactory}.</p>
+     *
+     * @param player          the server player for whom the menu is being opened; must not be {@code null}
+     * @param provider        the menu provider creating the server-side container; must not be {@code null}
+     * @param extraDataWriter callback that writes custom data to the buffer passed to the client menu factory; must not be {@code null}
+     */
+    public abstract void openExtendedMenu(ServerPlayer player, MenuProvider provider, Consumer<FriendlyByteBuf> extraDataWriter);
 }

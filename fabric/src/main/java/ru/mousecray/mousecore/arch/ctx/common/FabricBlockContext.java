@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import ru.mousecray.mousecore.api.arch.content.MouseBlock;
 import ru.mousecray.mousecore.api.arch.ctx.common.MouseBlockContext;
 
+import javax.annotation.Nullable;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -28,20 +29,21 @@ public final class FabricBlockContext implements MouseBlockContext {
     @Override public ResourceLocation id(String path) { return new ResourceLocation(modId, path); }
 
     @Override
-    public void createBlock(ResourceLocation id, Supplier<? extends Block> supplier) {
-        Block block = supplier.get();
+    public <T extends Block> T createBlock(ResourceLocation id, Supplier<T> supplier) {
+        T block = supplier.get();
         registeredBlocks.put(id, block);
         Registry.register(BuiltInRegistries.BLOCK, id, block);
+        return block;
     }
 
     @Override
-    public void createBlockAndItem(ResourceLocation id, Supplier<? extends Block> supplier) {
-        createBlockAndItem(id, supplier, null);
+    public <T extends Block> T createBlockAndItem(ResourceLocation id, Supplier<T> supplier) {
+        return createBlockAndItem(id, supplier, null);
     }
 
     @Override
-    public void createBlockAndItem(ResourceLocation id, Supplier<? extends Block> supplier, Function<Block, ? extends BlockItem> factory) {
-        Block block = supplier.get();
+    public <T extends Block> T createBlockAndItem(ResourceLocation id, Supplier<T> supplier, @Nullable Function<Block, ? extends BlockItem> factory) {
+        T block = supplier.get();
         registeredBlocks.put(id, block);
         Registry.register(BuiltInRegistries.BLOCK, id, block);
 
@@ -49,6 +51,7 @@ public final class FabricBlockContext implements MouseBlockContext {
                 : block instanceof MouseBlock mb ? mb.createBlockItem()
                 : new BlockItem(block, new Item.Properties());
         Registry.register(BuiltInRegistries.ITEM, id, item);
+        return block;
     }
 
     @Override public boolean isRegistered(ResourceLocation id) { return registeredBlocks.containsKey(id); }

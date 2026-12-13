@@ -7,7 +7,7 @@
 
 package ru.mousecray.mousecore.core.arch.load;
 
-import ru.mousecray.mousecore.api.anno.NoAutoLoad;
+import ru.mousecray.mousecore.api.anno.SkipAutoLoad;
 import ru.mousecray.mousecore.api.arch.MousecoreMod;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
 import ru.mousecray.mousecore.api.log.MouseLogger;
@@ -25,7 +25,7 @@ public final class MouseModInstantiator {
         for (Class<?> clazz : classes) {
             if (!MousecoreMod.class.isAssignableFrom(clazz)) continue;
             if (Modifier.isAbstract(clazz.getModifiers())) continue;
-            if (clazz.isAnnotationPresent(NoAutoLoad.class)) continue;
+            if (clazz.isAnnotationPresent(SkipAutoLoad.class)) continue;
             if (MousecoreMod.hasInstance(clazz)) continue;
             validMods.add(clazz);
         }

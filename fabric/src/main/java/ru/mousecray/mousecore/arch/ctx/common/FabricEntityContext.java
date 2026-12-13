@@ -25,16 +25,13 @@ public final class FabricEntityContext implements MouseEntityContext {
     @Override public ResourceLocation id(String path) { return new ResourceLocation(modId, path); }
 
     @Override
-    public <T extends Entity> void createEntityType(ResourceLocation id, Supplier<? extends EntityType<T>> supplier) {
+    public <T extends Entity> EntityType<T> createEntityType(ResourceLocation id, Supplier<EntityType<T>> supplier) {
         EntityType<T> type = supplier.get();
         registeredEntities.put(id, type);
         Registry.register(BuiltInRegistries.ENTITY_TYPE, id, type);
+        return type;
     }
 
-    @Override public boolean isRegistered(ResourceLocation id) { return registeredEntities.containsKey(id); }
-
-    @Override
-    public boolean isRegistered(EntityType<?> instance) {
-        return registeredEntities.containsValue(instance);
-    }
+    @Override public boolean isRegistered(ResourceLocation id)    { return registeredEntities.containsKey(id); }
+    @Override public boolean isRegistered(EntityType<?> instance) { return registeredEntities.containsValue(instance); }
 }

@@ -12,62 +12,90 @@ import net.minecraft.world.level.block.Block;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.RegisterEvent;
 import ru.mousecray.mousecore.api.arch.content.MouseBlock;
 import ru.mousecray.mousecore.api.arch.ctx.common.MouseBlockContext;
 
+import javax.annotation.Nullable;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
 public final class ForgeBlockContext implements MouseBlockContext {
-    private final String                                       modId;
-    private final DeferredRegister<Block>                      blocks;
-    private final DeferredRegister<Item>                       items;
-    private final Map<ResourceLocation, RegistryObject<Block>> blockObjects = new ConcurrentHashMap<>();
+    private final           String                        modId;
+    @Nullable private final RegisterEvent                 event;
+    @Nullable private final List<Consumer<RegisterEvent>> pendingItemQueue;
+    private final           Map<ResourceLocation, Block>  registeredBlocks = new ConcurrentHashMap<>();
+
+    // Fallback для ручного вызова createBlockContext вне RegisterEvent
+    @Nullable private final DeferredRegister<Block> fallbackBlocks;
+    @Nullable private final DeferredRegister<Item>  fallbackItems;
+
+    public ForgeBlockContext(String modId, RegisterEvent event, List<Consumer<RegisterEvent>> pendingItemQueue) {
+        this.modId = modId;
+        this.event = event;
+        this.pendingItemQueue = pendingItemQueue;
+        fallbackBlocks = null;
+        fallbackItems = null;
+    }
 
     public ForgeBlockContext(String modId, IEventBus modBus) {
         this.modId = modId;
-        blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, modId);
-        items = DeferredRegister.create(ForgeRegistries.ITEMS, modId);
-        blocks.register(modBus);
-        items.register(modBus);
+        event = null;
+        pendingItemQueue = null;
+        fallbackBlocks = DeferredRegister.create(ForgeRegistries.BLOCKS, modId);
+        fallbackItems = DeferredRegister.create(ForgeRegistries.ITEMS, modId);
+        fallbackBlocks.register(modBus);
+        fallbackItems.register(modBus);
     }
 
     @Override public ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(modId, path); }
 
     @Override
-    public void createBlock(ResourceLocation id, Supplier<? extends Block> supplier) {
-        RegistryObject<Block> obj = blocks.register(id.getPath(), supplier);
-        blockObjects.put(id, obj);
+    public <T extends Block> T createBlock(ResourceLocation id, Supplier<T> supplier) {
+        if (event != null) {
+            T block = supplier.get();
+            registeredBlocks.put(id, block);
+            event.register(ForgeRegistries.Keys.BLOCKS, id, () -> block);
+            return block;
+        }
+        fallbackBlocks.register(id.getPath(), supplier);
+        return null;
     }
 
     @Override
-    public void createBlockAndItem(ResourceLocation id, Supplier<? extends Block> supplier) {
-        createBlockAndItem(id, supplier, null);
+    public <T extends Block> T createBlockAndItem(ResourceLocation id, Supplier<T> supplier) {
+        return createBlockAndItem(id, supplier, null);
     }
 
     @Override
-    public void createBlockAndItem(ResourceLocation id,
-                                   Supplier<? extends Block> supplier,
-                                   Function<Block, ? extends BlockItem> factory) {
-        RegistryObject<Block> obj = blocks.register(id.getPath(), supplier);
-        blockObjects.put(id, obj);
+    public <T extends Block> T createBlockAndItem(ResourceLocation id, Supplier<T> supplier, @Nullable Function<Block, ? extends BlockItem> factory) {
+        if (event != null && pendingItemQueue != null) {
+            T block = supplier.get();
+            registeredBlocks.put(id, block);
+            event.register(ForgeRegistries.Keys.BLOCKS, id, () -> block);
 
-        items.register(id.getPath(), () -> {
-            Block block = obj.get();
-            if (factory != null) return factory.apply(block);
-            return block instanceof MouseBlock mb ? mb.createBlockItem()
-                    : new BlockItem(block, new Item.Properties());
+            pendingItemQueue.add(itemEvent -> {
+                BlockItem item = factory != null ? factory.apply(block)
+                        : block instanceof MouseBlock mb ? mb.createBlockItem()
+                        : new BlockItem(block, new Item.Properties());
+                itemEvent.register(ForgeRegistries.Keys.ITEMS, id, () -> item);
+            });
+            return block;
+        }
+        var regObj = fallbackBlocks.register(id.getPath(), supplier);
+        fallbackItems.register(id.getPath(), () -> {
+            Block b = regObj.get();
+            return factory != null ? factory.apply(b)
+                    : b instanceof MouseBlock mb ? mb.createBlockItem()
+                    : new BlockItem(b, new Item.Properties());
         });
+        return null;
     }
 
-    @Override public boolean isRegistered(ResourceLocation id) { return blockObjects.containsKey(id); }
-
-    @Override
-    public boolean isRegistered(Block instance) {
-        for (RegistryObject<Block> obj : blockObjects.values()) if (obj.isPresent() && obj.get() == instance) return true;
-        return false;
-    }
+    @Override public boolean isRegistered(ResourceLocation id) { return registeredBlocks.containsKey(id); }
+    @Override public boolean isRegistered(Block instance)      { return registeredBlocks.containsValue(instance); }
 }

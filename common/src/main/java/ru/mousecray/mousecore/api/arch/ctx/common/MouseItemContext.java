@@ -15,7 +15,11 @@ import java.util.function.Supplier;
 public interface MouseItemContext {
     ResourceLocation id(String path);
 
-    void createItem(ResourceLocation id, Supplier<? extends Item> supplier);
+    <T extends Item> T createItem(ResourceLocation id, Supplier<T> supplier);
+
+    default <T extends Item> T createItem(ResourceLocation id, T instance) {
+        return createItem(id, (Supplier<T>) () -> instance);
+    }
 
     boolean isRegistered(ResourceLocation id);
     boolean isRegistered(Item instance);

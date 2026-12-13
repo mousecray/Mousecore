@@ -13,7 +13,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
-import ru.mousecray.mousecore.api.anno.NoAutoLoad;
+import ru.mousecray.mousecore.api.anno.SkipAutoLoad;
 import ru.mousecray.mousecore.api.arch.MousecoreMod;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
@@ -24,8 +24,9 @@ import ru.mousecray.mousecore.core.Mousecore;
 import ru.mousecray.mousecore.core.arch.load.MouseLoadProgress;
 import ru.mousecray.mousecore.core.arch.load.MouseModInstantiator;
 import ru.mousecray.mousecore.core.arch.load.MouseModelCollector;
+import ru.mousecray.mousecore.event.FabricPlayerEvents;
 import ru.mousecray.mousecore.event.FabricServerEvents;
-import ru.mousecray.mousecore.event.PlayerEvents;
+import ru.mousecray.mousecore.platform.FabricPlatformHelper;
 
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
@@ -46,13 +47,11 @@ public class MousecoreFabric implements ModInitializer, ClientModInitializer {
                 .withStyle(ConsoleColor.GREEN_BG)
                 .log("Initialize Fabric library");
 
-        PlayerEvents.registerAll();
+        FabricPlayerEvents.registerAll();
         FabricServerEvents.registerAll();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
-            for (FabricCommandContext ctx : FabricCommandContext.all()) {
-                ctx.flush(dispatcher, registryAccess);
-            }
+            for (FabricCommandContext ctx : FabricCommandContext.all()) ctx.flush(dispatcher, registryAccess);
         });
 
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
@@ -76,22 +75,16 @@ public class MousecoreFabric implements ModInitializer, ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ModelLoadingPlugin.register(ctx ->
-                MouseModelCollector.collect(ctx::addModels, ctx::addModels));
-
-        ClientLifecycleEvents.CLIENT_STARTED.register(client ->
-                MouseLoadProgress.finishAllMods());
+        FabricPlatformHelper.flushClientInitTasks();
+        ModelLoadingPlugin.register(ctx -> MouseModelCollector.collect(ctx::addModels, ctx::addModels));
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> MouseLoadProgress.finishAllMods());
     }
 
     private static Set<Class<?>> discoverMods(MouseLogger logger) {
         Set<Class<?>> result = new HashSet<>();
         ClassLoader   cl     = Thread.currentThread().getContextClassLoader();
 
-        for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
-            for (Path root : mod.getRootPaths()) {
-                scanRoot(root, result, cl, logger);
-            }
-        }
+        for (ModContainer mod : FabricLoader.getInstance().getAllMods()) for (Path root : mod.getRootPaths()) scanRoot(root, result, cl, logger);
         return result;
     }
 
@@ -111,7 +104,7 @@ public class MousecoreFabric implements ModInitializer, ClientModInitializer {
                             Class<?> clazz = Class.forName(binaryName, false, cl);
 
                             if (Modifier.isAbstract(clazz.getModifiers())) return;
-                            if (clazz.isAnnotationPresent(NoAutoLoad.class)) return;
+                            if (clazz.isAnnotationPresent(SkipAutoLoad.class)) return;
                             if (!MousecoreMod.class.isAssignableFrom(clazz)) return;
 
                             result.add(clazz);

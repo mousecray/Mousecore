@@ -6,16 +6,18 @@
 package ru.mousecray.mousecore.core.arch.load;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.level.block.Block;
-import ru.mousecray.mousecore.api.arch.ctx.common.MouseBlockContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MouseEntityContext;
-import ru.mousecray.mousecore.api.arch.ctx.common.MouseItemContext;
-import ru.mousecray.mousecore.api.arch.loader.common.MouseBlockLoader;
-import ru.mousecray.mousecore.api.arch.loader.common.MouseEntityLoader;
-import ru.mousecray.mousecore.api.arch.loader.common.MouseItemLoader;
+import ru.mousecray.mousecore.api.anno.SkipAutoLoad;
+import ru.mousecray.mousecore.api.arch.ctx.common.*;
+import ru.mousecray.mousecore.api.arch.loader.common.*;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -37,7 +39,7 @@ public final class MouseAutoRegister {
                 ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
                 if (ctx.isRegistered(id)) continue;
 
-                ctx.createBlockAndItem(id, () -> block);
+                ctx.createBlockAndItem(id, (Supplier<Block>) () -> block);
             } catch (IllegalAccessException ignored) { }
         }
     }
@@ -54,7 +56,7 @@ public final class MouseAutoRegister {
                 ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
                 if (ctx.isRegistered(id)) continue;
 
-                ctx.createItem(id, () -> item);
+                ctx.createItem(id, (Supplier<Item>) () -> item);
             } catch (IllegalAccessException ignored) { }
         }
     }
@@ -65,26 +67,97 @@ public final class MouseAutoRegister {
             if (!isRegistrableField(f)) continue;
             if (!EntityType.class.isAssignableFrom(f.getType())) continue;
             try {
-                EntityType<?> type = (EntityType<?>) f.get(null);
+                EntityType type = (EntityType) f.get(null);
                 if (type == null || ctx.isRegistered(type)) continue;
 
                 ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
                 if (ctx.isRegistered(id)) continue;
 
-                ctx.createEntityType(id, (Supplier) () -> type);
+                ctx.createEntityType(id, () -> type);
             } catch (IllegalAccessException ignored) { }
         }
     }
 
-    private static boolean isRegistrableField(Field f) {
+    public static void sounds(MouseSoundContext ctx, MouseSoundLoader loader) {
+        for (Field f : loader.getClass().getFields()) {
+            if (!isRegistrableField(f) || !SoundEvent.class.isAssignableFrom(f.getType())) continue;
+            try {
+                SoundEvent sound = (SoundEvent) f.get(null);
+                if (sound == null || ctx.isRegistered(sound)) continue;
+
+                ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                if (ctx.isRegistered(id)) continue;
+
+                ctx.createSound(id, sound);
+            } catch (IllegalAccessException ignored) { }
+        }
+    }
+
+    public static void effects(MouseEffectContext ctx, MouseEffectLoader loader) {
+        for (Field f : loader.getClass().getFields()) {
+            if (!isRegistrableField(f)) continue;
+            try {
+                if (MobEffect.class.isAssignableFrom(f.getType())) {
+                    MobEffect effect = (MobEffect) f.get(null);
+                    if (effect == null || ctx.isEffectRegistered(effect)) continue;
+
+                    ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                    if (ctx.isEffectRegistered(id)) continue;
+
+                    ctx.createEffect(id, effect);
+                } else if (Potion.class.isAssignableFrom(f.getType())) {
+                    Potion potion = (Potion) f.get(null);
+                    if (potion == null || ctx.isPotionRegistered(potion)) continue;
+
+                    ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                    if (ctx.isPotionRegistered(id)) continue;
+
+                    ctx.createPotion(id, potion);
+                }
+            } catch (IllegalAccessException ignored) { }
+        }
+    }
+
+    public static void creativeTabs(MouseCreativeTabContext ctx, MouseCreativeTabLoader loader) {
+        for (Field f : loader.getClass().getFields()) {
+            if (!isRegistrableField(f) || !CreativeModeTab.class.isAssignableFrom(f.getType())) continue;
+            try {
+                CreativeModeTab tab = (CreativeModeTab) f.get(null);
+                if (tab == null || ctx.isRegistered(tab)) continue;
+
+                ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                if (ctx.isRegistered(id)) continue;
+
+                ctx.registerExisting(id, tab);
+            } catch (IllegalAccessException ignored) { }
+        }
+    }
+
+    public static void damageTypes(MouseDamageContext ctx, MouseDamageLoader loader) {
+        for (Field f : loader.getClass().getFields()) {
+            if (!isRegistrableField(f) || !DamageType.class.isAssignableFrom(f.getType())) continue;
+            try {
+                DamageType type = (DamageType) f.get(null);
+                if (type == null || ctx.isRegistered(type)) continue;
+
+                ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                if (ctx.isRegistered(id)) continue;
+
+                ctx.createDamageType(id, type);
+            } catch (IllegalAccessException ignored) { }
+        }
+    }
+
+    public static boolean isRegistrableField(Field f) {
         int mod = f.getModifiers();
         return !f.isSynthetic()
+                && !f.isAnnotationPresent(SkipAutoLoad.class)
                 && Modifier.isPublic(mod)
                 && Modifier.isStatic(mod)
                 && Modifier.isFinal(mod);
     }
 
-    private static String toSnakeCase(String name) {
+    public static String toSnakeCase(String name) {
         if (name == null || name.isEmpty()) return "";
         return name.replaceAll("([a-z0-9])([A-Z])", "$1_$2")
                 .replace("__", "_")
