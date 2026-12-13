@@ -7,13 +7,18 @@ import ru.mousecray.mousecore.api.utils.MouseStaticData;
 import ru.mousecray.mousecore.core.log.Log4jFileColorFilter;
 
 public final class Mousecore {
-    private static Mousecore instance;
-    public static Mousecore getInstance() { return instance != null ? instance : (instance = new Mousecore()); }
+    private static volatile Mousecore instance;
+    
+    public static Mousecore getInstance() {
+        if (instance == null) synchronized (Mousecore.class) { if (instance == null) new Mousecore(); }
+        return instance;
+    }
 
     private final MouseLogger         logger;
     private final MousecoreConfigImpl config;
 
     private Mousecore() {
+        instance = this;
         Log4jFileColorFilter.install();
 
         logger = new MouseLogger(LogManager.getLogger(MouseStaticData.MOUSECORE_MOD_ID), "[${value}]", ConsoleColor.PURPLE);
