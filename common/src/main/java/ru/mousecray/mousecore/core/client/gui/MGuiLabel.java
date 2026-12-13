@@ -17,6 +17,7 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.opengl.GL11;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.platform.GuiPlatformBridge;
 import ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper;
 import ru.mousecray.mousecore.core.client.gui.component.color.MGuiColorPack;
 import ru.mousecray.mousecore.core.client.gui.component.lang.MGuiString;
@@ -96,7 +97,7 @@ public abstract class MGuiLabel<T extends MGuiLabel<T>> extends StringWidget imp
 
         Font     fr    = getFontRenderer();
         FontSize fs    = getFontSize();
-        int      color = getColorPack().getCalculatedColor(getStateManager());
+        int      color = getColorPack().getCalculatedColor(getStateManager(), getPackedFGColour());
 
         float scale    = fs.getScale() * getTextScaleMultiplayer();
         float invScale = 1.0F / scale;
@@ -171,5 +172,10 @@ public abstract class MGuiLabel<T extends MGuiLabel<T>> extends StringWidget imp
     public T setCentered() {
         setCentered(true);
         return self();
+    }
+
+    @Override
+    public int getPackedFGColour() {
+        return GuiPlatformBridge.getInstance().getPackedFGColor(this);
     }
 }

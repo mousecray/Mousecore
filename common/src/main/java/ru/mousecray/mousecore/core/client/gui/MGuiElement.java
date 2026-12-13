@@ -17,6 +17,7 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.sounds.SoundEvent;
 import org.lwjgl.opengl.GL11;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
+import ru.mousecray.mousecore.api.arch.content.builtin.MouseSounds;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
 import ru.mousecray.mousecore.api.log.MouseLogger;
@@ -547,6 +548,7 @@ public interface MGuiElement<T extends MGuiElement<T>> {
     default void onClick(GuiMouseClickEvent<T> event)          { }
 
     default void onPlaySound(GuiSoundEvent<T> event) {
+        if (event.getSound() == MouseSounds.SILENCE) return;
         event.getHandler().play(SimpleSoundInstance.forUI(event.getSound(), 1.0F));
     }
 }

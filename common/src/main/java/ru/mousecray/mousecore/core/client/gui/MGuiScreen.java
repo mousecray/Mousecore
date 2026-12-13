@@ -467,15 +467,81 @@ public abstract class MGuiScreen extends Screen {
 
         int index = focusOrderList.indexOf(element);
         if (index != -1) {
+            currentFocusIndex = index;
+            element.getStateManager().add(MGuiElementState.FOCUSED);
+            super.setFocused(element instanceof GuiEventListener ? (GuiEventListener) element : null);
+        } else {
             logger.atWarn()
                     .withPrefix(LogPrefixes.GUI_INPUT)
                     .withStyle(ConsoleColor.YELLOW)
                     .log("Cannot focus {0} (id={1}): not found in focusOrderList (forgot bake/rebuildFocusList?)",
                             element.getClass().getSimpleName(), element.getId());
-            currentFocusIndex = index;
-            element.getStateManager().add(MGuiElementState.FOCUSED);
-            super.setFocused(element instanceof GuiEventListener ? (GuiEventListener) element : null);
         }
+    }
+
+    boolean handleMouseClicked(double mouseX, double mouseY, int mouseButton) {
+        boolean   handled = false;
+        Minecraft mc      = minecraft != null ? minecraft : Minecraft.getInstance();
+        int       mx      = (int) mouseX;
+        int       my      = (int) mouseY;
+
+        if (rootPanel != null) {
+            handled = rootPanel.dispatchMousePressed(mc, mx, my, mouseButton);
+            if (handled) {
+                MGuiElement<?> clicked = rootPanel.getLastSelectedElementRecursively();
+                if (clicked != null && !clicked.getStateManager().isForbidden(MGuiElementState.FOCUSED)) {
+                    setFocusTo(clicked);
+                } else clearFocus();
+            } else clearFocus();
+        }
+        handledPress = handled;
+        return handled;
+    }
+
+    boolean handleMouseReleased(double mouseX, double mouseY, int state) {
+        if (handledPress) {
+            handledPress = false;
+            setDragging(false);
+            if (rootPanel != null) {
+                Minecraft mc = minecraft != null ? minecraft : Minecraft.getInstance();
+                rootPanel.dispatchMouseReleased(mc, (int) mouseX, (int) mouseY, state);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    boolean handleKeyPressed(int keyCode, int scanCode, int modifiers) {
+        if (globalKeybinds.containsKey(keyCode)) {
+            globalKeybinds.get(keyCode).run();
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_TAB && !focusOrderList.isEmpty()) {
+            boolean shift = hasShiftDown();
+            if (currentFocusIndex >= 0 && currentFocusIndex < focusOrderList.size()) {
+                focusOrderList.get(currentFocusIndex).getStateManager().remove(MGuiElementState.FOCUSED);
+            }
+            currentFocusIndex = shift
+                    ? (currentFocusIndex - 1 < 0 ? focusOrderList.size() - 1 : currentFocusIndex - 1)
+                    : ((currentFocusIndex + 1) % focusOrderList.size());
+            MGuiElement<?> focusedElement = focusOrderList.get(currentFocusIndex);
+            focusedElement.getStateManager().add(MGuiElementState.FOCUSED);
+            super.setFocused(focusedElement instanceof GuiEventListener ? (GuiEventListener) focusedElement : null);
+            return true;
+        }
+        if (rootPanel != null) {
+            Minecraft mc = minecraft != null ? minecraft : Minecraft.getInstance();
+            return rootPanel.dispatchKeyPressed(mc, getScaledMouseX(mc), getScaledMouseY(mc), keyCode, scanCode, modifiers);
+        }
+        return false;
+    }
+
+    boolean handleCharTyped(char codePoint, int modifiers) {
+        if (rootPanel != null) {
+            Minecraft mc = minecraft != null ? minecraft : Minecraft.getInstance();
+            return rootPanel.dispatchCharTyped(mc, getScaledMouseX(mc), getScaledMouseY(mc), codePoint, modifiers);
+        }
+        return false;
     }
 
     @Override public void removed()                         { super.removed(); }
@@ -483,6 +549,12 @@ public abstract class MGuiScreen extends Screen {
     protected void onClickButton(MGuiButton<?> button)      { }
     protected void onClickTextField(MGuiTextField<?> field) { }
     protected void onClickLabel(MGuiLabel<?> label)         { }
+
+    @Nullable MGuiAnchorPanel getRootPanel()                { return rootPanel; }
+
+    void renderDebugOverlay(GuiGraphics guiGraphics, Minecraft mc, int mouseX, int mouseY) {
+        debugRenderer.renderDebug(guiGraphics, mc, rootPanel, guiDefaultSize, guiShape, guiContentShape, mouseX, mouseY);
+    }
 
     @SuppressWarnings("unchecked")
     protected <D extends MGuiPanel<?>> GuiCacheInitiator<D> createCachedElement(String key) {

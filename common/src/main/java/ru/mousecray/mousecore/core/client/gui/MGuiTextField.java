@@ -25,6 +25,7 @@ import org.lwjgl.opengl.GL11;
 import ru.mousecray.mousecore.api.anno.MethodReturnsNonnullByDefault;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
+import ru.mousecray.mousecore.api.platform.GuiPlatformBridge;
 import ru.mousecray.mousecore.core.client.gui.component.MGuiRenderHelper;
 import ru.mousecray.mousecore.core.client.gui.component.color.MColorBuffer;
 import ru.mousecray.mousecore.core.client.gui.component.color.MGuiColorPack;
@@ -297,7 +298,7 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends EditBox 
 
         if (getValue().isEmpty() && !isFocused() && placeholder.get() != null && !placeholder.get().isEmpty()) {
             Font fr     = getFontRenderer();
-            int  pColor = placeholderColorPack.getCalculatedColor(getStateManager());
+            int  pColor = placeholderColorPack.getCalculatedColor(getStateManager(), getPackedFGColour());
 
             FontSize fs           = getFontSize();
             float    scale        = fs.getScale() * getTextScaleMultiplayer();
@@ -677,5 +678,10 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends EditBox 
     public void setVisible(boolean isVisible) {
         if (isVisible) getStateManager().remove(MGuiElementState.HIDDEN);
         else getStateManager().add(MGuiElementState.HIDDEN);
+    }
+
+    @Override
+    public int getPackedFGColour() {
+        return GuiPlatformBridge.getInstance().getPackedFGColor(this);
     }
 }
