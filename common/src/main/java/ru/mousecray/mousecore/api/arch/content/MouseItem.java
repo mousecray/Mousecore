@@ -17,9 +17,9 @@ public abstract class MouseItem extends Item {
     public MouseItem(Properties properties) {
         super(properties);
     }
-    
+
     @Nullable
     public ResourceLocation getModelLocation(ResourceLocation itemId) {
-        return new ResourceLocation(itemId.getNamespace(), "item/" + itemId.getPath());
+        return ResourceLocation.fromNamespaceAndPath(itemId.getNamespace(), "item/" + itemId.getPath());
     }
 }

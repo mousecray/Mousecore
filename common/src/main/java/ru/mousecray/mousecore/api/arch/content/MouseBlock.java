@@ -29,11 +29,11 @@ public abstract class MouseBlock extends Block {
 
     @Nullable
     public ResourceLocation getBlockModelLocation(ResourceLocation blockId) {
-        return new ResourceLocation(blockId.getNamespace(), "block/" + blockId.getPath());
+        return ResourceLocation.fromNamespaceAndPath(blockId.getNamespace(), "block/" + blockId.getPath());
     }
 
     @Nullable
     public ResourceLocation getItemModelLocation(ResourceLocation blockId) {
-        return new ResourceLocation(blockId.getNamespace(), "item/" + blockId.getPath());
+        return ResourceLocation.fromNamespaceAndPath(blockId.getNamespace(), "item/" + blockId.getPath());
     }
 }
