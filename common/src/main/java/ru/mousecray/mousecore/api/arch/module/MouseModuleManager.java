@@ -27,11 +27,11 @@ public abstract class MouseModuleManager {
 
     public String getModId()       { return modId; }
 
-    protected abstract void registerModules(MouseModuleContext ctx);
+    protected abstract void createModules(MouseModuleContext ctx);
 
     public void initialize(String modId) {
         this.modId = modId;
-        registerModules(new ContextImpl());
+        createModules(new ContextImpl());
         activeModules.clear();
         for (MouseModule module : modulesById.values()) {
             if (module.isEnabled()) activeModules.add(module);
