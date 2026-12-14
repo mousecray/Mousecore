@@ -18,8 +18,6 @@ public abstract class MousecoreConfig {
     private final           int          version;
     private final           String       folderName;
     @Nullable private final VoidConsumer lastAction;
-    private                 String       modId;
-    private                 MouseLogger  logger;
 
     public MousecoreConfig(int version, String folderName) { this(version, folderName, null); }
 
@@ -32,8 +30,6 @@ public abstract class MousecoreConfig {
     protected abstract MouseConfig setupStructure(String modid, String folderName, MouseLogger logger);
 
     public void initialize(String modId, MouseLogger logger) {
-        this.modId = modId;
-        this.logger = logger;
         internal = setupStructure(modId, "config/" + folderName, logger);
 
         internal.load();
@@ -42,8 +38,6 @@ public abstract class MousecoreConfig {
         if (lastAction != null) lastAction.accept();
     }
 
-    public String getModId()         { return modId; }
-    public MouseLogger getLogger()   { return logger; }
     public MouseConfig getInternal() { return internal; }
     public int getConfigVersion()    { return version; }
 }
