@@ -41,11 +41,10 @@ public abstract class MousecoreMod<T extends MousecoreConfig> {
 
         logger = new MouseLogger(LogManager.getLogger(modId), "[${value}]", ConsoleColor.BLUE);
         config = createConfig();
+        config.initialize(modId, logger);
 
         moduleManager = createModuleManager();
-        if (moduleManager != null) {
-            moduleManager.initialize(modId);
-        }
+        if (moduleManager != null) moduleManager.initialize(modId);
 
         proxy = createProxy();
 
@@ -101,16 +100,15 @@ public abstract class MousecoreMod<T extends MousecoreConfig> {
 
     @Nullable protected abstract MouseModuleManager createModuleManager();
 
-
     protected abstract MouseProxy createProxy();
     protected abstract T createConfig();
 
+    @Nullable public MouseModuleManager getModuleManager() { return moduleManager; }
     public MouseProxy getProxy()                           { return proxy; }
     public String getModId()                               { return modId; }
     public static MousecoreMod get(String modId)           { return INSTANCES.get(modId); }
     public MouseLogger getLogger()                         { return logger; }
     public T getConfig()                                   { return config; }
-    @Nullable public MouseModuleManager getModuleManager() { return moduleManager; }
 
     public static boolean hasInstance(Class<?> clazz) {
         for (MousecoreMod<?> instance : INSTANCES.values()) if (instance.getClass() == clazz) return true;

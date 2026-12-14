@@ -27,27 +27,11 @@ public abstract class MouseModuleManager {
 
     public String getModId()       { return modId; }
 
-    protected abstract void registerModules();
-
-    public <M extends MouseModule> M createModule(Class<M> moduleClass) {
-        try {
-            Constructor<M> constructor = moduleClass.getDeclaredConstructor();
-            constructor.setAccessible(true);
-            M module = constructor.newInstance();
-            return registerModule(module);
-        } catch (ReflectiveOperationException e) { throw new RuntimeException("Failed to create module instance for class: " + moduleClass.getName(), e); }
-    }
-
-    public <M extends MouseModule> M registerModule(M module) {
-        module.init();
-        modulesById.put(module.getId(), module);
-        modulesByClass.put(module.getClass(), module);
-        return module;
-    }
+    protected abstract void registerModules(MouseModuleContext ctx);
 
     public void initialize(String modId) {
         this.modId = modId;
-        registerModules();
+        registerModules(new ContextImpl());
         activeModules.clear();
         for (MouseModule module : modulesById.values()) {
             if (module.isEnabled()) activeModules.add(module);
@@ -87,7 +71,9 @@ public abstract class MouseModuleManager {
     }
 
     public static boolean isClassBlocked(String className) {
-        for (Map.Entry<String, String> entry : GLOBAL_BLOCKED_PACKAGES.entrySet()) if (className.startsWith(entry.getKey())) return true;
+        for (Map.Entry<String, String> entry : GLOBAL_BLOCKED_PACKAGES.entrySet()) {
+            if (className.startsWith(entry.getKey())) return true;
+        }
         return false;
     }
 
@@ -100,4 +86,41 @@ public abstract class MouseModuleManager {
     }
 
     public static void requireClassAllowed(Class<?> clazz) { requireClassAllowed(clazz.getName()); }
+
+    private final class ContextImpl implements MouseModuleContext {
+        @Override
+        public String getModId() {
+            return modId;
+        }
+
+        @Override
+        public <M extends MouseModule> M createModule(Class<M> moduleClass) {
+            try {
+                Constructor<M> constructor = moduleClass.getDeclaredConstructor();
+                constructor.setAccessible(true);
+                M module = constructor.newInstance();
+                return createModule(module);
+            } catch (ReflectiveOperationException e) {
+                throw new RuntimeException("Failed to create module instance for class: " + moduleClass.getName(), e);
+            }
+        }
+
+        @Override
+        public <M extends MouseModule> M createModule(M module) {
+            module.init();
+            modulesById.put(module.getId(), module);
+            modulesByClass.put(module.getClass(), module);
+            return module;
+        }
+
+        @Override
+        public boolean isRegistered(String id) {
+            return modulesById.containsKey(id);
+        }
+
+        @Override
+        public boolean isRegistered(Class<? extends MouseModule> moduleClass) {
+            return modulesByClass.containsKey(moduleClass);
+        }
+    }
 }
