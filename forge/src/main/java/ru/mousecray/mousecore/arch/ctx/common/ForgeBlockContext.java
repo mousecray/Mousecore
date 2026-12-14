@@ -15,8 +15,10 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegisterEvent;
 import ru.mousecray.mousecore.api.arch.content.MouseBlock;
 import ru.mousecray.mousecore.api.arch.ctx.common.MouseBlockContext;
+import ru.mousecray.mousecore.core.arch.content.MouseTabManager;
 
 import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,15 +26,19 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+@ParametersAreNonnullByDefault
 public final class ForgeBlockContext implements MouseBlockContext {
-    private final           String                        modId;
-    @Nullable private final RegisterEvent                 event;
-    @Nullable private final List<Consumer<RegisterEvent>> pendingItemQueue;
-    private final           Map<ResourceLocation, Block>  registeredBlocks = new ConcurrentHashMap<>();
+    private final String                        modId;
+    @Nullable
+    private final RegisterEvent                 event;
+    @Nullable
+    private final List<Consumer<RegisterEvent>> pendingItemQueue;
+    private final Map<ResourceLocation, Block>  registeredBlocks = new ConcurrentHashMap<>();
 
-    // Fallback для ручного вызова createBlockContext вне RegisterEvent
-    @Nullable private final DeferredRegister<Block> fallbackBlocks;
-    @Nullable private final DeferredRegister<Item>  fallbackItems;
+    @Nullable
+    private final DeferredRegister<Block> fallbackBlocks;
+    @Nullable
+    private final DeferredRegister<Item>  fallbackItems;
 
     public ForgeBlockContext(String modId, RegisterEvent event, List<Consumer<RegisterEvent>> pendingItemQueue) {
         this.modId = modId;
@@ -52,7 +58,10 @@ public final class ForgeBlockContext implements MouseBlockContext {
         fallbackItems.register(modBus);
     }
 
-    @Override public ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(modId, path); }
+    @Override
+    public ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(modId, path);
+    }
 
     @Override
     public <T extends Block> T createBlock(ResourceLocation id, Supplier<T> supplier) {
@@ -83,19 +92,29 @@ public final class ForgeBlockContext implements MouseBlockContext {
                         : block instanceof MouseBlock mb ? mb.createBlockItem()
                         : new BlockItem(block, new Item.Properties());
                 itemEvent.register(ForgeRegistries.Keys.ITEMS, id, () -> item);
+                MouseTabManager.trackItem(item);
             });
             return block;
         }
         var regObj = fallbackBlocks.register(id.getPath(), supplier);
         fallbackItems.register(id.getPath(), () -> {
             Block b = regObj.get();
-            return factory != null ? factory.apply(b)
+            BlockItem item = factory != null ? factory.apply(b)
                     : b instanceof MouseBlock mb ? mb.createBlockItem()
                     : new BlockItem(b, new Item.Properties());
+            MouseTabManager.trackItem(item);
+            return item;
         });
         return null;
     }
 
-    @Override public boolean isRegistered(ResourceLocation id) { return registeredBlocks.containsKey(id); }
-    @Override public boolean isRegistered(Block instance)      { return registeredBlocks.containsValue(instance); }
+    @Override
+    public boolean isRegistered(ResourceLocation id) {
+        return registeredBlocks.containsKey(id);
+    }
+
+    @Override
+    public boolean isRegistered(Block instance) {
+        return registeredBlocks.containsValue(instance);
+    }
 }

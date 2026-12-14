@@ -28,3 +28,5 @@ accessible	field	net/minecraft/client/gui/components/AbstractStringWidget	font	L
 accessible	field	net/minecraft/client/gui/components/AbstractStringWidget	color	I
 
 accessible	field	net/minecraft/client/gui/components/StringWidget	alignX	F
+
+mutable	field	net/minecraft/world/item/CreativeModeTab	displayName	Lnet/minecraft/network/chat/Component;

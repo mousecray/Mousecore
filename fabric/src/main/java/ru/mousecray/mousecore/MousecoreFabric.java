@@ -21,6 +21,7 @@ import ru.mousecray.mousecore.api.log.MouseLogger;
 import ru.mousecray.mousecore.arch.ctx.server.FabricCommandContext;
 import ru.mousecray.mousecore.arch.ctx.server.FabricServerLifecycleContext;
 import ru.mousecray.mousecore.core.Mousecore;
+import ru.mousecray.mousecore.core.arch.content.MouseTabManager;
 import ru.mousecray.mousecore.core.arch.load.MouseLoadProgress;
 import ru.mousecray.mousecore.event.FabricPlayerEvents;
 import ru.mousecray.mousecore.event.FabricServerEvents;
@@ -69,6 +70,8 @@ public class MousecoreFabric implements ModInitializer, ClientModInitializer {
 
         var discovered = discoverMods(mousecore.getLogger());
         mousecore.instantiateAll(discovered, mousecore.getLogger());
+
+        MouseTabManager.finalizeTabs();
     }
 
     public static Mousecore getMousecore() { return mousecore; }

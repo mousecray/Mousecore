@@ -11,11 +11,11 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.level.block.Block;
 import ru.mousecray.mousecore.api.anno.SkipAutoLoad;
+import ru.mousecray.mousecore.api.arch.content.MouseCreativeTab;
 import ru.mousecray.mousecore.api.arch.ctx.common.*;
 import ru.mousecray.mousecore.api.arch.loader.common.*;
 
@@ -61,7 +61,7 @@ public final class MouseAutoRegister {
         }
     }
 
-    @SuppressWarnings({ "rawtypes" })
+    @SuppressWarnings("rawtypes")
     public static void entities(MouseEntityContext ctx, MouseEntityLoader loader) {
         for (Field f : loader.getClass().getFields()) {
             if (!isRegistrableField(f)) continue;
@@ -120,9 +120,9 @@ public final class MouseAutoRegister {
 
     public static void creativeTabs(MouseCreativeTabContext ctx, MouseCreativeTabLoader loader) {
         for (Field f : loader.getClass().getFields()) {
-            if (!isRegistrableField(f) || !CreativeModeTab.class.isAssignableFrom(f.getType())) continue;
+            if (!isRegistrableField(f) || !MouseCreativeTab.class.isAssignableFrom(f.getType())) continue;
             try {
-                CreativeModeTab tab = (CreativeModeTab) f.get(null);
+                MouseCreativeTab tab = (MouseCreativeTab) f.get(null);
                 if (tab == null || ctx.isRegistered(tab)) continue;
 
                 ResourceLocation id = ctx.id(toSnakeCase(f.getName()));

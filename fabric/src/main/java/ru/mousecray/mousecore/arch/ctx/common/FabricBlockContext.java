@@ -13,6 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import ru.mousecray.mousecore.api.arch.content.MouseBlock;
 import ru.mousecray.mousecore.api.arch.ctx.common.MouseBlockContext;
+import ru.mousecray.mousecore.core.arch.content.MouseTabManager;
 
 import javax.annotation.Nullable;
 import java.util.Map;
@@ -24,9 +25,14 @@ public final class FabricBlockContext implements MouseBlockContext {
     private final String                       modId;
     private final Map<ResourceLocation, Block> registeredBlocks = new ConcurrentHashMap<>();
 
-    public FabricBlockContext(String modId)           { this.modId = modId; }
+    public FabricBlockContext(String modId) {
+        this.modId = modId;
+    }
 
-    @Override public ResourceLocation id(String path) { return new ResourceLocation(modId, path); }
+    @Override
+    public ResourceLocation id(String path) {
+        return new ResourceLocation(modId, path);
+    }
 
     @Override
     public <T extends Block> T createBlock(ResourceLocation id, Supplier<T> supplier) {
@@ -51,9 +57,17 @@ public final class FabricBlockContext implements MouseBlockContext {
                 : block instanceof MouseBlock mb ? mb.createBlockItem()
                 : new BlockItem(block, new Item.Properties());
         Registry.register(BuiltInRegistries.ITEM, id, item);
+        MouseTabManager.trackItem(item);
         return block;
     }
 
-    @Override public boolean isRegistered(ResourceLocation id) { return registeredBlocks.containsKey(id); }
-    @Override public boolean isRegistered(Block instance)      { return registeredBlocks.containsValue(instance); }
+    @Override
+    public boolean isRegistered(ResourceLocation id) {
+        return registeredBlocks.containsKey(id);
+    }
+
+    @Override
+    public boolean isRegistered(Block instance) {
+        return registeredBlocks.containsValue(instance);
+    }
 }

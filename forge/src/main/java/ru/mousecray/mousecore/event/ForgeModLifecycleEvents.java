@@ -12,6 +12,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegisterEvent;
 import ru.mousecray.mousecore.api.arch.loader.common.*;
 import ru.mousecray.mousecore.arch.ctx.common.*;
+import ru.mousecray.mousecore.core.arch.content.MouseTabManager;
 import ru.mousecray.mousecore.core.arch.load.MouseAutoRegister;
 import ru.mousecray.mousecore.core.arch.load.MouseLoadProgress;
 
@@ -32,6 +33,8 @@ public final class ForgeModLifecycleEvents {
     private static final List<Consumer<RegisterEvent>> PENDING_BLOCK_ITEMS = new CopyOnWriteArrayList<>();
     private static final List<Consumer<RegisterEvent>> PENDING_POTIONS     = new CopyOnWriteArrayList<>();
 
+    private static boolean tabsFinalized = false;
+
     public static void queueBlocks(String modId, Supplier<MouseBlockLoader> s)     { BLOCK_LOADERS.add(new ModEntry<>(modId, s)); }
     public static void queueItems(String modId, Supplier<MouseItemLoader> s)       { ITEM_LOADERS.add(new ModEntry<>(modId, s)); }
     public static void queueEntities(String modId, Supplier<MouseEntityLoader> s)  { ENTITY_LOADERS.add(new ModEntry<>(modId, s)); }
@@ -39,6 +42,13 @@ public final class ForgeModLifecycleEvents {
     public static void queueEffects(String modId, Supplier<MouseEffectLoader> s)   { EFFECT_LOADERS.add(new ModEntry<>(modId, s)); }
     public static void queueTabs(String modId, Supplier<MouseCreativeTabLoader> s) { TAB_LOADERS.add(new ModEntry<>(modId, s)); }
     public static void queueMenus(String modId, Supplier<MouseMenuLoader> s)       { MENU_LOADERS.add(new ModEntry<>(modId, s)); }
+
+    private static void tryFinalizeTabs() {
+        if (ITEM_LOADERS.isEmpty() && PENDING_BLOCK_ITEMS.isEmpty() && TAB_LOADERS.isEmpty()) {
+            MouseTabManager.finalizeTabs();
+            tabsFinalized = true;
+        }
+    }
 
     @SubscribeEvent
     public void onRegister(RegisterEvent event) {
@@ -65,6 +75,7 @@ public final class ForgeModLifecycleEvents {
                 }
             }
             ITEM_LOADERS.clear();
+            tryFinalizeTabs();
         } else if (event.getRegistryKey().equals(ForgeRegistries.Keys.ENTITY_TYPES)) {
             for (var entry : ENTITY_LOADERS) {
                 MouseEntityLoader loader = entry.supplier().get();
@@ -108,6 +119,7 @@ public final class ForgeModLifecycleEvents {
                 }
             }
             TAB_LOADERS.clear();
+            tryFinalizeTabs();
         } else if (event.getRegistryKey().equals(ForgeRegistries.Keys.MENU_TYPES)) {
             for (var entry : MENU_LOADERS) {
                 MouseMenuLoader loader = entry.supplier().get();
@@ -121,6 +133,10 @@ public final class ForgeModLifecycleEvents {
 
     @SubscribeEvent
     public void onLoadComplete(FMLLoadCompleteEvent event) {
+        if (!tabsFinalized) {
+            MouseTabManager.finalizeTabs();
+            tabsFinalized = true;
+        }
         MouseLoadProgress.finishAllMods();
     }
 
