@@ -7,89 +7,42 @@
 
 package ru.mousecray.mousecore.api.arch.module;
 
+import ru.mousecray.mousecore.api.arch.proxy.MouseProxy;
+
 import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.function.Supplier;
+import java.util.function.Consumer;
 
-public class MouseModule {
-    private final String                               id;
-    private final ModuleCondition                      condition;
-    private final Supplier<? extends MouseModuleProxy> proxySupplier;
-    private final Set<String>                          packagePrefixes;
-    private       MouseModuleProxy                     proxy;
+public abstract class MouseModule {
+    private final String          id;
+    private final Set<String>     packages = new HashSet<>();
+    private       ModuleCondition condition;
+    private       MouseProxy      proxy;
 
-    public MouseModule(String id, ModuleCondition condition, Supplier<? extends MouseModuleProxy> proxySupplier, Set<String> packagePrefixes) {
-        this.id = id;
-        this.condition = condition;
-        this.proxySupplier = proxySupplier;
-        this.packagePrefixes = Set.copyOf(packagePrefixes);
+    protected MouseModule(String id)                        { this.id = id; }
+
+    public String getId()                                   { return id; }
+
+    protected ModuleCondition createCondition()             { return ModuleCondition.always(); }
+
+    @Nullable protected abstract MouseProxy createProxy();
+
+    protected void setupPackages(Consumer<String> consumer) { }
+
+    public void init() {
+        condition = createCondition();
+        setupPackages(packages::add);
     }
 
-    public MouseModule(String id, ModuleCondition condition, Supplier<? extends MouseModuleProxy> proxySupplier, String packagePrefix) {
-        this(id, condition, proxySupplier, Collections.singleton(packagePrefix));
-    }
+    public boolean isEnabled()       { return condition != null ? condition.test() : createCondition().test(); }
 
-    public MouseModule(String id, ModuleCondition condition, Supplier<? extends MouseModuleProxy> proxySupplier) {
-        this(id, condition, proxySupplier, Collections.emptySet());
-    }
-
-    public String getId() {
-        return id;
-    }
-
-    public boolean isEnabled() {
-        return condition.test();
-    }
-
-    public ModuleCondition getCondition() {
-        return condition;
-    }
-
-    public Set<String> getPackagePrefixes() {
-        return packagePrefixes;
-    }
+    public Set<String> getPackages() { return Collections.unmodifiableSet(packages); }
 
     @Nullable
-    public MouseModuleProxy getProxy() {
-        if (proxy == null && proxySupplier != null) {
-            proxy = proxySupplier.get();
-        }
+    public MouseProxy getProxy() {
+        if (proxy == null && isEnabled()) proxy = createProxy();
         return proxy;
-    }
-
-    public static Builder builder(String id) {
-        return new Builder(id);
-    }
-
-    public static class Builder {
-        private final String                               id;
-        private       ModuleCondition                      condition = ModuleCondition.always();
-        private       Supplier<? extends MouseModuleProxy> proxySupplier;
-        private final Set<String>                          packages  = new HashSet<>();
-
-        public Builder(String id) {
-            this.id = id;
-        }
-
-        public Builder condition(ModuleCondition condition) {
-            this.condition = condition;
-            return this;
-        }
-
-        public Builder proxy(Supplier<? extends MouseModuleProxy> proxySupplier) {
-            this.proxySupplier = proxySupplier;
-            return this;
-        }
-
-        public Builder packages(String... packagePrefixes) {
-            Collections.addAll(packages, packagePrefixes);
-            return this;
-        }
-
-        public MouseModule build() {
-            return new MouseModule(id, condition, proxySupplier, packages);
-        }
     }
 }

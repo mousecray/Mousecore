@@ -38,8 +38,8 @@ public class MousecoreConfigImpl extends MousecoreConfig {
     public final ConfigValPlusMinus GUI_DEBUG_CONTAINERS_LAYOUT;
 
     @SuppressWarnings("DataFlowIssue")
-    public MousecoreConfigImpl(MouseLogger logger) {
-        super(2, MouseStaticData.MOUSECORE_MOD_ID, MouseStaticData.MOUSECORE_MOD_ID, logger);
+    public MousecoreConfigImpl() {
+        super(2, MouseStaticData.MOUSECORE_MOD_ID);
 
         BLOCK_STATE_CACHE = getInternal().getBooleanVal(Const.PAR_CACHE_BLOCK_STATE);
         BLOCK_STATE_CACHE_DATA = getInternal().getBooleanVal(Const.PAR_CACHE_BLOCK_STATE_DATA);

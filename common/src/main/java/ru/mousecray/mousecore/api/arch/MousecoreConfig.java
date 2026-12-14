@@ -14,17 +14,26 @@ import ru.mousecray.mousecore.api.log.MouseLogger;
 import javax.annotation.Nullable;
 
 public abstract class MousecoreConfig {
-    private final MouseConfig  internal;
-    private final int          version;
-    private final VoidConsumer lastAction;
+    private                 MouseConfig  internal;
+    private final           int          version;
+    private final           String       folderName;
+    @Nullable private final VoidConsumer lastAction;
+    private                 String       modId;
+    private                 MouseLogger  logger;
 
-    public MousecoreConfig(int version, String modId, String folderName, MouseLogger logger) {
-        this(version, modId, folderName, logger, null);
+    public MousecoreConfig(int version, String folderName) { this(version, folderName, null); }
+
+    public MousecoreConfig(int version, String folderName, @Nullable VoidConsumer lastAction) {
+        this.version = version;
+        this.folderName = folderName;
+        this.lastAction = lastAction;
     }
 
-    public MousecoreConfig(int version, String modId, String folderName, MouseLogger logger, @Nullable VoidConsumer lastAction) {
-        this.version = version;
-        this.lastAction = lastAction;
+    protected abstract MouseConfig setupStructure(String modid, String folderName, MouseLogger logger);
+
+    public void initialize(String modId, MouseLogger logger) {
+        this.modId = modId;
+        this.logger = logger;
         internal = setupStructure(modId, "config/" + folderName, logger);
 
         internal.load();
@@ -33,8 +42,8 @@ public abstract class MousecoreConfig {
         if (lastAction != null) lastAction.accept();
     }
 
-    protected abstract MouseConfig setupStructure(String modId, String folderName, MouseLogger logger);
-
+    public String getModId()         { return modId; }
+    public MouseLogger getLogger()   { return logger; }
     public MouseConfig getInternal() { return internal; }
     public int getConfigVersion()    { return version; }
 }

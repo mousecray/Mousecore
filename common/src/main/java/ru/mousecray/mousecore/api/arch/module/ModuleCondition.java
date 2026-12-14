@@ -19,7 +19,6 @@ public interface ModuleCondition {
     static ModuleCondition never()                      { return () -> false; }
     static ModuleCondition of(BooleanSupplier supplier) { return supplier::getAsBoolean; }
     static ModuleCondition modLoaded(String modId)      { return () -> PlatformHelper.getInstance().isModLoaded(modId); }
-    
     default ModuleCondition and(ModuleCondition other)  { return () -> test() && other.test(); }
     default ModuleCondition or(ModuleCondition other)   { return () -> test() || other.test(); }
     default ModuleCondition negate()                    { return () -> !test(); }

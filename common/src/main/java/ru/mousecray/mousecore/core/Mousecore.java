@@ -48,7 +48,8 @@ public final class Mousecore {
         logger = new MouseLogger(LogManager.getLogger(MouseStaticData.MOUSECORE_MOD_ID), "[${value}]", ConsoleColor.PURPLE);
         logger.startBuffering();
 
-        config = new MousecoreConfigImpl(logger);
+        config = new MousecoreConfigImpl();
+        config.initialize(MouseStaticData.MOUSECORE_MOD_ID, logger);
 
         logger.setColorFilter(config.COLORED_LOGS::isTrue);
         logger.flushBuffer();
