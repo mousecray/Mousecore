@@ -552,7 +552,7 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends EditBox 
                 .withPrefix(LogPrefixes.GUI_RENDER)
                 .withStyle(ConsoleColor.YELLOW_BG)
                 .log("backgroundDrawing is permanently enabled for MGuiTextField. " +
-                        "If you are attempting to set it manually, please keep in mind that doing so will have no effect.");
+                        "If you are attempting to set it manually, please keep in mind that doing so will have no addEffect.");
     }
 
     @Override
@@ -561,7 +561,7 @@ public abstract class MGuiTextField<T extends MGuiTextField<T>> extends EditBox 
                 .withPrefix(LogPrefixes.GUI_RENDER)
                 .withStyle(ConsoleColor.YELLOW_BG)
                 .log("bordered is permanently enabled for MGuiTextField. " +
-                        "If you are attempting to set it manually, please keep in mind that doing so will have no effect.");
+                        "If you are attempting to set it manually, please keep in mind that doing so will have no addEffect.");
     }
 
     @Override

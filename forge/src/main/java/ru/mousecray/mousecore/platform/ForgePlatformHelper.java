@@ -10,7 +10,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLLoader;
@@ -47,6 +52,7 @@ import ru.mousecray.mousecore.event.ForgeModLifecycleEvents;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import java.util.Collection;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -214,5 +220,15 @@ public class ForgePlatformHelper extends PlatformHelper {
 
     private void requireClient() {
         if (!isClientSide()) throw new IllegalStateException("Client-only context/action requested on a dedicated server");
+    }
+
+    @Override
+    public int getLootingLevel(LivingEntity target, @Nullable Entity killer, DamageSource cause) {
+        return ForgeHooks.getLootingLevel(target, killer, cause);
+    }
+
+    @Override
+    public boolean fireLivingDrops(LivingEntity entity, DamageSource cause, Collection<ItemEntity> drops, int lootingLevel, boolean recentlyHit) {
+        return ForgeHooks.onLivingDrops(entity, cause, drops, lootingLevel, recentlyHit);
     }
 }

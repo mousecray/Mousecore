@@ -22,15 +22,14 @@ import ru.mousecray.mousecore.core.mixin.CreativeModeTabAccessor;
 import javax.annotation.Nullable;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 
 public final class ForgeCreativeTabContext implements MouseCreativeTabContext {
-    private final String                                 modId;
+    private final String                                  modId;
     @Nullable
-    private final RegisterEvent                          event;
+    private final RegisterEvent                           event;
     @Nullable
-    private final DeferredRegister<CreativeModeTab>      fallback;
-    private final Map<ResourceLocation, CreativeModeTab> registered = new ConcurrentHashMap<>();
+    private final DeferredRegister<CreativeModeTab>       fallback;
+    private final Map<ResourceLocation, MouseCreativeTab> registered = new ConcurrentHashMap<>();
 
     public ForgeCreativeTabContext(String modId, @Nullable RegisterEvent event) {
         this.modId = modId;
@@ -51,19 +50,6 @@ public final class ForgeCreativeTabContext implements MouseCreativeTabContext {
     }
 
     @Override
-    public CreativeModeTab createTab(ResourceLocation id, Consumer<CreativeModeTab.Builder> configurator) {
-        CreativeModeTab.Builder builder = CreativeModeTab.builder();
-        builder.title(Component.translatable("itemGroup." + id.getNamespace() + "." + id.getPath()));
-        configurator.accept(builder);
-        CreativeModeTab tab = builder.build();
-        registered.put(id, tab);
-        if (event != null) event.register(Registries.CREATIVE_MODE_TAB, id, () -> tab);
-        else if (fallback != null) fallback.register(id.getPath(), () -> tab);
-        MouseTabManager.trackTab(tab);
-        return tab;
-    }
-
-    @Override
     public <T extends MouseCreativeTab> T registerExisting(ResourceLocation id, T tab) {
         ((CreativeModeTabAccessor) tab).mousecore$setDisplayName(Component.translatable("itemGroup." + id.getNamespace() + "." + id.getPath()));
         registered.put(id, tab);
@@ -79,7 +65,7 @@ public final class ForgeCreativeTabContext implements MouseCreativeTabContext {
     }
 
     @Override
-    public boolean isRegistered(CreativeModeTab instance) {
+    public boolean isRegistered(MouseCreativeTab instance) {
         return registered.containsValue(instance);
     }
 }

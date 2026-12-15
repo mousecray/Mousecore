@@ -10,6 +10,8 @@ package ru.mousecray.mousecore.core.arch.content;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import ru.mousecray.mousecore.api.arch.content.MouseBlock;
 import ru.mousecray.mousecore.api.arch.content.MouseItem;
 import ru.mousecray.mousecore.core.mixin.CreativeModeTabAccessor;
 
@@ -27,17 +29,27 @@ public final class MouseTabManager {
     private MouseTabManager() { }
 
     public static void trackTab(CreativeModeTab tab) {
-        if (tab != null) {
-            REGISTERED_TABS.add(tab);
-        }
+        if (tab != null) REGISTERED_TABS.add(tab);
     }
 
     public static void trackItem(Item item) {
         if (item instanceof MouseItem mouseItem) {
             CreativeModeTab tab = mouseItem.getCreativeTab();
+            if (tab != null) trackItem(tab, item);
+        }
+    }
+
+    public static void trackBlock(Block block, Item item) {
+        if (item instanceof MouseItem mouseItem) {
+            CreativeModeTab tab = mouseItem.getCreativeTab();
             if (tab != null) {
                 trackItem(tab, item);
+                return;
             }
+        }
+        if (block instanceof MouseBlock mouseBlock) {
+            CreativeModeTab tab = mouseBlock.getCreativeTab();
+            if (tab != null) trackItem(tab, item);
         }
     }
 
@@ -57,12 +69,8 @@ public final class MouseTabManager {
             CreativeModeTab.DisplayItemsGenerator original = accessor.mousecore$getDisplayItemsGenerator();
 
             accessor.mousecore$setDisplayItemsGenerator((parameters, output) -> {
-                if (original != null) {
-                    original.accept(parameters, output);
-                }
-                for (Item item : items) {
-                    output.accept(new ItemStack(item));
-                }
+                if (original != null) original.accept(parameters, output);
+                for (Item item : items) output.accept(new ItemStack(item));
             });
         }
         TAB_ITEMS.clear();

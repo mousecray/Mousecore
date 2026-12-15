@@ -57,7 +57,7 @@ public final class FabricBlockContext implements MouseBlockContext {
                 : block instanceof MouseBlock mb ? mb.createBlockItem()
                 : new BlockItem(block, new Item.Properties());
         Registry.register(BuiltInRegistries.ITEM, id, item);
-        MouseTabManager.trackItem(item);
+        MouseTabManager.trackBlock(block, item);
         return block;
     }
 

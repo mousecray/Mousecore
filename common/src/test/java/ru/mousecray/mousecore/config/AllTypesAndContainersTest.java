@@ -114,7 +114,7 @@ public final class AllTypesAndContainersTest {
             assertEquals("zombie", cfg2.getEntityVal("mc.entity").getName(), "MC Entity mismatch");
             assertEquals("the_nether", cfg2.getDimensionVal("mc.dimension").getName(), "MC Dimension mismatch");
             assertEquals("plains", cfg2.getBiomeVal("mc.biome").getName(), "MC Biome mismatch");
-            assertEquals("strength", cfg2.getEffectVal("mc.effect").getName(), "MC Effect mismatch");
+            assertEquals("strength", cfg2.getEffectVal("mc.addEffect").getName(), "MC Effect mismatch");
             assertEquals("sharpness", cfg2.getEnchantmentVal("mc.enchant").getName(), "MC Enchantment mismatch");
             assertEquals("flame", cfg2.getParticleVal("mc.particle").getName(), "MC Particle mismatch");
             assertEquals("entity.player.levelup", cfg2.getSoundVal("mc.sound").getName(), "MC Sound mismatch");
@@ -390,7 +390,7 @@ public final class AllTypesAndContainersTest {
                 .createDimension().setDefaultValue(MinecraftDimensionType.create("minecraft", "the_nether")).buildDimension().buildParameter();
         b.createParameter("mc", "biome", "Biome")
                 .createBiome().setDefaultValue(MinecraftBiomeType.create("minecraft", "plains")).buildBiome().buildParameter();
-        b.createParameter("mc", "effect", "Effect")
+        b.createParameter("mc", "addEffect", "Effect")
                 .createEffect().setDefaultValue(MinecraftEffectType.create("minecraft", "strength")).buildEffect().buildParameter();
         b.createParameter("mc", "enchant", "Enchant")
                 .createEnchantment().setDefaultValue(MinecraftEnchantmentType.create("minecraft", "sharpness")).buildEnchantment().buildParameter();

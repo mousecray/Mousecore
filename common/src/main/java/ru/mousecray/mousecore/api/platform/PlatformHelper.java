@@ -12,6 +12,10 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import ru.mousecray.mousecore.api.arch.content.PassMobEffect;
 import ru.mousecray.mousecore.api.arch.content.builtin.MousePackets;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseParticleContext;
@@ -32,6 +36,7 @@ import ru.mousecray.mousecore.api.config.utils.ConfigLang;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import java.util.Collection;
 import java.util.ServiceLoader;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -198,7 +203,7 @@ public abstract class PlatformHelper {
      *
      * <p>On Fabric the implementation writes directly to {@code Registries.BLOCK}
      * and {@code Registries.ITEM}. All {@code create*} calls on the returned
-     * context take effect immediately and must happen before registry freeze.</p>
+     * context take addEffect immediately and must happen before registry freeze.</p>
      *
      * <p>Multiple calls with the same {@code modId} produce independent contexts;
      * memoization of block suppliers is scoped to a single context instance.
@@ -390,7 +395,7 @@ public abstract class PlatformHelper {
     public abstract MouseSoundContext createSoundContext(String modId);
 
     /**
-     * Creates a platform-specific mob-effect and potion registration context for the given mod.
+     * Creates a platform-specific mob-addEffect and potion registration context for the given mod.
      *
      * <p>Supports registering both {@link net.minecraft.world.effect.MobEffect}s and
      * {@link net.minecraft.world.item.alchemy.Potion}s through a single context. On Forge,
@@ -398,7 +403,7 @@ public abstract class PlatformHelper {
      * to {@code MOB_EFFECTS}.</p>
      *
      * @param modId the mod identifier; must not be {@code null} or empty
-     * @return a fresh, mutable effect context bound to the given mod; never {@code null}
+     * @return a fresh, mutable addEffect context bound to the given mod; never {@code null}
      * @throws IllegalStateException if called before the platform has reached its mod-construction phase
      * @see MouseEffectContext
      */
@@ -499,7 +504,7 @@ public abstract class PlatformHelper {
     public abstract void registerSounds(String modId, Supplier<MouseSoundLoader> loaderSupplier);
 
     /**
-     * Schedules or immediately executes mob-effect and potion registration for the given mod.
+     * Schedules or immediately executes mob-addEffect and potion registration for the given mod.
      *
      * <p>On Forge, runs inside {@code RegisterEvent} for {@code ForgeRegistries.Keys.MOB_EFFECTS}
      * and queues associated potions for {@code ForgeRegistries.Keys.POTIONS}. On Fabric, runs
@@ -507,7 +512,7 @@ public abstract class PlatformHelper {
      * {@link ru.mousecray.mousecore.core.arch.load.MouseAutoRegister#effects}.</p>
      *
      * @param modId          the mod identifier; must not be {@code null} or empty
-     * @param loaderSupplier supplier providing the effect loader, or {@code null} if unused; must not be {@code null}
+     * @param loaderSupplier supplier providing the addEffect loader, or {@code null} if unused; must not be {@code null}
      */
     public abstract void registerEffects(String modId, Supplier<MouseEffectLoader> loaderSupplier);
 
@@ -696,4 +701,37 @@ public abstract class PlatformHelper {
             buf.release();
         }
     }
+
+    /**
+     * Resolves the effective Looting enchantment level for an entity drop calculation.
+     * <p>
+     * Platform implementations should delegate to their loader-specific hook if available
+     * (such as {@code ForgeHooks.getLootingLevel} on Forge) or fall back to vanilla
+     * {@link net.minecraft.world.item.enchantment.EnchantmentHelper#getMobLooting} when the
+     * killer is a {@link LivingEntity}.
+     *
+     * @param target the living entity from which drops are being generated
+     * @param killer the entity responsible for killing or damaging the target, or {@code null} if none
+     * @param cause  the damage source that triggered the drop
+     * @return the effective looting enchantment level ({@code 0} or greater)
+     */
+    public abstract int getLootingLevel(LivingEntity target, @Nullable Entity killer, DamageSource cause);
+
+    /**
+     * Fires the platform-specific living entity drops hook before collected item entities are
+     * spawned into the world.
+     * <p>
+     * On Forge, this invokes {@code ForgeHooks.onLivingDrops}, allowing listeners to inspect,
+     * modify, or cancel the drop list. On platforms without an equivalent cancelable drops
+     * event, implementations should return {@code false}.
+     *
+     * @param entity       the living entity dropping the items
+     * @param cause        the damage source associated with the drop
+     * @param drops        the mutable collection of {@link ItemEntity} drops to be spawned
+     * @param lootingLevel the effective looting level applied to this drop
+     * @param recentlyHit  {@code true} if the entity was recently hit by a player
+     * @return {@code true} if the drop was canceled by a platform listener and the items
+     * should not be spawned, {@code false} otherwise
+     */
+    public abstract boolean fireLivingDrops(LivingEntity entity, DamageSource cause, Collection<ItemEntity> drops, int lootingLevel, boolean recentlyHit);
 }

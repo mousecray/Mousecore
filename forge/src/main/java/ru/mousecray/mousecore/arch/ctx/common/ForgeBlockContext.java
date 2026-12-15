@@ -92,7 +92,7 @@ public final class ForgeBlockContext implements MouseBlockContext {
                         : block instanceof MouseBlock mb ? mb.createBlockItem()
                         : new BlockItem(block, new Item.Properties());
                 itemEvent.register(ForgeRegistries.Keys.ITEMS, id, () -> item);
-                MouseTabManager.trackItem(item);
+                MouseTabManager.trackBlock(block, item);
             });
             return block;
         }
@@ -102,7 +102,7 @@ public final class ForgeBlockContext implements MouseBlockContext {
             BlockItem item = factory != null ? factory.apply(b)
                     : b instanceof MouseBlock mb ? mb.createBlockItem()
                     : new BlockItem(b, new Item.Properties());
-            MouseTabManager.trackItem(item);
+            MouseTabManager.trackBlock(b, item);
             return item;
         });
         return null;

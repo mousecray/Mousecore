@@ -90,6 +90,7 @@ public final class MouseMath {
     @Bridge public static int min(int a, int b)                      { return Math.min(a, b); }
     @Bridge public static float min(float a, float b)                { return Math.min(a, b); }
     @Bridge public static float abs(float a)                         { return Math.abs(a); }
+    @Bridge public static float max(float x, float y)                { return Math.max(x, y); }
 
     public static float clamp1f(float v)                             { return clamp(v, 0f, 1f); }
 

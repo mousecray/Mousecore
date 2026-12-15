@@ -83,7 +83,7 @@ public final class MinecraftEffectType extends OtherType<MouseEffectState> {
         if (name.contains(" ")) throw new ValueFormatException("name cannot contains space");
 
         MouseEffectState state = MouseEffectState.create(prefix, name);
-        if (state == null) throw new ValueFormatException("Unknown mob effect: " + prefix + ":" + name);
+        if (state == null) throw new ValueFormatException("Unknown mob addEffect: " + prefix + ":" + name);
         return new MinecraftEffectType(state);
     }
 
@@ -112,7 +112,7 @@ public final class MinecraftEffectType extends OtherType<MouseEffectState> {
 
     public static MinecraftEffectType parse(@Nullable String expectedPrefix, @Nullable String value) throws ValueFormatException {
         String clean = MouseStrings.trimWith(value, true, '\t');
-        if (clean == null || clean.isEmpty()) throw new ValueFormatException("Cannot parse empty mob effect string");
+        if (clean == null || clean.isEmpty()) throw new ValueFormatException("Cannot parse empty mob addEffect string");
 
         String defaultNamespace = expectedPrefix != null ? expectedPrefix : "minecraft";
         int    colonIdx         = clean.indexOf(':');
@@ -122,7 +122,7 @@ public final class MinecraftEffectType extends OtherType<MouseEffectState> {
             String prefixPart = MouseStrings.trimWith(clean.substring(0, colonIdx), true, '\t');
             String namePart   = MouseStrings.trimWith(clean.substring(colonIdx + 1), true, '\t');
             if (prefixPart == null || prefixPart.isEmpty()) prefixPart = defaultNamespace;
-            if (namePart == null || namePart.isEmpty()) throw new ValueFormatException("Mob effect name is missing in: '" + clean + "'");
+            if (namePart == null || namePart.isEmpty()) throw new ValueFormatException("Mob addEffect name is missing in: '" + clean + "'");
             return create(prefixPart, namePart);
         }
     }

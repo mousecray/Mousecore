@@ -7,15 +7,19 @@
 
 package ru.mousecray.mousecore.api.arch.module;
 
+import ru.mousecray.mousecore.api.VariableValue;
+import ru.mousecray.mousecore.api.arch.MousecoreMod;
 import ru.mousecray.mousecore.api.error.ModuleDisabledException;
+import ru.mousecray.mousecore.api.log.MouseLogger;
+import ru.mousecray.mousecore.api.utils.MouseReflection;
 
-import java.lang.reflect.Constructor;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public abstract class MouseModuleManager {
-    private static final Map<String, String> GLOBAL_BLOCKED_PACKAGES = new ConcurrentHashMap<>();
+    private static final Map<String, String> GLOBAL_BLOCKED_PACKAGES    = new ConcurrentHashMap<>();
+    private static final Set<String>         ALLOWED_DESCRIPTOR_CLASSES = ConcurrentHashMap.newKeySet();
 
     private       String                                         modId;
     private final Map<String, MouseModule>                       modulesById       = new LinkedHashMap<>();
@@ -34,10 +38,16 @@ public abstract class MouseModuleManager {
         createModules(new ContextImpl());
         activeModules.clear();
         for (MouseModule module : modulesById.values()) {
+            ALLOWED_DESCRIPTOR_CLASSES.add(module.getClass().getName());
             if (module.isEnabled()) activeModules.add(module);
             else {
                 disabledModuleIds.add(module.getId());
-                for (String pkg : module.getPackages()) GLOBAL_BLOCKED_PACKAGES.put(pkg, module.getId());
+                for (String pkg : module.getPackages()) {
+                    if (pkg != null && !pkg.isEmpty()) {
+                        String prefix = pkg.endsWith(".") ? pkg : pkg + ".";
+                        GLOBAL_BLOCKED_PACKAGES.put(prefix, module.getId());
+                    }
+                }
             }
         }
     }
@@ -71,16 +81,20 @@ public abstract class MouseModuleManager {
     }
 
     public static boolean isClassBlocked(String className) {
-        for (Map.Entry<String, String> entry : GLOBAL_BLOCKED_PACKAGES.entrySet()) {
-            if (className.startsWith(entry.getKey())) return true;
-        }
+        if (className == null || GLOBAL_BLOCKED_PACKAGES.isEmpty()) return false;
+        String normalized = className.replace('/', '.');
+        if (normalized.startsWith("ru.mousecray.mousecore.") || ALLOWED_DESCRIPTOR_CLASSES.contains(normalized)) return false;
+        for (String prefix : GLOBAL_BLOCKED_PACKAGES.keySet()) if (normalized.startsWith(prefix)) return true;
         return false;
     }
 
     public static void requireClassAllowed(String className) {
+        if (className == null || GLOBAL_BLOCKED_PACKAGES.isEmpty()) return;
+        String normalized = className.replace('/', '.');
+        if (normalized.startsWith("ru.mousecray.mousecore.") || ALLOWED_DESCRIPTOR_CLASSES.contains(normalized)) return;
         for (Map.Entry<String, String> entry : GLOBAL_BLOCKED_PACKAGES.entrySet()) {
-            if (className.startsWith(entry.getKey())) {
-                throw new ModuleDisabledException(entry.getValue(), "class '" + className + "' belongs to a disabled module");
+            if (normalized.startsWith(entry.getKey())) {
+                throw new ModuleDisabledException(entry.getValue(), "class '" + normalized + "' belongs to a disabled module");
             }
         }
     }
@@ -88,21 +102,17 @@ public abstract class MouseModuleManager {
     public static void requireClassAllowed(Class<?> clazz) { requireClassAllowed(clazz.getName()); }
 
     private final class ContextImpl implements MouseModuleContext {
-        @Override
-        public String getModId() {
-            return modId;
-        }
+        @Override public String getModId() { return modId; }
 
         @Override
         public <M extends MouseModule> M createModule(Class<M> moduleClass) {
-            try {
-                Constructor<M> constructor = moduleClass.getDeclaredConstructor();
-                constructor.setAccessible(true);
-                M module = constructor.newInstance();
-                return createModule(module);
-            } catch (ReflectiveOperationException e) {
-                throw new RuntimeException("Failed to create module instance for class: " + moduleClass.getName(), e);
+            MousecoreMod<?>  mod      = MousecoreMod.get(modId);
+            MouseLogger      logger   = mod != null ? mod.getLogger() : null;
+            VariableValue<M> instance = MouseReflection.newInstance(moduleClass, logger);
+            if (!instance.isPresent() || instance.getValue() == null) {
+                throw new RuntimeException("Failed to create module instance for class: " + moduleClass.getName());
             }
+            return createModule(instance.getValue());
         }
 
         @Override
@@ -113,14 +123,7 @@ public abstract class MouseModuleManager {
             return module;
         }
 
-        @Override
-        public boolean isRegistered(String id) {
-            return modulesById.containsKey(id);
-        }
-
-        @Override
-        public boolean isRegistered(Class<? extends MouseModule> moduleClass) {
-            return modulesByClass.containsKey(moduleClass);
-        }
+        @Override public boolean isRegistered(String id)                                { return modulesById.containsKey(id); }
+        @Override public boolean isRegistered(Class<? extends MouseModule> moduleClass) { return modulesByClass.containsKey(moduleClass); }
     }
 }

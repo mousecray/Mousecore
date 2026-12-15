@@ -14,9 +14,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import org.jetbrains.annotations.NotNull;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseParticleContext;
 import ru.mousecray.mousecore.api.arch.ctx.client.MouseRendererContext;
@@ -44,6 +49,7 @@ import ru.mousecray.mousecore.core.arch.load.MouseDamageContextImpl;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -291,5 +297,15 @@ public class FabricPlatformHelper extends PlatformHelper {
 
     private void requireClient() {
         if (!isClientSide()) throw new IllegalStateException("Client-only context/action requested on a dedicated server");
+    }
+
+    @Override
+    public int getLootingLevel(LivingEntity target, @Nullable Entity killer, DamageSource cause) {
+        return killer instanceof LivingEntity living ? EnchantmentHelper.getMobLooting(living) : 0;
+    }
+
+    @Override
+    public boolean fireLivingDrops(LivingEntity entity, DamageSource cause, Collection<ItemEntity> drops, int lootingLevel, boolean recentlyHit) {
+        return false;
     }
 }

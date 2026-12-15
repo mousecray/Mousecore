@@ -27,7 +27,7 @@ public abstract class MouseModule {
 
     protected ModuleCondition createCondition()             { return ModuleCondition.always(); }
 
-    @Nullable protected abstract MouseProxy createProxy();
+    protected abstract MouseProxy createProxy();
 
     protected void setupPackages(Consumer<String> consumer) { }
 

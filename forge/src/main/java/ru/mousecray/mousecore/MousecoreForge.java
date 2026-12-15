@@ -17,6 +17,7 @@ import ru.mousecray.mousecore.api.arch.MousecoreMod;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
 import ru.mousecray.mousecore.api.utils.MouseStaticData;
+import ru.mousecray.mousecore.arch.module.ForgeModuleClassGuard;
 import ru.mousecray.mousecore.core.Mousecore;
 import ru.mousecray.mousecore.event.ForgeClientEvents;
 import ru.mousecray.mousecore.event.ForgeModLifecycleEvents;
@@ -41,6 +42,8 @@ public class MousecoreForge {
                 .withPrefix(LogPrefixes.INIT)
                 .withStyle(ConsoleColor.GREEN_BG)
                 .log("Initialize Forge library");
+
+        ForgeModuleClassGuard.install();
 
         modBus = context.getModEventBus();
         forgeBus = MinecraftForge.EVENT_BUS;
@@ -79,17 +82,13 @@ public class MousecoreForge {
             for (ModFileScanData.ClassData cd : scan.getClasses()) {
                 String className = cd.clazz().getClassName();
 
-                if (noAutoLoadClasses.contains(className) || explicitModClasses.contains(className)) {
-                    continue;
-                }
+                if (noAutoLoadClasses.contains(className) || explicitModClasses.contains(className)) continue;
 
                 try {
                     Class<?> clazz = Class.forName(className, false, cl);
                     if (Modifier.isAbstract(clazz.getModifiers())) continue;
                     if (clazz.isAnnotationPresent(SkipAutoLoad.class)) continue;
-                    if (MousecoreMod.class.isAssignableFrom(clazz)) {
-                        result.add(clazz);
-                    }
+                    if (MousecoreMod.class.isAssignableFrom(clazz)) result.add(clazz);
                 } catch (Throwable ignored) { }
             }
         }

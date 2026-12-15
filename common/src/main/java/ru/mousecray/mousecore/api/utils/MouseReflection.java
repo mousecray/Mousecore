@@ -11,12 +11,12 @@ import ru.mousecray.mousecore.api.log.MouseLogger;
 import sun.misc.Unsafe;
 
 import javax.annotation.Nullable;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
+import java.lang.reflect.*;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.BiConsumer;
 
 public class MouseReflection {
     private static final Unsafe UNSAFE;
@@ -59,6 +59,42 @@ public class MouseReflection {
         return result;
     }
 
+    public static <T> VariableValue<T> newInstance(Class<T> clazz, @Nullable MouseLogger logger) {
+        try {
+            Constructor<T> constructor = clazz.getDeclaredConstructor();
+            constructor.trySetAccessible();
+            return VariableValue.create(constructor.newInstance());
+        } catch (Exception e) {
+            if (logger != null) logger.atFatal(e).withPrefix(LogPrefixes.REFLECTION).log("While creating instance an error occurring");
+            return VariableValue.create();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T, R> VariableValue<R> getField(
+            Class<? extends T> clazz, Class<R> fieldType,
+            String fieldName, @Nullable T instance,
+            @Nullable MouseLogger logger
+    ) {
+        try {
+            Field field = clazz.getDeclaredField(fieldName);
+            if (!fieldType.isAssignableFrom(field.getType())) {
+                throw new RuntimeException(
+                        "Field '" + fieldName + "' found, but that type incompatible. Actual type '" +
+                                field.getType() + "'; Expected type '" + fieldType + "'"
+                );
+            }
+
+            if (!field.trySetAccessible()) {
+                return VariableValue.create((R) getFieldViaUnsafe(field, instance));
+            }
+            return VariableValue.create((R) field.get(instance));
+        } catch (Exception e) {
+            if (logger != null) logger.atFatal(e).withPrefix(LogPrefixes.REFLECTION).log("While getting field occur error");
+            return VariableValue.create();
+        }
+    }
+
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public static <T, D> boolean setField(
             Class<? extends T> clazz, Class<D> fieldType,
@@ -74,9 +110,9 @@ public class MouseReflection {
                 );
             }
 
-            field.trySetAccessible();
+            boolean accessible = field.trySetAccessible();
 
-            if (Modifier.isFinal(field.getModifiers())) setFieldViaUnsafe(field, instance, value);
+            if (Modifier.isFinal(field.getModifiers()) || !accessible) setFieldViaUnsafe(field, instance, value);
             else field.set(instance, value);
             return true;
         } catch (Exception e) {
@@ -85,17 +121,77 @@ public class MouseReflection {
         }
     }
 
-    private static void setFieldViaUnsafe(Field field, @Nullable Object instance, @Nullable Object value) throws UnsupportedOperationException {
-        if (UNSAFE == null) {
-            throw new UnsupportedOperationException("sun.misc.Unsafe is not available to modify final fields in this environment");
+    @SuppressWarnings("unchecked")
+    @Nullable
+    public static <T> T createInterfaceProxy(
+            T target, Class<T> primaryInterface,
+            BiConsumer<String, Object[]> beforeInvoke,
+            @Nullable MouseLogger logger
+    ) {
+        try {
+            Class<?>[] interfaces = collectInterfaces(target.getClass(), primaryInterface);
+            return (T) Proxy.newProxyInstance(
+                    target.getClass().getClassLoader(),
+                    interfaces,
+                    (proxyObj, method, args) -> {
+                        beforeInvoke.accept(method.getName(), args);
+                        try {
+                            return method.invoke(target, args);
+                        } catch (InvocationTargetException e) {
+                            throw e.getCause() != null ? e.getCause() : e;
+                        }
+                    }
+            );
+        } catch (Throwable t) {
+            if (logger != null) logger.atFatal(t).withPrefix(LogPrefixes.REFLECTION).log("While creating interface proxy error occurring");
+            return null;
         }
+    }
+
+    private static Class<?>[] collectInterfaces(Class<?> clazz, Class<?> primaryInterface) {
+        Set<Class<?>> interfaces = new LinkedHashSet<>();
+        interfaces.add(primaryInterface);
+        Class<?> current = clazz;
+        while (current != null) {
+            for (Class<?> iface : current.getInterfaces()) collectInterfaceHierarchy(iface, interfaces);
+            current = current.getSuperclass();
+        }
+        return interfaces.toArray(new Class<?>[0]);
+    }
+
+    private static void collectInterfaceHierarchy(Class<?> iface, Set<Class<?>> out) {
+        if (out.add(iface)) for (Class<?> parent : iface.getInterfaces()) collectInterfaceHierarchy(parent, out);
+    }
+
+    private static Object getFieldViaUnsafe(Field field, @Nullable Object instance) throws UnsupportedOperationException {
+        if (UNSAFE == null) throw new UnsupportedOperationException("sun.misc.Unsafe is not available to read fields in this environment");
 
         boolean isStatic = Modifier.isStatic(field.getModifiers());
         Object  base     = isStatic ? UNSAFE.staticFieldBase(field) : instance;
         long    offset   = isStatic ? UNSAFE.staticFieldOffset(field) : UNSAFE.objectFieldOffset(field);
 
         Class<?> type = field.getType();
-        if (!type.isPrimitive()) UNSAFE.putObject(base, offset, value);
+        if (!type.isPrimitive()) return UNSAFE.getObject(base, offset);
+        else if (type == int.class) return UNSAFE.getInt(base, offset);
+        else if (type == boolean.class) return UNSAFE.getBoolean(base, offset);
+        else if (type == long.class) return UNSAFE.getLong(base, offset);
+        else if (type == float.class) return UNSAFE.getFloat(base, offset);
+        else if (type == double.class) return UNSAFE.getDouble(base, offset);
+        else if (type == byte.class) return UNSAFE.getByte(base, offset);
+        else if (type == short.class) return UNSAFE.getShort(base, offset);
+        else if (type == char.class) return UNSAFE.getChar(base, offset);
+        return null;
+    }
+
+    private static void setFieldViaUnsafe(Field field, @Nullable Object instance, @Nullable Object value) throws UnsupportedOperationException {
+        if (UNSAFE == null) throw new UnsupportedOperationException("sun.misc.Unsafe is not available to modify final fields in this environment");
+
+        boolean isStatic = Modifier.isStatic(field.getModifiers());
+        Object  base     = isStatic ? UNSAFE.staticFieldBase(field) : instance;
+        long    offset   = isStatic ? UNSAFE.staticFieldOffset(field) : UNSAFE.objectFieldOffset(field);
+
+        Class<?> type = field.getType();
+        if (!type.isPrimitive()) UNSAFE.putObjectVolatile(base, offset, value);
         else if (type == int.class) UNSAFE.putInt(base, offset, value != null ? (Integer) value : 0);
         else if (type == boolean.class) UNSAFE.putBoolean(base, offset, value != null ? (Boolean) value : false);
         else if (type == long.class) UNSAFE.putLong(base, offset, value != null ? (Long) value : 0L);

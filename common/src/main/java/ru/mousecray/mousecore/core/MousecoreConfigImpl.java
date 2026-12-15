@@ -128,7 +128,7 @@ public class MousecoreConfigImpl extends MousecoreConfig {
 
             .createSection(Const.SECT_CACHE, Const.SECT_CACHE_EFFECT_STATE_NAME, "PotionEffect")
                 .setDisplayName(ConfigLang.RU_RU, "Эффекты зелий (PotionEffect)")
-                .setComment("Caching settings for MouseEffectState wrappers and mob effect properties.")
+                .setComment("Caching settings for MouseEffectState wrappers and mob addEffect properties.")
                 .setComment(ConfigLang.RU_RU, "Настройки кэширования обёрток MouseEffectState и свойств эффектов зелий.")
                 .createDisabler()
                 .buildDisabler()
@@ -209,7 +209,7 @@ public class MousecoreConfigImpl extends MousecoreConfig {
 
             .createParameter(Const.SECT_CACHE_EFFECT_STATE, Const.PAR_CACHE_EFFECT_STATE_DATA_NAME, "PotionEffect Data Cache")
                 .setDisplayName(ConfigLang.RU_RU, "Кэш данных PotionEffect")
-                .setComment("Lazily caches computed mob effect properties inside each MouseEffectState instance.")
+                .setComment("Lazily caches computed mob addEffect properties inside each MouseEffectState instance.")
                 .setComment(ConfigLang.RU_RU, "Лениво кэширует вычисляемые свойства эффекта зелья внутри каждого экземпляра MouseEffectState.")
                 .createPlusMinus()
                 .buildPlusMinus()

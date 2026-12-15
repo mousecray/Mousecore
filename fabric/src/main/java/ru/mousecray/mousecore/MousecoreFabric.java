@@ -20,6 +20,7 @@ import ru.mousecray.mousecore.api.log.LogPrefixes;
 import ru.mousecray.mousecore.api.log.MouseLogger;
 import ru.mousecray.mousecore.arch.ctx.server.FabricCommandContext;
 import ru.mousecray.mousecore.arch.ctx.server.FabricServerLifecycleContext;
+import ru.mousecray.mousecore.arch.module.FabricModuleClassGuard;
 import ru.mousecray.mousecore.core.Mousecore;
 import ru.mousecray.mousecore.core.arch.content.MouseTabManager;
 import ru.mousecray.mousecore.core.arch.load.MouseLoadProgress;
@@ -45,6 +46,8 @@ public class MousecoreFabric implements ModInitializer, ClientModInitializer {
                 .withPrefix(LogPrefixes.INIT)
                 .withStyle(ConsoleColor.GREEN_BG)
                 .log("Initialize Fabric library");
+
+        FabricModuleClassGuard.install();
 
         FabricPlayerEvents.registerAll();
         FabricServerEvents.registerAll();

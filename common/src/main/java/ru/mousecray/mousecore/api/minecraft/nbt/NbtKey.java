@@ -59,11 +59,8 @@ public final class NbtKey<T> {
     }
 
     public void set(CompoundTag tag, @Nullable T value) {
-        if (value == null) {
-            tag.remove(name);
-        } else {
-            writer.write(tag, name, value);
-        }
+        if (value == null) tag.remove(name);
+        else writer.write(tag, name, value);
     }
 
     // --- Primitives ---
