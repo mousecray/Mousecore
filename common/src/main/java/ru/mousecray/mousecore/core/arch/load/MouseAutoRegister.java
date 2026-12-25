@@ -149,7 +149,7 @@ public final class MouseAutoRegister {
         }
     }
 
-    @SuppressWarnings({ "rawtypes", "unchecked" })
+    @SuppressWarnings({ "rawtypes" })
     public static void packets(MousePacketContext ctx, MousePacketLoader loader) {
         for (Field f : loader.getClass().getFields()) {
             if (!isRegistrableField(f) || !MousePacketType.class.isAssignableFrom(f.getType())) continue;

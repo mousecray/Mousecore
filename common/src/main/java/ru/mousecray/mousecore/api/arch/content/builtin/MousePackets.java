@@ -13,7 +13,7 @@ import ru.mousecray.mousecore.api.arch.net.builtin.OpenClientScreenPacket;
 import ru.mousecray.mousecore.api.platform.PlatformHelper;
 
 public final class MousePackets implements MousePacketLoader {
-    public static final MousePacketType<OpenClientScreenPacket> OPEN_CLIENT_SCREEN = MousePacketType.client(
+    public static final MousePacketType.Client<OpenClientScreenPacket> OPEN_CLIENT_SCREEN = MousePacketType.client(
             OpenClientScreenPacket.class,
             (buf, packet) -> {
                 buf.writeResourceLocation(packet.screenId());
