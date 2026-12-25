@@ -231,4 +231,19 @@ public class ForgePlatformHelper extends PlatformHelper {
     public boolean fireLivingDrops(LivingEntity entity, DamageSource cause, Collection<ItemEntity> drops, int lootingLevel, boolean recentlyHit) {
         return ForgeHooks.onLivingDrops(entity, cause, drops, lootingLevel, recentlyHit);
     }
+
+    @Override
+    public boolean isShiftDown() {
+        return isClientSide() && ForgeClientExecutor.isShiftDown();
+    }
+
+    @Override
+    public boolean isControlDown() {
+        return isClientSide() && ForgeClientExecutor.isControlDown();
+    }
+
+    @Override
+    public boolean isAltDown() {
+        return isClientSide() && ForgeClientExecutor.isAltDown();
+    }
 }

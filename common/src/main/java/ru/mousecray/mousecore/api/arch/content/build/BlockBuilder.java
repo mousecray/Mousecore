@@ -5,7 +5,7 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.api.arch.content;
+package ru.mousecray.mousecore.api.arch.content.build;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.flag.FeatureFlag;

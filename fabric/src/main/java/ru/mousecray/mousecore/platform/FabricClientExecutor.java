@@ -9,6 +9,7 @@ package ru.mousecray.mousecore.platform;
 
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import ru.mousecray.mousecore.core.arch.content.MouseClientScreens;
@@ -40,4 +41,8 @@ final class FabricClientExecutor {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(bytes));
         try { MouseClientScreens.open(id, buf); } finally { buf.release(); }
     }
+
+    static boolean isShiftDown()   { return Screen.hasShiftDown(); }
+    static boolean isControlDown() { return Screen.hasControlDown(); }
+    static boolean isAltDown()     { return Screen.hasAltDown(); }
 }

@@ -308,4 +308,19 @@ public class FabricPlatformHelper extends PlatformHelper {
     public boolean fireLivingDrops(LivingEntity entity, DamageSource cause, Collection<ItemEntity> drops, int lootingLevel, boolean recentlyHit) {
         return false;
     }
+
+    @Override
+    public boolean isShiftDown() {
+        return isClientSide() && FabricClientExecutor.isShiftDown();
+    }
+
+    @Override
+    public boolean isControlDown() {
+        return isClientSide() && FabricClientExecutor.isControlDown();
+    }
+
+    @Override
+    public boolean isAltDown() {
+        return isClientSide() && FabricClientExecutor.isAltDown();
+    }
 }

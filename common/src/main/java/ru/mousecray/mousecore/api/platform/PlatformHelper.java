@@ -734,4 +734,37 @@ public abstract class PlatformHelper {
      * should not be spawned, {@code false} otherwise
      */
     public abstract boolean fireLivingDrops(LivingEntity entity, DamageSource cause, Collection<ItemEntity> drops, int lootingLevel, boolean recentlyHit);
+
+    /**
+     * Checks whether the Shift modifier key is currently held down on the client side.
+     * <p>
+     * On physical or logical dedicated servers, this method always returns {@code false}.
+     * On physical clients, it safely delegates to the client screen state without risking
+     * classloading errors on headless environments.
+     *
+     * @return {@code true} if running on the client and the Shift key is pressed, {@code false} otherwise
+     */
+    public boolean isShiftDown() { return false; }
+
+    /**
+     * Checks whether the Control (or Command on macOS) modifier key is currently held down on the client side.
+     * <p>
+     * On physical or logical dedicated servers, this method always returns {@code false}.
+     * On physical clients, it safely delegates to the client screen state without risking
+     * classloading errors on headless environments.
+     *
+     * @return {@code true} if running on the client and the Control key is pressed, {@code false} otherwise
+     */
+    public boolean isControlDown() { return false; }
+
+    /**
+     * Checks whether the Alt modifier key is currently held down on the client side.
+     * <p>
+     * On physical or logical dedicated servers, this method always returns {@code false}.
+     * On physical clients, it safely delegates to the client screen state without risking
+     * classloading errors on headless environments.
+     *
+     * @return {@code true} if running on the client and the Alt key is pressed, {@code false} otherwise
+     */
+    public boolean isAltDown() { return false; }
 }

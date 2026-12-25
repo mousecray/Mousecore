@@ -30,3 +30,5 @@ accessible	field	net/minecraft/client/gui/components/AbstractStringWidget	color	
 accessible	field	net/minecraft/client/gui/components/StringWidget	alignX	F
 
 mutable	field	net/minecraft/world/item/CreativeModeTab	displayName	Lnet/minecraft/network/chat/Component;
+
+accessible field net/minecraft/world/entity/item/ItemEntity age I

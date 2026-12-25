@@ -7,14 +7,8 @@
 
 package ru.mousecray.mousecore.api.arch.content;
 
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
-import net.minecraft.world.entity.LivingEntity;
 
-import javax.annotation.Nonnull;
-
-public class PassMobEffect extends MobEffect {
-    public PassMobEffect()                                                             { super(MobEffectCategory.NEUTRAL, 0x000000); }
-    @Override public void applyEffectTick(@Nonnull LivingEntity entity, int amplifier) { }
-    @Override public boolean isDurationEffectTick(int duration, int amplifier)         { return false; }
+public class PassMobEffect extends MouseMobEffect {
+    public PassMobEffect() { super(MobEffectCategory.NEUTRAL, 0x000000); }
 }

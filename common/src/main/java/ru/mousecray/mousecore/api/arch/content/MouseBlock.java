@@ -10,9 +10,11 @@ package ru.mousecray.mousecore.api.arch.content;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import ru.mousecray.mousecore.api.arch.content.build.BlockBuilder;
+import ru.mousecray.mousecore.api.arch.content.build.ItemBuilder;
+import ru.mousecray.mousecore.api.arch.content.build.MCContext;
 import ru.mousecray.mousecore.core.mixin.BlockBehaviourAccessor;
 import ru.mousecray.mousecore.core.mixin.PropertiesAccessor;
 
@@ -22,11 +24,11 @@ public abstract class MouseBlock extends Block {
     @Nullable
     private final CreativeModeTab tab;
 
-    public MouseBlock(Object... args) {
+    public MouseBlock(MCContext context) {
         super(BlockBehaviour.Properties.of());
 
         BlockBuilder b = BlockBuilder.create();
-        createProperties(b, args);
+        createProperties(b, context);
         BlockBuilder.BlockBuilderResult r = b.build();
 
         BlockBehaviourAccessor acc = (BlockBehaviourAccessor) this;
@@ -64,15 +66,24 @@ public abstract class MouseBlock extends Block {
         props.instrument(r.getInstrument());
         if (r.isReplaceable()) props.replaceable();
         ((PropertiesAccessor) acc.mousecore$getProperties()).mousecore$setRequiredFeatures(r.getRequiredFeatures());
-        
+
         tab = r.getCreativeTab();
     }
 
-    public abstract void createProperties(BlockBuilder b, Object... args);
+    public abstract void createProperties(BlockBuilder b, MCContext context);
 
     @Nullable public final CreativeModeTab getCreativeTab() { return tab; }
 
-    public BlockItem createBlockItem()                      { return new BlockItem(this, new Item.Properties()); }
+    public BlockItem createBlockItem() {
+        return new MouseBlockItem(this, MCContext.create(this).build()) {
+            @Override
+            public void createProperties(ItemBuilder b, MCContext context) {
+                createBlockItemProperties(b, context);
+            }
+        };
+    }
+
+    public void createBlockItemProperties(ItemBuilder b, MCContext context) { }
 
     @Nullable
     public ResourceLocation getBlockModelLocation(ResourceLocation blockId) {

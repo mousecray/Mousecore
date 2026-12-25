@@ -5,7 +5,7 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.api.arch.content;
+package ru.mousecray.mousecore.api.arch.content.build;
 
 import com.google.common.collect.Lists;
 import com.mojang.datafixers.util.Pair;

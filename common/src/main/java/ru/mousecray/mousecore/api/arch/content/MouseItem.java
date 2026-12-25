@@ -10,6 +10,8 @@ package ru.mousecray.mousecore.api.arch.content;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import ru.mousecray.mousecore.api.arch.content.build.ItemBuilder;
+import ru.mousecray.mousecore.api.arch.content.build.MCContext;
 import ru.mousecray.mousecore.core.mixin.ItemAccessor;
 
 import javax.annotation.Nullable;
@@ -17,10 +19,10 @@ import javax.annotation.Nullable;
 public abstract class MouseItem extends Item {
     private final CreativeModeTab tab;
 
-    public MouseItem(Object... args) {
+    public MouseItem(MCContext context) {
         super(new Properties());
         ItemBuilder b = ItemBuilder.create();
-        createProperties(b, args);
+        createProperties(b, context);
         ItemBuilder.ItemBuilderResult r   = b.build();
         ItemAccessor                  acc = (ItemAccessor) this;
         acc.mousecore$setRarity(r.getRarity());
@@ -34,7 +36,7 @@ public abstract class MouseItem extends Item {
         tab = r.getCreativeTab();
     }
 
-    public abstract void createProperties(ItemBuilder b, Object... args);
+    public abstract void createProperties(ItemBuilder b, MCContext context);
 
     public final CreativeModeTab getCreativeTab() { return tab; }
 
