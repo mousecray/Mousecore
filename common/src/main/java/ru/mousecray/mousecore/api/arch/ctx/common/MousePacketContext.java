@@ -29,6 +29,17 @@ public interface MousePacketContext {
         return type;
     }
 
+    default <T extends MousePacket> MousePacketType.Both<T> createBoth(
+            ResourceLocation id,
+            MousePacketParser<T> codec,
+            ServerPacketHandler<T> serverHandler,
+            Supplier<ClientPacketHandler<T>> clientHandlerSupplier
+    ) {
+        MousePacketType.Both<T> type = MousePacketType.both(codec, serverHandler, clientHandlerSupplier);
+        createPacket(id, type);
+        return type;
+    }
+
     boolean isRegistered(ResourceLocation id);
     boolean isRegistered(MousePacketType<?> instance);
 }

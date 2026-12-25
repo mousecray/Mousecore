@@ -19,14 +19,42 @@ import ru.mousecray.mousecore.api.arch.net.MousePacketType;
 public final class FabricPacketSender implements MousePacketSender {
     @Override
     public <T extends MousePacket> void sendToPlayer(ServerPlayer player, MousePacketType.Client<T> packetType, T packet) {
+        sendToPlayerInternal(player, packetType, packet);
+    }
+
+    @Override
+    public <T extends MousePacket> void sendToPlayer(ServerPlayer player, MousePacketType.Both<T> packetType, T packet) {
+        sendToPlayerInternal(player, packetType, packet);
+    }
+
+    @Override
+    public <T extends MousePacket> void sendToAll(MinecraftServer server, MousePacketType.Client<T> packetType, T packet) {
+        sendToAllInternal(server, packetType, packet);
+    }
+
+    @Override
+    public <T extends MousePacket> void sendToAll(MinecraftServer server, MousePacketType.Both<T> packetType, T packet) {
+        sendToAllInternal(server, packetType, packet);
+    }
+
+    @Override
+    public <T extends MousePacket> void sendToServer(MousePacketType.Server<T> packetType, T packet) {
+        sendToServerInternal(packetType, packet);
+    }
+
+    @Override
+    public <T extends MousePacket> void sendToServer(MousePacketType.Both<T> packetType, T packet) {
+        sendToServerInternal(packetType, packet);
+    }
+
+    private <T extends MousePacket> void sendToPlayerInternal(ServerPlayer player, MousePacketType<T> packetType, T packet) {
         ResourceLocation id  = packetType.requireId();
         FriendlyByteBuf  buf = PacketByteBufs.create();
         packetType.getCodec().write(buf, packet);
         ServerPlayNetworking.send(player, id, buf);
     }
 
-    @Override
-    public <T extends MousePacket> void sendToAll(MinecraftServer server, MousePacketType.Client<T> packetType, T packet) {
+    private <T extends MousePacket> void sendToAllInternal(MinecraftServer server, MousePacketType<T> packetType, T packet) {
         ResourceLocation id  = packetType.requireId();
         FriendlyByteBuf  buf = PacketByteBufs.create();
         packetType.getCodec().write(buf, packet);
@@ -39,8 +67,7 @@ public final class FabricPacketSender implements MousePacketSender {
         }
     }
 
-    @Override
-    public <T extends MousePacket> void sendToServer(MousePacketType.Server<T> packetType, T packet) {
+    private <T extends MousePacket> void sendToServerInternal(MousePacketType<T> packetType, T packet) {
         ResourceLocation id  = packetType.requireId();
         FriendlyByteBuf  buf = PacketByteBufs.create();
         packetType.getCodec().write(buf, packet);

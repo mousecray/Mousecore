@@ -53,17 +53,29 @@ public final class FabricPacketContext implements MousePacketContext {
         MousePacketParser<T> codec = packetType.getCodec();
 
         if (packetType instanceof MousePacketType.Server<T> serverType) {
-            ServerPacketHandler<T> handler = serverType.getHandler();
-            ServerPlayNetworking.registerGlobalReceiver(id, (server, player, netHandler, buf, responseSender) -> {
-                T packet = codec.read(buf);
-                server.execute(() -> handler.handle(packet, player));
-            });
+            registerServer(id, codec, serverType.getHandler());
         } else if (packetType instanceof MousePacketType.Client<T> clientType) {
             if (PlatformHelper.getInstance().isClientSide()) {
                 ClientRegistrar.register(id, codec, clientType.getHandlerSupplier());
             }
+        } else if (packetType instanceof MousePacketType.Both<T> bothType) {
+            registerServer(id, codec, bothType.getServerHandler());
+            if (PlatformHelper.getInstance().isClientSide()) {
+                ClientRegistrar.register(id, codec, bothType.getClientHandlerSupplier());
+            }
         }
         return packetType;
+    }
+
+    private <T extends MousePacket> void registerServer(
+            ResourceLocation id,
+            MousePacketParser<T> codec,
+            ServerPacketHandler<T> handler
+    ) {
+        ServerPlayNetworking.registerGlobalReceiver(id, (server, player, netHandler, buf, responseSender) -> {
+            T packet = codec.read(buf);
+            server.execute(() -> handler.handle(packet, player));
+        });
     }
 
     @Override

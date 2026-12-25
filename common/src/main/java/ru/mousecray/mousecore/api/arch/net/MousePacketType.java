@@ -18,7 +18,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public abstract sealed class MousePacketType<T extends MousePacket> permits MousePacketType.Client, MousePacketType.Server {
+public abstract sealed class MousePacketType<T extends MousePacket> permits MousePacketType.Client, MousePacketType.Server, MousePacketType.Both {
     private final     Direction            direction;
     private final     MousePacketParser<T> codec;
     @Nullable private ResourceLocation     id;
@@ -58,6 +58,24 @@ public abstract sealed class MousePacketType<T extends MousePacket> permits Mous
             Supplier<ClientPacketHandler<T>> handlerSupplier
     ) {
         return new Client<>(parserOf(packetClass, writer, reader), handlerSupplier);
+    }
+
+    public static <T extends MousePacket> Both<T> both(
+            MousePacketParser<T> codec,
+            ServerPacketHandler<T> serverHandler,
+            Supplier<ClientPacketHandler<T>> clientHandlerSupplier
+    ) {
+        return new Both<>(codec, serverHandler, clientHandlerSupplier);
+    }
+
+    public static <T extends MousePacket> Both<T> both(
+            Class<T> packetClass,
+            BiConsumer<FriendlyByteBuf, T> writer,
+            Function<FriendlyByteBuf, T> reader,
+            ServerPacketHandler<T> serverHandler,
+            Supplier<ClientPacketHandler<T>> clientHandlerSupplier
+    ) {
+        return new Both<>(parserOf(packetClass, writer, reader), serverHandler, clientHandlerSupplier);
     }
 
     private static <T extends MousePacket> MousePacketParser<T> parserOf(
@@ -152,8 +170,44 @@ public abstract sealed class MousePacketType<T extends MousePacket> permits Mous
         }
     }
 
+    public static final class Both<T extends MousePacket> extends MousePacketType<T> {
+        private final ServerPacketHandler<T>           serverHandler;
+        private final Supplier<ClientPacketHandler<T>> clientHandlerSupplier;
+
+        private Both(
+                MousePacketParser<T> codec,
+                ServerPacketHandler<T> serverHandler,
+                Supplier<ClientPacketHandler<T>> clientHandlerSupplier
+        ) {
+            super(Direction.BOTH, codec);
+            this.serverHandler = serverHandler;
+            this.clientHandlerSupplier = clientHandlerSupplier;
+        }
+
+        public ServerPacketHandler<T> getServerHandler() {
+            return serverHandler;
+        }
+
+        public Supplier<ClientPacketHandler<T>> getClientHandlerSupplier() {
+            return clientHandlerSupplier;
+        }
+
+        public void sendToPlayer(ServerPlayer player, T packet) {
+            PlatformHelper.getInstance().getPacketSender().sendToPlayer(player, this, packet);
+        }
+
+        public void sendToAll(MinecraftServer server, T packet) {
+            PlatformHelper.getInstance().getPacketSender().sendToAll(server, this, packet);
+        }
+
+        public void sendToServer(T packet) {
+            PlatformHelper.getInstance().getPacketSender().sendToServer(this, packet);
+        }
+    }
+
     public enum Direction {
         SERVERBOUND,
-        CLIENTBOUND
+        CLIENTBOUND,
+        BOTH
     }
 }

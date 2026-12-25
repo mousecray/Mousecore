@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import ru.mousecray.mousecore.api.minecraft.nbt.MouseNbt;
 import ru.mousecray.mousecore.api.minecraft.nbt.NbtBox;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
@@ -51,6 +52,11 @@ public final class MouseAnchorType<T> {
 
     public static <T> Builder<T> builder(ResourceLocation id, Supplier<T> factory) {
         return new Builder<>(id, factory);
+    }
+
+    @Nullable
+    public static MouseAnchorType<?> get(ResourceLocation id) {
+        return REGISTRY.get(id);
     }
 
     public static Collection<MouseAnchorType<?>> all() {
@@ -103,7 +109,7 @@ public final class MouseAnchorType<T> {
         }
 
         public MouseAnchorType<T> build() {
-            if (persistent && (reader == null || writer == null)) {
+            if (reader == null || writer == null) {
                 reader = (inst, tag) -> { if (inst instanceof MouseAnchorParser s) s.readFromNbt(tag); };
                 writer = (inst, tag) -> { if (inst instanceof MouseAnchorParser s) s.writeToNbt(tag); };
             }

@@ -9,6 +9,7 @@ package ru.mousecray.mousecore.arch.ctx.common;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.fml.LogicalSide;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -83,6 +84,24 @@ public final class ForgePacketContext implements MousePacketContext {
                     (msg, ctxSupplier) -> {
                         NetworkEvent.Context ctx = ctxSupplier.get();
                         ctx.enqueueWork(() -> ClientRunner.run(handlerSupplier, msg));
+                        ctx.setPacketHandled(true);
+                    }
+            );
+        } else if (packetType instanceof MousePacketType.Both<T> bothType) {
+            ServerPacketHandler<T>           serverHandler         = bothType.getServerHandler();
+            Supplier<ClientPacketHandler<T>> clientHandlerSupplier = bothType.getClientHandlerSupplier();
+            channel.<T>registerMessage(
+                    discriminator,
+                    packetClass,
+                    (packet, buf) -> codec.write(buf, packet),
+                    codec::read,
+                    (msg, ctxSupplier) -> {
+                        NetworkEvent.Context ctx = ctxSupplier.get();
+                        if (ctx.getDirection().getReceptionSide() == LogicalSide.SERVER) {
+                            ctx.enqueueWork(() -> serverHandler.handle(msg, ctx.getSender()));
+                        } else {
+                            ctx.enqueueWork(() -> ClientRunner.run(clientHandlerSupplier, msg));
+                        }
                         ctx.setPacketHandled(true);
                     }
             );

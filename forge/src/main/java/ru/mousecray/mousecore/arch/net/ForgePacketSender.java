@@ -43,12 +43,27 @@ public final class ForgePacketSender implements MousePacketSender {
     }
 
     @Override
+    public <T extends MousePacket> void sendToPlayer(ServerPlayer player, MousePacketType.Both<T> packetType, T packet) {
+        channelFor(packetType.requireId()).send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    @Override
     public <T extends MousePacket> void sendToAll(MinecraftServer server, MousePacketType.Client<T> packetType, T packet) {
         channelFor(packetType.requireId()).send(PacketDistributor.ALL.noArg(), packet);
     }
 
     @Override
+    public <T extends MousePacket> void sendToAll(MinecraftServer server, MousePacketType.Both<T> packetType, T packet) {
+        channelFor(packetType.requireId()).send(PacketDistributor.ALL.noArg(), packet);
+    }
+
+    @Override
     public <T extends MousePacket> void sendToServer(MousePacketType.Server<T> packetType, T packet) {
+        channelFor(packetType.requireId()).sendToServer(packet);
+    }
+
+    @Override
+    public <T extends MousePacket> void sendToServer(MousePacketType.Both<T> packetType, T packet) {
         channelFor(packetType.requireId()).sendToServer(packet);
     }
 
