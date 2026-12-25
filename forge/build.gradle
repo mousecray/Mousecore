@@ -15,9 +15,16 @@ println "Java: ${providers.systemProperty('java.version').get()}, " +
 minecraft {
     mappings channel: 'official', version: minecraft_version
 
-    def at = file("${rootProject.projectDir}/common/src/main/resources/META-INF/accesstransformer.cfg")
-    if (at.exists()) {
-        accessTransformer = at
+    def atFiles = []
+    def selfAt = file("${rootProject.projectDir}/common/src/main/resources/META-INF/accesstransformer.cfg")
+    if (selfAt.exists()) atFiles.add(selfAt)
+    if (gradle.parent != null) {
+        def parentAt = new File(gradle.parent.startParameter.projectDir, 'common/src/main/resources/META-INF/accesstransformer.cfg')
+        if (parentAt.exists() && parentAt.canonicalPath != selfAt.canonicalPath) atFiles.add(parentAt)
+    }
+    atFiles.sort { a, b -> a.canonicalPath <=> b.canonicalPath }
+    if (!atFiles.isEmpty()) {
+        accessTransformers.from(atFiles)
     }
 
     runs {
