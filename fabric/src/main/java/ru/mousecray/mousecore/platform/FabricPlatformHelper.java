@@ -227,7 +227,9 @@ public class FabricPlatformHelper extends PlatformHelper {
     public void registerPackets(String modId, Supplier<MousePacketLoader> loaderSupplier) {
         MousePacketLoader loader = loaderSupplier.get();
         if (loader != null) {
-            loader.create(createPacketContext(modId));
+            MousePacketContext ctx = createPacketContext(modId);
+            loader.create(ctx);
+            MouseAutoRegister.packets(ctx, loader);
         }
     }
 

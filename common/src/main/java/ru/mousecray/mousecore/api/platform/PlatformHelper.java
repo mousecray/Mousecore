@@ -669,7 +669,7 @@ public abstract class PlatformHelper {
     /**
      * Instructs the specified player's client to open a registered plain (non-container) screen.
      *
-     * <p>Transmits {@link MousePackets#OPEN_CLIENT_SCREEN_ID} to {@code player}.</p>
+     * <p>Transmits {@link MousePackets#OPEN_CLIENT_SCREEN} to {@code player}.</p>
      *
      * @param player the target server player; must not be {@code null}
      * @param id     the screen identifier; must not be {@code null}
@@ -686,7 +686,7 @@ public abstract class PlatformHelper {
      */
     public void openClientScreen(ServerPlayer player, ResourceLocation id, @Nullable Consumer<FriendlyByteBuf> extraDataWriter) {
         byte[] bytes = encodeExtraData(extraDataWriter);
-        getPacketSender().sendToPlayer(player, MousePackets.OPEN_CLIENT_SCREEN_ID, new OpenClientScreenPacket(id, bytes));
+        MousePackets.OPEN_CLIENT_SCREEN.sendToPlayer(player, new OpenClientScreenPacket(id, bytes));
     }
 
     protected static byte[] encodeExtraData(@Nullable Consumer<FriendlyByteBuf> extraDataWriter) {

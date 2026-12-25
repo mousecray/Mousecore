@@ -7,12 +7,11 @@
 
 package ru.mousecray.mousecore.api.arch.net;
 
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 public interface MousePacketSender {
-    <T extends MousePacket> void sendToPlayer(ServerPlayer player, ResourceLocation id, T packet);
-    <T extends MousePacket> void sendToAll(MinecraftServer server, ResourceLocation id, T packet);
-    <T extends MousePacket> void sendToServer(ResourceLocation id, T packet);
+    <T extends MousePacket> void sendToPlayer(ServerPlayer player, MousePacketType.Client<T> packetType, T packet);
+    <T extends MousePacket> void sendToAll(MinecraftServer server, MousePacketType.Client<T> packetType, T packet);
+    <T extends MousePacket> void sendToServer(MousePacketType.Server<T> packetType, T packet);
 }

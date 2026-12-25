@@ -13,18 +13,20 @@ import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 import ru.mousecray.mousecore.api.arch.ctx.common.MousePacketContext;
-import ru.mousecray.mousecore.api.arch.net.ClientPacketHandler;
-import ru.mousecray.mousecore.api.arch.net.MousePacket;
-import ru.mousecray.mousecore.api.arch.net.MousePacketParser;
-import ru.mousecray.mousecore.api.arch.net.ServerPacketHandler;
+import ru.mousecray.mousecore.api.arch.net.*;
 import ru.mousecray.mousecore.arch.net.ForgePacketSender;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 public final class ForgePacketContext implements MousePacketContext {
     private static final String PROTOCOL = "1";
 
-    private final String            modId;
-    private final SimpleChannel     channel;
-    private final ForgePacketSender sender;
+    private final String                                    modId;
+    private final SimpleChannel                             channel;
+    private final ForgePacketSender                         sender;
+    private final Map<ResourceLocation, MousePacketType<?>> registered = new ConcurrentHashMap<>();
 
     public ForgePacketContext(String modId, ForgePacketSender sender) {
         this.modId = modId;
@@ -39,40 +41,68 @@ public final class ForgePacketContext implements MousePacketContext {
     }
 
     @Override
-    public <T extends MousePacket> void createServer(ResourceLocation id, MousePacketParser<T> codec, ServerPacketHandler<T> handler) {
-        int discriminator = sender.nextDiscriminator(modId);
-        channel.<T>registerMessage(
-                discriminator,
-                codec.packetClass(),
-                (packet, buf) -> codec.write(buf, packet), // Порядок аргументов Forge: (msg, buf)
-                codec::read,
-                (msg, ctxSupplier) -> {
-                    NetworkEvent.Context ctx = ctxSupplier.get();
-                    ctx.enqueueWork(() -> handler.handle(msg, ctx.getSender()));
-                    ctx.setPacketHandled(true);
-                }
-        );
+    public ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(modId, path);
     }
 
     @Override
-    public <T extends MousePacket> void createClient(ResourceLocation id, MousePacketParser<T> codec, ClientPacketHandler<T> handler) {
-        int discriminator = sender.nextDiscriminator(modId);
-        channel.<T>registerMessage(
-                discriminator,
-                codec.packetClass(),
-                (packet, buf) -> codec.write(buf, packet),
-                codec::read,
-                (msg, ctxSupplier) -> {
-                    NetworkEvent.Context ctx = ctxSupplier.get();
-                    ctx.enqueueWork(() -> ClientRunner.run(handler, msg));
-                    ctx.setPacketHandled(true);
-                }
-        );
+    public <T extends MousePacket> MousePacketType<T> createPacket(ResourceLocation id, MousePacketType<T> packetType) {
+        Class<T> packetClass = packetType.getPacketClass();
+        if (registered.containsKey(id)) {
+            throw new IllegalStateException("Duplicate packet id registration: " + id);
+        }
+        if (!sender.markPacketRegistered(packetClass)) {
+            throw new IllegalStateException("Duplicate packet class registration: " + packetClass.getName());
+        }
+
+        packetType.bind(id);
+        registered.put(id, packetType);
+        MousePacketParser<T> codec         = packetType.getCodec();
+        int                  discriminator = sender.nextDiscriminator(modId);
+
+        if (packetType instanceof MousePacketType.Server<T> serverType) {
+            ServerPacketHandler<T> handler = serverType.getHandler();
+            channel.<T>registerMessage(
+                    discriminator,
+                    packetClass,
+                    (packet, buf) -> codec.write(buf, packet),
+                    codec::read,
+                    (msg, ctxSupplier) -> {
+                        NetworkEvent.Context ctx = ctxSupplier.get();
+                        ctx.enqueueWork(() -> handler.handle(msg, ctx.getSender()));
+                        ctx.setPacketHandled(true);
+                    }
+            );
+        } else if (packetType instanceof MousePacketType.Client<T> clientType) {
+            Supplier<ClientPacketHandler<T>> handlerSupplier = clientType.getHandlerSupplier();
+            channel.<T>registerMessage(
+                    discriminator,
+                    packetClass,
+                    (packet, buf) -> codec.write(buf, packet),
+                    codec::read,
+                    (msg, ctxSupplier) -> {
+                        NetworkEvent.Context ctx = ctxSupplier.get();
+                        ctx.enqueueWork(() -> ClientRunner.run(handlerSupplier, msg));
+                        ctx.setPacketHandled(true);
+                    }
+            );
+        }
+        return packetType;
+    }
+
+    @Override
+    public boolean isRegistered(ResourceLocation id) {
+        return registered.containsKey(id);
+    }
+
+    @Override
+    public boolean isRegistered(MousePacketType<?> instance) {
+        return registered.containsValue(instance);
     }
 
     private static final class ClientRunner {
-        static <T extends MousePacket> void run(ClientPacketHandler<T> handler, T msg) {
-            handler.handle(msg, Minecraft.getInstance());
+        static <T extends MousePacket> void run(Supplier<ClientPacketHandler<T>> handlerSupplier, T msg) {
+            handlerSupplier.get().handle(msg, Minecraft.getInstance());
         }
     }
 }

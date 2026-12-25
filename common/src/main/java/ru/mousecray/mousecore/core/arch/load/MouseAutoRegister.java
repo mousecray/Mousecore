@@ -18,6 +18,7 @@ import ru.mousecray.mousecore.api.anno.SkipAutoLoad;
 import ru.mousecray.mousecore.api.arch.content.MouseCreativeTab;
 import ru.mousecray.mousecore.api.arch.ctx.common.*;
 import ru.mousecray.mousecore.api.arch.loader.common.*;
+import ru.mousecray.mousecore.api.arch.net.MousePacketType;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -144,6 +145,22 @@ public final class MouseAutoRegister {
                 if (ctx.isRegistered(id)) continue;
 
                 ctx.createDamageType(id, type);
+            } catch (IllegalAccessException ignored) { }
+        }
+    }
+
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    public static void packets(MousePacketContext ctx, MousePacketLoader loader) {
+        for (Field f : loader.getClass().getFields()) {
+            if (!isRegistrableField(f) || !MousePacketType.class.isAssignableFrom(f.getType())) continue;
+            try {
+                MousePacketType type = (MousePacketType) f.get(null);
+                if (type == null || ctx.isRegistered(type)) continue;
+
+                ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                if (ctx.isRegistered(id)) continue;
+
+                ctx.createPacket(id, type);
             } catch (IllegalAccessException ignored) { }
         }
     }
