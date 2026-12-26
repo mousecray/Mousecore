@@ -18,7 +18,7 @@ public interface MouseTriggerContext {
     <T extends MouseTrigger<?>> T createTrigger(ResourceLocation id, Supplier<T> supplier);
 
     default <T extends MouseTrigger<?>> T createTrigger(ResourceLocation id, T instance) {
-        return createTrigger(id, () -> instance);
+        return createTrigger(id, (Supplier<T>) () -> instance);
     }
 
     boolean isRegistered(ResourceLocation id);
