@@ -14,7 +14,6 @@ import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.*;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
-import net.minecraftforge.event.entity.player.PlayerDropsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import ru.mousecray.mousecore.api.arch.event.MouseEventBus;
@@ -105,24 +104,21 @@ public final class ForgePlayerEvents {
 
     @SubscribeEvent
     public void onLivingDrops(LivingDropsEvent event) {
-        if (event.getEntity() instanceof Player) return;
+        if (event.getEntity() instanceof Player player) {
+            if (!MouseEventBus.hasListeners(MousePlayerDropsEvent.class)) return;
+            MousePlayerDropsEvent custom = MouseEventBus.post(new MousePlayerDropsEvent(
+                    player,
+                    event.getSource(),
+                    event.getDrops(),
+                    event.getLootingLevel(),
+                    event.isRecentlyHit()
+            ));
+            if (custom.isCanceled()) event.setCanceled(true);
+            return;
+        }
         if (!MouseEventBus.hasListeners(MouseLivingDropsEvent.class)) return;
         MouseLivingDropsEvent custom = MouseEventBus.post(new MouseLivingDropsEvent(
                 event.getEntity(),
-                event.getSource(),
-                event.getDrops(),
-                event.getLootingLevel(),
-                event.isRecentlyHit()
-        ));
-        if (custom.isCanceled()) event.setCanceled(true);
-    }
-
-    @SubscribeEvent
-    public void onPlayerDrops(PlayerDropsEvent event) {
-        if (!(event.getEntity() instanceof Player player)) return;
-        if (!MouseEventBus.hasListeners(MousePlayerDropsEvent.class)) return;
-        MousePlayerDropsEvent custom = MouseEventBus.post(new MousePlayerDropsEvent(
-                player,
                 event.getSource(),
                 event.getDrops(),
                 event.getLootingLevel(),
