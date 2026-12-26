@@ -5,7 +5,7 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.api.arch.event.level.block;
+package ru.mousecray.mousecore.api.arch.event.level;
 
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;

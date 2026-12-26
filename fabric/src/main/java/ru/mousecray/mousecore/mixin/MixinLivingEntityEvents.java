@@ -13,30 +13,49 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.mousecray.mousecore.api.arch.event.MouseEventBus;
+import ru.mousecray.mousecore.api.arch.event.entity.MouseLivingAttackEvent;
+import ru.mousecray.mousecore.api.arch.event.entity.MouseLivingDamageEvent;
+import ru.mousecray.mousecore.api.arch.event.entity.MouseLivingExperienceDropEvent;
 import ru.mousecray.mousecore.api.arch.event.entity.living.*;
 import ru.mousecray.mousecore.api.arch.event.entity.player.MousePlayerDropsEvent;
 import ru.mousecray.mousecore.event.FabricPlayerEvents;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 @SuppressWarnings("resource")
 @Mixin(LivingEntity.class)
 public abstract class MixinLivingEntityEvents {
+    @Shadow @Nullable protected Player lastHurtByPlayer;
+
+    @Shadow protected abstract void actuallyHurt(DamageSource source, float damageAmount);
+
     @Unique private boolean mousecore$inModifiedHurt;
+    @Unique private boolean mousecore$inModifiedDamage;
     @Unique private boolean mousecore$inModifiedHeal;
     @Unique private boolean mousecore$inModifiedFall;
     @Unique private boolean mousecore$capturingDrops;
 
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
     private void mousecore$onHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-        if (mousecore$inModifiedHurt || !MouseEventBus.hasListeners(MouseLivingHurtEvent.class)) return;
-        LivingEntity         self  = (LivingEntity) (Object) this;
+        if (mousecore$inModifiedHurt) return;
+        LivingEntity self = (LivingEntity) (Object) this;
+
+        if (MouseEventBus.hasListeners(MouseLivingAttackEvent.class)) {
+            if (MouseEventBus.post(new MouseLivingAttackEvent(self, source, amount)).isCanceled()) {
+                cir.setReturnValue(false);
+                return;
+            }
+        }
+
+        if (!MouseEventBus.hasListeners(MouseLivingHurtEvent.class)) return;
         MouseLivingHurtEvent event = MouseEventBus.post(new MouseLivingHurtEvent(self, source, amount));
         if (event.isCanceled()) {
             cir.setReturnValue(false);
@@ -47,6 +66,24 @@ public abstract class MixinLivingEntityEvents {
             } finally {
                 mousecore$inModifiedHurt = false;
             }
+        }
+    }
+
+    @Inject(method = "actuallyHurt", at = @At("HEAD"), cancellable = true)
+    private void mousecore$onActuallyHurt(DamageSource source, float damageAmount, CallbackInfo ci) {
+        if (mousecore$inModifiedDamage || !MouseEventBus.hasListeners(MouseLivingDamageEvent.class)) return;
+        LivingEntity           self  = (LivingEntity) (Object) this;
+        MouseLivingDamageEvent event = MouseEventBus.post(new MouseLivingDamageEvent(self, source, damageAmount));
+        if (event.isCanceled()) {
+            ci.cancel();
+        } else if (event.getAmount() != damageAmount) {
+            mousecore$inModifiedDamage = true;
+            try {
+                actuallyHurt(source, event.getAmount());
+            } finally {
+                mousecore$inModifiedDamage = false;
+            }
+            ci.cancel();
         }
     }
 
@@ -92,6 +129,17 @@ public abstract class MixinLivingEntityEvents {
         }
     }
 
+    @Inject(method = "getExperienceReward", at = @At("RETURN"), cancellable = true)
+    private void mousecore$onExperienceReward(CallbackInfoReturnable<Integer> cir) {
+        if (!MouseEventBus.hasListeners(MouseLivingExperienceDropEvent.class)) return;
+        LivingEntity self = (LivingEntity) (Object) this;
+        MouseLivingExperienceDropEvent event = MouseEventBus.post(
+                new MouseLivingExperienceDropEvent(self, lastHurtByPlayer, cir.getReturnValue())
+        );
+        if (event.isCanceled()) cir.setReturnValue(0);
+        else cir.setReturnValue(event.getDroppedExperience());
+    }
+
     @Inject(method = "dropAllDeathLoot", at = @At("HEAD"))
     private void mousecore$startDropCapture(DamageSource source, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
@@ -118,12 +166,16 @@ public abstract class MixinLivingEntityEvents {
         if (self instanceof Player player) {
             MousePlayerDropsEvent event = MouseEventBus.post(new MousePlayerDropsEvent(player, source, drops, lootingLevel, recentlyHit));
             if (!event.isCanceled()) {
-                for (ItemEntity drop : drops) self.level().addFreshEntity(drop);
+                for (ItemEntity drop : drops) {
+                    self.level().addFreshEntity(drop);
+                }
             }
         } else {
             MouseLivingDropsEvent event = MouseEventBus.post(new MouseLivingDropsEvent(self, source, drops, lootingLevel, recentlyHit));
             if (!event.isCanceled()) {
-                for (ItemEntity drop : drops) self.level().addFreshEntity(drop);
+                for (ItemEntity drop : drops) {
+                    self.level().addFreshEntity(drop);
+                }
             }
         }
     }

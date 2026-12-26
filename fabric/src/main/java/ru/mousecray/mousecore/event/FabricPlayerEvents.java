@@ -10,17 +10,21 @@ package ru.mousecray.mousecore.event;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.*;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import ru.mousecray.mousecore.api.arch.event.MouseEventBus;
+import ru.mousecray.mousecore.api.arch.event.MouseEventResult;
 import ru.mousecray.mousecore.api.arch.event.entity.living.MouseLivingAllowDeathEvent;
 import ru.mousecray.mousecore.api.arch.event.entity.living.MouseLivingDeathEvent;
 import ru.mousecray.mousecore.api.arch.event.entity.player.*;
+import ru.mousecray.mousecore.api.arch.event.level.block.MouseBlockBreakEvent;
 import ru.mousecray.mousecore.api.minecraft.achor.MouseAnchors;
 import ru.mousecray.mousecore.nbt.PersistentDataHolder;
 
@@ -77,6 +81,60 @@ public class FabricPlayerEvents {
                     return InteractionResult.FAIL;
                 }
             }
+            return InteractionResult.PASS;
+        });
+
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
+            if (!MouseEventBus.hasListeners(MouseBlockBreakEvent.class)) return true;
+            return !MouseEventBus.post(new MouseBlockBreakEvent(world, pos, state, player, 0)).isCanceled();
+        });
+
+        UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
+            if (!MouseEventBus.hasListeners(MousePlayerInteractBlockEvent.class)) return InteractionResult.PASS;
+            MousePlayerInteractBlockEvent custom = MouseEventBus.post(new MousePlayerInteractBlockEvent(
+                    player,
+                    hand,
+                    hitResult.getBlockPos(),
+                    hitResult.getDirection(),
+                    hitResult,
+                    MousePlayerInteractBlockEvent.Action.RIGHT_CLICK
+            ));
+            if (custom.isCanceled()) return custom.getCancellationResult();
+            if (custom.getUseBlock() == MouseEventResult.DENY && custom.getUseItem() == MouseEventResult.DENY) {
+                return InteractionResult.FAIL;
+            }
+            return InteractionResult.PASS;
+        });
+
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+            if (!MouseEventBus.hasListeners(MousePlayerInteractBlockEvent.class)) return InteractionResult.PASS;
+            MousePlayerInteractBlockEvent custom = MouseEventBus.post(new MousePlayerInteractBlockEvent(
+                    player,
+                    hand,
+                    pos,
+                    direction,
+                    null,
+                    MousePlayerInteractBlockEvent.Action.LEFT_CLICK
+            ));
+            if (custom.isCanceled()) return custom.getCancellationResult();
+            if (custom.getUseBlock() == MouseEventResult.DENY && custom.getUseItem() == MouseEventResult.DENY) {
+                return InteractionResult.FAIL;
+            }
+            return InteractionResult.PASS;
+        });
+
+        UseItemCallback.EVENT.register((player, world, hand) -> {
+            ItemStack stack = player.getItemInHand(hand);
+            if (!MouseEventBus.hasListeners(MousePlayerInteractItemEvent.class)) return InteractionResultHolder.pass(stack);
+            MousePlayerInteractItemEvent custom = MouseEventBus.post(new MousePlayerInteractItemEvent(player, hand, stack));
+            if (custom.isCanceled()) return new InteractionResultHolder<>(custom.getCancellationResult(), stack);
+            return InteractionResultHolder.pass(stack);
+        });
+
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (!MouseEventBus.hasListeners(MousePlayerInteractEntityEvent.class)) return InteractionResult.PASS;
+            MousePlayerInteractEntityEvent custom = MouseEventBus.post(new MousePlayerInteractEntityEvent(player, hand, entity));
+            if (custom.isCanceled()) return custom.getCancellationResult();
             return InteractionResult.PASS;
         });
     }

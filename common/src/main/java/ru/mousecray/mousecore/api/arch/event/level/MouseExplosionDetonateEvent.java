@@ -5,7 +5,7 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mousecore.api.arch.event.level.block;
+package ru.mousecray.mousecore.api.arch.event.level;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;

@@ -6,6 +6,12 @@
   "mixins": [
     "BlockEntityPersistentDataMixin",
     "EntityPersistentDataMixin",
+    "MixinBlockItemPlace",
+    "MixinCropGrow",
+    "MixinEntityMount",
+    "MixinExplosionEvents",
+    "MixinFarmTrample",
+    "MixinFurnaceSmelt",
     "MixinItemEntityPickup",
     "MixinLivingEntityEvents",
     "MixinPlayerTick",
