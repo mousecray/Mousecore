@@ -18,7 +18,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import ru.mousecray.mousecore.api.minecraft.achor.MouseAnchors;
-import ru.mousecray.mousecore.core.arch.event.MouseEvents;
 import ru.mousecray.mousecore.nbt.PersistentDataHolder;
 
 public class FabricPlayerEvents {

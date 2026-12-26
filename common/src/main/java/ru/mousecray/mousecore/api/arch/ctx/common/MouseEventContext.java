@@ -7,86 +7,56 @@
 
 package ru.mousecray.mousecore.api.arch.ctx.common;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
+import ru.mousecray.mousecore.api.arch.event.*;
+import ru.mousecray.mousecore.api.utils.MouseSide;
 
-import java.util.Collection;
-import java.util.List;
+import javax.annotation.Nullable;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public interface MouseEventContext {
-    void onLivingAllowDeath(LivingAllowDeathListener listener);
-    void onLivingDeath(LivingDeathListener listener);
-    void onLivingDrops(LivingDropsListener listener);
-    void onPlayerDrops(PlayerDropsListener listener);
-    void onItemToss(ItemTossListener listener);
-    void onItemPickup(ItemPickupListener listener);
-    void onPlayerAttack(PlayerAttackListener listener);
-    void onLivingHurt(LivingHurtListener listener);
-    void onItemCrafted(ItemCraftedListener listener);
-    void onItemFished(ItemFishedListener listener);
-    void onBlockHarvestDrops(BlockHarvestDropsListener listener);
-    void onPlayerTick(Consumer<Player> listener);
+    void registerCommonEvents(MouseCommonEvents listener, @Nullable Consumer<MouseEventOrder> orderConfigurer);
 
-    @FunctionalInterface
-    interface LivingAllowDeathListener {
-        boolean shouldCancelDeath(LivingEntity entity, DamageSource source);
+    default void registerCommonEvents(MouseCommonEvents listener) {
+        registerCommonEvents(listener, null);
     }
 
-    @FunctionalInterface
-    interface LivingDeathListener {
-        void onDeath(LivingEntity entity, DamageSource source);
+    void registerServerEvents(MouseServerEvents listener, @Nullable Consumer<MouseEventOrder> orderConfigurer);
+
+    default void registerServerEvents(MouseServerEvents listener) {
+        registerServerEvents(listener, null);
     }
 
-    @FunctionalInterface
-    interface LivingDropsListener {
-        void onDrops(LivingEntity entity, DamageSource source, Collection<ItemEntity> drops);
+    void registerClientEvents(Supplier<MouseClientEvents> listenerSupplier, @Nullable Consumer<MouseEventOrder> orderConfigurer);
+
+    default void registerClientEvents(Supplier<MouseClientEvents> listenerSupplier) {
+        registerClientEvents(listenerSupplier, null);
     }
 
-    @FunctionalInterface
-    interface PlayerDropsListener {
-        void onDrops(Player player, DamageSource source, Collection<ItemEntity> drops);
+    <L extends MouseEventListener> void registerCustomEvents(
+            MouseSide side,
+            Class<L> listenerInterface,
+            Supplier<L> listenerSupplier,
+            @Nullable Consumer<MouseEventOrder> orderConfigurer
+    );
+
+    default <L extends MouseEventListener> void registerCustomEvents(
+            MouseSide side,
+            Class<L> listenerInterface,
+            Supplier<L> listenerSupplier
+    ) {
+        registerCustomEvents(side, listenerInterface, listenerSupplier, null);
     }
 
-    @FunctionalInterface
-    interface ItemTossListener {
-        void onToss(Player player, ItemEntity itemEntity);
+    default <L extends MouseEventListener> void registerCustomEvents(
+            Class<L> listenerInterface,
+            L listener,
+            @Nullable Consumer<MouseEventOrder> orderConfigurer
+    ) {
+        registerCustomEvents(MouseSide.BOTH, listenerInterface, () -> listener, orderConfigurer);
     }
 
-    @FunctionalInterface
-    interface ItemPickupListener {
-        boolean shouldCancelPickup(Player player, ItemEntity itemEntity);
-    }
-
-    @FunctionalInterface
-    interface PlayerAttackListener {
-        boolean shouldCancelAttack(Player player, Entity target);
-    }
-
-    @FunctionalInterface
-    interface LivingHurtListener {
-        boolean shouldCancelHurt(LivingEntity entity, DamageSource source, float amount);
-    }
-
-    @FunctionalInterface
-    interface ItemCraftedListener {
-        void onCrafted(Player player, ItemStack crafted);
-    }
-
-    @FunctionalInterface
-    interface ItemFishedListener {
-        void onFished(Player player, List<ItemStack> drops);
-    }
-
-    @FunctionalInterface
-    interface BlockHarvestDropsListener {
-        void onHarvestDrops(Player player, ServerLevel level, BlockPos pos, BlockState state, List<ItemStack> drops);
+    default <L extends MouseEventListener> void registerCustomEvents(Class<L> listenerInterface, L listener) {
+        registerCustomEvents(MouseSide.BOTH, listenerInterface, () -> listener, null);
     }
 }

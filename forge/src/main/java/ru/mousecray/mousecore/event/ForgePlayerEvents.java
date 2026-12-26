@@ -19,7 +19,6 @@ import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import ru.mousecray.mousecore.api.minecraft.achor.MouseAnchors;
-import ru.mousecray.mousecore.core.arch.event.MouseEvents;
 
 @SuppressWarnings("resource")
 public final class ForgePlayerEvents {

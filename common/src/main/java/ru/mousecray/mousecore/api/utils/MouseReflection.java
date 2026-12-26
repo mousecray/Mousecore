@@ -11,12 +11,16 @@ import ru.mousecray.mousecore.api.log.MouseLogger;
 import sun.misc.Unsafe;
 
 import javax.annotation.Nullable;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.*;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 public class MouseReflection {
     private static final Unsafe UNSAFE;
@@ -148,23 +152,89 @@ public class MouseReflection {
         }
     }
 
+    @SuppressWarnings("unchecked")
+    public static <A> List<ConsumerBinding<A>> scanOverriddenConsumers(
+            Class<?> targetInterface,
+            Object instance,
+            Class<A> argBaseType,
+            @Nullable Class<?> ignoredDeclaringClass,
+            @Nullable MouseLogger logger
+    ) {
+        List<ConsumerBinding<A>> bindings     = new ArrayList<>();
+        Class<?>                 implClass    = instance.getClass();
+        MethodHandles.Lookup     publicLookup = MethodHandles.publicLookup();
+        MethodType               consumerType = MethodType.methodType(void.class, Object.class);
+
+        for (Method method : targetInterface.getMethods()) {
+            if (method.getDeclaringClass() == Object.class) continue;
+            if (ignoredDeclaringClass != null && method.getDeclaringClass() == ignoredDeclaringClass) continue;
+            if (method.isBridge() || method.isSynthetic() || Modifier.isStatic(method.getModifiers())) continue;
+            if (method.getParameterCount() != 1 || method.getReturnType() != void.class) continue;
+
+            Class<?> paramType = method.getParameterTypes()[0];
+            if (!argBaseType.isAssignableFrom(paramType)) continue;
+
+            try {
+                Method resolved = implClass.getMethod(method.getName(), paramType);
+                if (resolved.getDeclaringClass() == method.getDeclaringClass()) continue;
+
+                MethodHandle baseHandle;
+                try {
+                    baseHandle = publicLookup.unreflect(method);
+                } catch (IllegalAccessException e) {
+                    MethodHandles.Lookup privateLookup = MethodHandles.privateLookupIn(method.getDeclaringClass(), MethodHandles.lookup());
+                    baseHandle = privateLookup.unreflect(method);
+                }
+
+                MethodHandle bound = baseHandle.bindTo(instance).asType(consumerType);
+                Consumer<A> invoker = arg -> {
+                    try {
+                        bound.invokeExact(arg);
+                    } catch (RuntimeException | Error ex) {
+                        throw ex;
+                    } catch (Throwable ex) {
+                        throw new RuntimeException(ex);
+                    }
+                };
+                bindings.add(new ConsumerBinding<>((Class<? extends A>) paramType, invoker));
+            } catch (Exception e) {
+                if (logger != null) {
+                    logger.atFatal(e).withPrefix(LogPrefixes.REFLECTION).log(
+                            "Failed to bind overridden method '{0}' on '{1}'",
+                            method.getName(),
+                            implClass.getName()
+                    );
+                }
+            }
+        }
+        return bindings;
+    }
+
     private static Class<?>[] collectInterfaces(Class<?> clazz, Class<?> primaryInterface) {
         Set<Class<?>> interfaces = new LinkedHashSet<>();
         interfaces.add(primaryInterface);
         Class<?> current = clazz;
         while (current != null) {
-            for (Class<?> iface : current.getInterfaces()) collectInterfaceHierarchy(iface, interfaces);
+            for (Class<?> iface : current.getInterfaces()) {
+                collectInterfaceHierarchy(iface, interfaces);
+            }
             current = current.getSuperclass();
         }
         return interfaces.toArray(new Class<?>[0]);
     }
 
     private static void collectInterfaceHierarchy(Class<?> iface, Set<Class<?>> out) {
-        if (out.add(iface)) for (Class<?> parent : iface.getInterfaces()) collectInterfaceHierarchy(parent, out);
+        if (out.add(iface)) {
+            for (Class<?> parent : iface.getInterfaces()) {
+                collectInterfaceHierarchy(parent, out);
+            }
+        }
     }
 
     private static Object getFieldViaUnsafe(Field field, @Nullable Object instance) throws UnsupportedOperationException {
-        if (UNSAFE == null) throw new UnsupportedOperationException("sun.misc.Unsafe is not available to read fields in this environment");
+        if (UNSAFE == null) {
+            throw new UnsupportedOperationException("sun.misc.Unsafe is not available to read fields in this environment");
+        }
 
         boolean isStatic = Modifier.isStatic(field.getModifiers());
         Object  base     = isStatic ? UNSAFE.staticFieldBase(field) : instance;
@@ -184,7 +254,9 @@ public class MouseReflection {
     }
 
     private static void setFieldViaUnsafe(Field field, @Nullable Object instance, @Nullable Object value) throws UnsupportedOperationException {
-        if (UNSAFE == null) throw new UnsupportedOperationException("sun.misc.Unsafe is not available to modify final fields in this environment");
+        if (UNSAFE == null) {
+            throw new UnsupportedOperationException("sun.misc.Unsafe is not available to modify final fields in this environment");
+        }
 
         boolean isStatic = Modifier.isStatic(field.getModifiers());
         Object  base     = isStatic ? UNSAFE.staticFieldBase(field) : instance;
@@ -276,4 +348,6 @@ public class MouseReflection {
             return VariableValue.create();
         }
     }
+
+    public record ConsumerBinding<A>(Class<? extends A> argType, Consumer<A> invoker) { }
 }

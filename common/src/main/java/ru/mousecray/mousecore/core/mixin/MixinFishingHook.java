@@ -16,7 +16,6 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import ru.mousecray.mousecore.core.arch.event.MouseEvents;
 
 @SuppressWarnings("resource")
 @Mixin(FishingHook.class)
