@@ -16,6 +16,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import ru.mousecray.mousecore.api.arch.event.MouseEventBus;
+import ru.mousecray.mousecore.api.arch.event.entity.player.MousePlayerItemFishedEvent;
 
 @SuppressWarnings("resource")
 @Mixin(FishingHook.class)
@@ -30,8 +32,9 @@ public abstract class MixinFishingHook {
     private ObjectArrayList<ItemStack> mousecore$modifyFishingDrops(LootTable lootTable, LootParams params) {
         ObjectArrayList<ItemStack> drops  = lootTable.getRandomItems(params);
         Player                     player = ((FishingHook) (Object) this).getPlayerOwner();
-        if (player != null && !player.level().isClientSide() && MouseEvents.hasItemFishedListeners()) {
-            MouseEvents.fireItemFished(player, drops);
+        if (player != null && !player.level().isClientSide() && MouseEventBus.hasListeners(MousePlayerItemFishedEvent.class)) {
+            MousePlayerItemFishedEvent event = MouseEventBus.post(new MousePlayerItemFishedEvent(player, drops));
+            if (event.isCanceled()) drops.clear();
         }
         return drops;
     }

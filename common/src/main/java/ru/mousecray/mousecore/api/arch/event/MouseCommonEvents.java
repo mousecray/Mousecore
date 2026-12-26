@@ -9,6 +9,7 @@ package ru.mousecray.mousecore.api.arch.event;
 
 import ru.mousecray.mousecore.api.arch.event.entity.living.*;
 import ru.mousecray.mousecore.api.arch.event.entity.player.*;
+import ru.mousecray.mousecore.api.arch.event.level.block.MouseBlockHarvestDropsEvent;
 
 public interface MouseCommonEvents extends MouseEventListener {
     default void onLivingAllowDeath(MouseLivingAllowDeathEvent event)     { }
@@ -27,4 +28,6 @@ public interface MouseCommonEvents extends MouseEventListener {
     default void onPlayerItemCrafted(MousePlayerItemCraftedEvent event)   { }
     default void onPlayerItemFished(MousePlayerItemFishedEvent event)     { }
     default void onPlayerClone(MousePlayerCloneEvent event)               { }
+
+    default void onBlockHarvestDrops(MouseBlockHarvestDropsEvent event)   { }
 }

@@ -11,16 +11,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.*;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.PlayerDropsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import ru.mousecray.mousecore.api.arch.event.MouseEventBus;
+import ru.mousecray.mousecore.api.arch.event.entity.living.*;
+import ru.mousecray.mousecore.api.arch.event.entity.player.*;
 import ru.mousecray.mousecore.api.minecraft.achor.MouseAnchors;
 
-@SuppressWarnings("resource")
 public final class ForgePlayerEvents {
     @SubscribeEvent
     public void onPlayerClone(PlayerEvent.Clone event) {
@@ -38,21 +39,47 @@ public final class ForgePlayerEvents {
         }
 
         MouseAnchors.onPlayerClone(event.getOriginal(), event.getEntity(), event.isWasDeath());
+
+        if (MouseEventBus.hasListeners(MousePlayerCloneEvent.class)) {
+            MouseEventBus.post(new MousePlayerCloneEvent(event.getOriginal(), event.getEntity(), event.isWasDeath()));
+        }
     }
 
     @SubscribeEvent
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) MouseAnchors.syncAll(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            MouseAnchors.syncAll(player);
+            if (MouseEventBus.hasListeners(MousePlayerLoggedInEvent.class)) {
+                MouseEventBus.post(new MousePlayerLoggedInEvent(player));
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && MouseEventBus.hasListeners(MousePlayerLoggedOutEvent.class)) {
+            MouseEventBus.post(new MousePlayerLoggedOutEvent(player));
+        }
     }
 
     @SubscribeEvent
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) MouseAnchors.syncAll(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            MouseAnchors.syncAll(player);
+            if (MouseEventBus.hasListeners(MousePlayerRespawnEvent.class)) {
+                MouseEventBus.post(new MousePlayerRespawnEvent(player, event.isEndConquered()));
+            }
+        }
     }
 
     @SubscribeEvent
     public void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) MouseAnchors.syncAll(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            MouseAnchors.syncAll(player);
+            if (MouseEventBus.hasListeners(MousePlayerChangedDimensionEvent.class)) {
+                MouseEventBus.post(new MousePlayerChangedDimensionEvent(player, event.getFrom(), event.getTo()));
+            }
+        }
     }
 
     @SubscribeEvent
@@ -62,61 +89,139 @@ public final class ForgePlayerEvents {
 
     @SubscribeEvent
     public void onLivingDeath(LivingDeathEvent event) {
-        if (MouseEvents.fireLivingAllowDeath(event.getEntity(), event.getSource())) {
-            event.setCanceled(true);
-            return;
+        if (MouseEventBus.hasListeners(MouseLivingAllowDeathEvent.class)) {
+            MouseLivingAllowDeathEvent allowEvent = MouseEventBus.post(
+                    new MouseLivingAllowDeathEvent(event.getEntity(), event.getSource())
+            );
+            if (allowEvent.isCanceled()) {
+                event.setCanceled(true);
+                return;
+            }
         }
-        MouseEvents.fireLivingDeath(event.getEntity(), event.getSource());
+        if (MouseEventBus.hasListeners(MouseLivingDeathEvent.class)) {
+            MouseEventBus.post(new MouseLivingDeathEvent(event.getEntity(), event.getSource()));
+        }
     }
 
     @SubscribeEvent
     public void onLivingDrops(LivingDropsEvent event) {
         if (event.getEntity() instanceof Player) return;
-        MouseEvents.fireLivingDrops(event.getEntity(), event.getSource(), event.getDrops());
+        if (!MouseEventBus.hasListeners(MouseLivingDropsEvent.class)) return;
+        MouseLivingDropsEvent custom = MouseEventBus.post(new MouseLivingDropsEvent(
+                event.getEntity(),
+                event.getSource(),
+                event.getDrops(),
+                event.getLootingLevel(),
+                event.isRecentlyHit()
+        ));
+        if (custom.isCanceled()) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public void onPlayerDrops(PlayerDropsEvent event) {
-        if (event.getEntity() instanceof Player player) {
-            MouseEvents.firePlayerDrops(player, event.getSource(), event.getDrops());
+        if (!(event.getEntity() instanceof Player player)) return;
+        if (!MouseEventBus.hasListeners(MousePlayerDropsEvent.class)) return;
+        MousePlayerDropsEvent custom = MouseEventBus.post(new MousePlayerDropsEvent(
+                player,
+                event.getSource(),
+                event.getDrops(),
+                event.getLootingLevel(),
+                event.isRecentlyHit()
+        ));
+        if (custom.isCanceled()) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public void onLivingHurt(LivingHurtEvent event) {
+        if (!MouseEventBus.hasListeners(MouseLivingHurtEvent.class)) return;
+        MouseLivingHurtEvent custom = MouseEventBus.post(new MouseLivingHurtEvent(
+                event.getEntity(),
+                event.getSource(),
+                event.getAmount()
+        ));
+        if (custom.isCanceled()) event.setCanceled(true);
+        else event.setAmount(custom.getAmount());
+    }
+
+    @SubscribeEvent
+    public void onLivingHeal(LivingHealEvent event) {
+        if (!MouseEventBus.hasListeners(MouseLivingHealEvent.class)) return;
+        MouseLivingHealEvent custom = MouseEventBus.post(new MouseLivingHealEvent(event.getEntity(), event.getAmount()));
+        if (custom.isCanceled()) event.setCanceled(true);
+        else event.setAmount(custom.getAmount());
+    }
+
+    @SubscribeEvent
+    public void onLivingJump(LivingEvent.LivingJumpEvent event) {
+        if (MouseEventBus.hasListeners(MouseLivingJumpEvent.class)) {
+            MouseEventBus.post(new MouseLivingJumpEvent(event.getEntity()));
+        }
+    }
+
+    @SubscribeEvent
+    public void onLivingFall(LivingFallEvent event) {
+        if (!MouseEventBus.hasListeners(MouseLivingFallEvent.class)) return;
+        MouseLivingFallEvent custom = MouseEventBus.post(new MouseLivingFallEvent(
+                event.getEntity(),
+                event.getDistance(),
+                event.getDamageMultiplier()
+        ));
+        if (custom.isCanceled()) {
+            event.setCanceled(true);
+        } else {
+            event.setDistance(custom.getDistance());
+            event.setDamageMultiplier(custom.getDamageMultiplier());
         }
     }
 
     @SubscribeEvent
     public void onItemToss(ItemTossEvent event) {
-        MouseEvents.fireItemToss(event.getPlayer(), event.getEntity());
+        if (!MouseEventBus.hasListeners(MousePlayerItemTossEvent.class)) return;
+        MousePlayerItemTossEvent custom = MouseEventBus.post(new MousePlayerItemTossEvent(
+                event.getPlayer(),
+                event.getEntity()
+        ));
+        if (custom.isCanceled()) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public void onItemPickup(EntityItemPickupEvent event) {
-        if (MouseEvents.fireItemPickup(event.getEntity(), event.getItem())) {
-            event.setCanceled(true);
-        }
+        if (!MouseEventBus.hasListeners(MousePlayerItemPickupEvent.class)) return;
+        MousePlayerItemPickupEvent custom = MouseEventBus.post(new MousePlayerItemPickupEvent(
+                event.getEntity(),
+                event.getItem(),
+                event.getItem().getItem()
+        ));
+        if (custom.isCanceled()) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public void onPlayerAttack(AttackEntityEvent event) {
-        if (MouseEvents.firePlayerAttack(event.getEntity(), event.getTarget())) {
-            event.setCanceled(true);
-        }
-    }
-
-    @SubscribeEvent
-    public void onLivingHurt(LivingHurtEvent event) {
-        if (MouseEvents.fireLivingHurt(event.getEntity(), event.getSource(), event.getAmount())) {
-            event.setCanceled(true);
-        }
+        if (!MouseEventBus.hasListeners(MousePlayerAttackEntityEvent.class)) return;
+        MousePlayerAttackEntityEvent custom = MouseEventBus.post(new MousePlayerAttackEntityEvent(
+                event.getEntity(),
+                event.getTarget()
+        ));
+        if (custom.isCanceled()) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
-        MouseEvents.fireItemCrafted(event.getEntity(), event.getCrafting());
+        if (MouseEventBus.hasListeners(MousePlayerItemCraftedEvent.class)) {
+            MouseEventBus.post(new MousePlayerItemCraftedEvent(
+                    event.getEntity(),
+                    event.getCrafting(),
+                    event.getInventory()
+            ));
+        }
     }
 
     @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && !event.player.level().isClientSide()) {
-            MouseEvents.firePlayerTick(event.player);
-        }
+        if (!MouseEventBus.hasListeners(MousePlayerTickEvent.class)) return;
+        MousePlayerTickEvent.Phase phase = event.phase == TickEvent.Phase.START
+                ? MousePlayerTickEvent.Phase.START
+                : MousePlayerTickEvent.Phase.END;
+        MouseEventBus.post(new MousePlayerTickEvent(event.player, phase));
     }
 }

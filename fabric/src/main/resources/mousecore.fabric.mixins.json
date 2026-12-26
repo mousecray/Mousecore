@@ -5,7 +5,13 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "BlockEntityPersistentDataMixin",
-    "EntityPersistentDataMixin"
+    "EntityPersistentDataMixin",
+    "MixinItemEntityPickup",
+    "MixinLivingEntityEvents",
+    "MixinPlayerTick",
+    "MixinPlayerToss",
+    "MixinResultSlotCraft",
+    "MixinServerLevelCapture"
   ],
   "client": [
   ],
