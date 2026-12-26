@@ -44,6 +44,7 @@ import ru.mousecray.mousecore.arch.ctx.common.*;
 import ru.mousecray.mousecore.arch.ctx.server.FabricCommandContext;
 import ru.mousecray.mousecore.arch.ctx.server.FabricServerLifecycleContext;
 import ru.mousecray.mousecore.arch.net.FabricPacketSender;
+import ru.mousecray.mousecore.core.arch.event.MouseEvents;
 import ru.mousecray.mousecore.core.arch.load.MouseAutoRegister;
 import ru.mousecray.mousecore.core.arch.load.MouseDamageContextImpl;
 
@@ -338,6 +339,19 @@ public class FabricPlatformHelper extends PlatformHelper {
             MouseTriggerContext ctx = createTriggerContext(modId);
             loader.create(ctx);
             MouseAutoRegister.triggers(ctx, loader);
+        }
+    }
+
+    @Override
+    public MouseEventContext createEventContext(String modId) {
+        return new MouseEvents(modId);
+    }
+
+    @Override
+    public void registerEvents(String modId, Supplier<MouseEventLoader> loaderSupplier) {
+        MouseEventLoader loader = loaderSupplier.get();
+        if (loader != null) {
+            loader.create(createEventContext(modId));
         }
     }
 }

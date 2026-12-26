@@ -783,4 +783,20 @@ public abstract class PlatformHelper {
      * @param loaderSupplier supplier producing the trigger loader, or returning {@code null} if unused
      */
     public abstract void registerTriggers(String modId, Supplier<MouseTriggerLoader> loaderSupplier);
+
+    /**
+     * Creates a cross-platform gameplay event registration context for the given mod.
+     *
+     * @param modId the mod identifier
+     * @return a new {@link ru.mousecray.mousecore.api.arch.ctx.common.MouseEventContext}
+     */
+    public abstract MouseEventContext createEventContext(String modId);
+
+    /**
+     * Registers gameplay event listeners provided by the given mod's event loader.
+     *
+     * @param modId          the mod identifier
+     * @param loaderSupplier supplier producing the event loader, or returning {@code null} if unused
+     */
+    public abstract void registerEvents(String modId, Supplier<MouseEventLoader> loaderSupplier);
 }

@@ -45,6 +45,7 @@ import ru.mousecray.mousecore.arch.ctx.common.*;
 import ru.mousecray.mousecore.arch.ctx.server.ForgeCommandContext;
 import ru.mousecray.mousecore.arch.ctx.server.ForgeServerLifecycleContext;
 import ru.mousecray.mousecore.arch.net.ForgePacketSender;
+import ru.mousecray.mousecore.core.arch.event.MouseEvents;
 import ru.mousecray.mousecore.core.arch.load.MouseAutoRegister;
 import ru.mousecray.mousecore.core.arch.load.MouseDamageContextImpl;
 import ru.mousecray.mousecore.event.ForgeClientEvents;
@@ -257,5 +258,18 @@ public class ForgePlatformHelper extends PlatformHelper {
     @Override
     public void registerTriggers(String modId, Supplier<MouseTriggerLoader> loaderSupplier) {
         ForgeModLifecycleEvents.queueTriggers(modId, loaderSupplier);
+    }
+
+    @Override
+    public MouseEventContext createEventContext(String modId) {
+        return new MouseEvents(modId);
+    }
+
+    @Override
+    public void registerEvents(String modId, Supplier<MouseEventLoader> loaderSupplier) {
+        MouseEventLoader loader = loaderSupplier.get();
+        if (loader != null) {
+            loader.create(createEventContext(modId));
+        }
     }
 }

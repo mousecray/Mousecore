@@ -60,6 +60,7 @@ public abstract class MousecoreMod<T extends MousecoreConfig> {
         ph.registerDamageTypes(modId, proxy::createDamageLoader);
         ph.registerTriggers(modId, proxy::createTriggerLoader);
         ph.registerPackets(modId, proxy::createPacketLoader);
+        ph.registerEvents(modId, proxy::createEventLoader);
 
         if (ph.isClientSide()) {
             ph.registerRenderers(modId, proxy::createRendererLoader);
@@ -84,6 +85,7 @@ public abstract class MousecoreMod<T extends MousecoreConfig> {
                     ph.registerDamageTypes(modId, moduleProxy::createDamageLoader);
                     ph.registerTriggers(modId, moduleProxy::createTriggerLoader);
                     ph.registerPackets(modId, moduleProxy::createPacketLoader);
+                    ph.registerEvents(modId, moduleProxy::createEventLoader);
 
                     if (ph.isClientSide()) {
                         ph.registerRenderers(modId, moduleProxy::createRendererLoader);

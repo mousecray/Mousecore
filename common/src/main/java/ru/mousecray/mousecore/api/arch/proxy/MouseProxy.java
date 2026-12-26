@@ -27,6 +27,7 @@ public interface MouseProxy {
     @MouseSideTarget(MouseSide.BOTH) default MouseMenuLoader createMenuLoader()                         { return null; }
     @MouseSideTarget(MouseSide.BOTH) default MouseDamageLoader createDamageLoader()                     { return null; }
     @MouseSideTarget(MouseSide.BOTH) default MouseTriggerLoader createTriggerLoader()                   { return null; }
+    @MouseSideTarget(MouseSide.BOTH) default MouseEventLoader createEventLoader()                       { return null; }
 
     @MouseSideTarget(MouseSide.CLIENT) default MouseRendererLoader createRendererLoader()               { return null; }
     @MouseSideTarget(MouseSide.CLIENT) default MouseScreenLoader createScreenLoader()                   { return null; }

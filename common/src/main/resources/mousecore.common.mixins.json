@@ -8,10 +8,12 @@
     "BlockBehaviourAccessor",
     "CreativeModeTabAccessor",
     "ItemAccessor",
+    "MixinBlockDrops",
     "MixinBlockEntityAnchor",
     "MixinChunkMap",
     "MixinChunkSerializer",
     "MixinEntityAnchor",
+    "MixinFishingHook",
     "MixinLevelChunkAnchor",
     "MixinLivingEntityPassEffect",
     "PropertiesAccessor"
