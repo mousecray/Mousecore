@@ -672,6 +672,21 @@ public final class MouseAnchors {
         }
     }
 
+    public static void syncAll(Entity entity, ServerPlayer target) {
+        if (target.connection == null) return;
+        for (MouseAnchorType<?> type : MouseAnchorType.all()) {
+            if (has(entity, type)) {
+                syncEntityTyped(entity, target, type);
+            }
+        }
+    }
+
+    private static <T> void syncEntityTyped(Entity entity, ServerPlayer target, MouseAnchorType<T> type) {
+        CompoundTag tag = new CompoundTag();
+        type.write(get(entity, type), tag);
+        MousePackets.SYNC_ENTITY_ANCHOR.sendToPlayer(target, new SyncEntityAnchorPacket(entity.getId(), type.getId(), false, tag));
+    }
+
     private static Map<MouseAnchorType<?>, Object> getOrCreateClientLevelMap(Level level) {
         synchronized (CLIENT_LEVEL_ANCHORS) {
             return CLIENT_LEVEL_ANCHORS.computeIfAbsent(level, l -> new ConcurrentHashMap<>());

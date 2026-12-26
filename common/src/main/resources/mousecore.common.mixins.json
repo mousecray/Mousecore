@@ -9,6 +9,7 @@
     "CreativeModeTabAccessor",
     "ItemAccessor",
     "MixinBlockEntityAnchor",
+    "MixinChunkMap",
     "MixinChunkSerializer",
     "MixinEntityAnchor",
     "MixinLevelChunkAnchor",

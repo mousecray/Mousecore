@@ -46,4 +46,9 @@ public final class ForgePlayerEvents {
     public void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) MouseAnchors.syncAll(player);
     }
+
+    @SubscribeEvent
+    public void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getEntity() instanceof ServerPlayer player) MouseAnchors.syncAll(event.getTarget(), player);
+    }
 }
