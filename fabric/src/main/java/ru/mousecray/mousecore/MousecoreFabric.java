@@ -24,6 +24,7 @@ import ru.mousecray.mousecore.arch.module.FabricModuleClassGuard;
 import ru.mousecray.mousecore.core.Mousecore;
 import ru.mousecray.mousecore.core.arch.content.MouseTabManager;
 import ru.mousecray.mousecore.core.arch.load.MouseLoadProgress;
+import ru.mousecray.mousecore.event.FabricClientEvents;
 import ru.mousecray.mousecore.event.FabricPlayerEvents;
 import ru.mousecray.mousecore.event.FabricServerEvents;
 import ru.mousecray.mousecore.platform.FabricPlatformHelper;
@@ -81,6 +82,7 @@ public class MousecoreFabric implements ModInitializer, ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        FabricClientEvents.registerAll();
         FabricPlatformHelper.flushClientInitTasks();
         ModelLoadingPlugin.register(ctx -> mousecore.collect(ctx::addModels, ctx::addModels));
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> MouseLoadProgress.finishAllMods());

@@ -20,6 +20,15 @@
     "MixinServerLevelCapture"
   ],
   "client": [
+    "MixinCameraAngles",
+    "MixinContainerScreenRender",
+    "MixinGameRendererFov",
+    "MixinGuiGraphicsTooltip",
+    "MixinGuiRender",
+    "MixinKeyboardHandler",
+    "MixinMinecraftScreen",
+    "MixinMouseHandler",
+    "MixinSoundEngine"
   ],
   "injectors": {
     "defaultRequire": 1

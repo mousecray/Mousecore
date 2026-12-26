@@ -19,10 +19,7 @@ import ru.mousecray.mousecore.api.log.LogPrefixes;
 import ru.mousecray.mousecore.api.utils.MouseStaticData;
 import ru.mousecray.mousecore.arch.module.ForgeModuleClassGuard;
 import ru.mousecray.mousecore.core.Mousecore;
-import ru.mousecray.mousecore.event.ForgeClientEvents;
-import ru.mousecray.mousecore.event.ForgeModLifecycleEvents;
-import ru.mousecray.mousecore.event.ForgePlayerEvents;
-import ru.mousecray.mousecore.event.ForgeServerEvents;
+import ru.mousecray.mousecore.event.*;
 
 import java.lang.reflect.Modifier;
 import java.util.HashSet;
@@ -52,7 +49,10 @@ public class MousecoreForge {
         forgeBus.register(new ForgeServerEvents());
 
         modBus.register(new ForgeModLifecycleEvents());
-        if (FMLEnvironment.dist.isClient()) modBus.register(new ForgeClientEvents());
+        if (FMLEnvironment.dist.isClient()) {
+            modBus.register(new ForgeClientEvents());
+            forgeBus.register(new ForgeClientGameplayEvents());
+        }
 
         mousecore.registerBuiltinContent();
 
