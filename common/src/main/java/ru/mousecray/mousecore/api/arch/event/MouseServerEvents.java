@@ -11,8 +11,15 @@ import ru.mousecray.mousecore.api.arch.event.entity.player.MousePlayerChangedDim
 import ru.mousecray.mousecore.api.arch.event.entity.player.MousePlayerLoggedInEvent;
 import ru.mousecray.mousecore.api.arch.event.entity.player.MousePlayerLoggedOutEvent;
 import ru.mousecray.mousecore.api.arch.event.entity.player.MousePlayerRespawnEvent;
+import ru.mousecray.mousecore.api.arch.event.server.*;
 
 public interface MouseServerEvents extends MouseEventListener {
+    default void onServerStarting(MouseServerStartingEvent event)                 { }
+    default void onServerStarted(MouseServerStartedEvent event)                   { }
+    default void onServerStopping(MouseServerStoppingEvent event)                 { }
+    default void onServerStopped(MouseServerStoppedEvent event)                   { }
+    default void onServerTick(MouseServerTickEvent event)                         { }
+
     default void onPlayerLoggedIn(MousePlayerLoggedInEvent event)                 { }
     default void onPlayerLoggedOut(MousePlayerLoggedOutEvent event)               { }
     default void onPlayerRespawn(MousePlayerRespawnEvent event)                   { }
