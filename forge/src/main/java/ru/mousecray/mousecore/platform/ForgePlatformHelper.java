@@ -248,4 +248,14 @@ public class ForgePlatformHelper extends PlatformHelper {
     public boolean isAltDown() {
         return isClientSide() && ForgeClientExecutor.isAltDown();
     }
+
+    @Override
+    public MouseTriggerContext createTriggerContext(String modId) {
+        return new ForgeTriggerContext(modId);
+    }
+
+    @Override
+    public void registerTriggers(String modId, Supplier<MouseTriggerLoader> loaderSupplier) {
+        ForgeModLifecycleEvents.queueTriggers(modId, loaderSupplier);
+    }
 }

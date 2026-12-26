@@ -767,4 +767,20 @@ public abstract class PlatformHelper {
      * @return {@code true} if running on the client and the Alt key is pressed, {@code false} otherwise
      */
     public boolean isAltDown() { return false; }
+
+    /**
+     * Creates a platform-specific advancement criterion trigger registration context for the given mod.
+     *
+     * @param modId the mod identifier used as the namespace for registered trigger IDs
+     * @return a new {@link ru.mousecray.mousecore.api.arch.ctx.common.MouseTriggerContext}
+     */
+    public abstract MouseTriggerContext createTriggerContext(String modId);
+
+    /**
+     * Schedules or immediately executes advancement criterion trigger registration for the given mod.
+     *
+     * @param modId          the mod identifier
+     * @param loaderSupplier supplier producing the trigger loader, or returning {@code null} if unused
+     */
+    public abstract void registerTriggers(String modId, Supplier<MouseTriggerLoader> loaderSupplier);
 }

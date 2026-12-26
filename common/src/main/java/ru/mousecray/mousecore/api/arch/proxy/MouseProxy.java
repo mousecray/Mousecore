@@ -26,6 +26,7 @@ public interface MouseProxy {
     @MouseSideTarget(MouseSide.BOTH) default MouseCreativeTabLoader createCreativeTabLoader()           { return null; }
     @MouseSideTarget(MouseSide.BOTH) default MouseMenuLoader createMenuLoader()                         { return null; }
     @MouseSideTarget(MouseSide.BOTH) default MouseDamageLoader createDamageLoader()                     { return null; }
+    @MouseSideTarget(MouseSide.BOTH) default MouseTriggerLoader createTriggerLoader()                   { return null; }
 
     @MouseSideTarget(MouseSide.CLIENT) default MouseRendererLoader createRendererLoader()               { return null; }
     @MouseSideTarget(MouseSide.CLIENT) default MouseScreenLoader createScreenLoader()                   { return null; }
@@ -33,5 +34,4 @@ public interface MouseProxy {
 
     @MouseSideTarget(MouseSide.SERVER) default MouseCommandLoader createCommandLoader()                 { return null; }
     @MouseSideTarget(MouseSide.SERVER) default MouseServerLifecycleLoader createServerLifecycleLoader() { return null; }
-
 }

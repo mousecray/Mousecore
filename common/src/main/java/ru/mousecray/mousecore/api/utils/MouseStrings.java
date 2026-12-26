@@ -15,6 +15,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault
@@ -280,5 +281,12 @@ public class MouseStrings {
             else if (c == '}' && braceDepth > 0) braceDepth--;
         }
         return -1;
+    }
+
+    public static String toSnakeCase(@Nullable String name) {
+        if (name == null || name.isEmpty()) return "";
+        return name.replaceAll("([a-z0-9])([A-Z])", "$1_$2")
+                .replace("__", "_")
+                .toLowerCase(Locale.ROOT);
     }
 }

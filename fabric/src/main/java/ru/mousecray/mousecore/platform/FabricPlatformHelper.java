@@ -325,4 +325,19 @@ public class FabricPlatformHelper extends PlatformHelper {
     public boolean isAltDown() {
         return isClientSide() && FabricClientExecutor.isAltDown();
     }
+
+    @Override
+    public MouseTriggerContext createTriggerContext(String modId) {
+        return new FabricTriggerContext(modId);
+    }
+
+    @Override
+    public void registerTriggers(String modId, Supplier<MouseTriggerLoader> loaderSupplier) {
+        MouseTriggerLoader loader = loaderSupplier.get();
+        if (loader != null) {
+            MouseTriggerContext ctx = createTriggerContext(modId);
+            loader.create(ctx);
+            MouseAutoRegister.triggers(ctx, loader);
+        }
+    }
 }

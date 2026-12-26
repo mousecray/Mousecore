@@ -58,6 +58,7 @@ public abstract class MousecoreMod<T extends MousecoreConfig> {
         ph.registerCreativeTabs(modId, proxy::createCreativeTabLoader);
         ph.registerMenus(modId, proxy::createMenuLoader);
         ph.registerDamageTypes(modId, proxy::createDamageLoader);
+        ph.registerTriggers(modId, proxy::createTriggerLoader);
         ph.registerPackets(modId, proxy::createPacketLoader);
 
         if (ph.isClientSide()) {
@@ -81,6 +82,7 @@ public abstract class MousecoreMod<T extends MousecoreConfig> {
                     ph.registerCreativeTabs(modId, moduleProxy::createCreativeTabLoader);
                     ph.registerMenus(modId, moduleProxy::createMenuLoader);
                     ph.registerDamageTypes(modId, moduleProxy::createDamageLoader);
+                    ph.registerTriggers(modId, moduleProxy::createTriggerLoader);
                     ph.registerPackets(modId, moduleProxy::createPacketLoader);
 
                     if (ph.isClientSide()) {

@@ -7,6 +7,7 @@ package ru.mousecray.mousecore.event;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegisterEvent;
@@ -22,13 +23,14 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public final class ForgeModLifecycleEvents {
-    private static final List<ModEntry<MouseBlockLoader>>       BLOCK_LOADERS  = new CopyOnWriteArrayList<>();
-    private static final List<ModEntry<MouseItemLoader>>        ITEM_LOADERS   = new CopyOnWriteArrayList<>();
-    private static final List<ModEntry<MouseEntityLoader>>      ENTITY_LOADERS = new CopyOnWriteArrayList<>();
-    private static final List<ModEntry<MouseSoundLoader>>       SOUND_LOADERS  = new CopyOnWriteArrayList<>();
-    private static final List<ModEntry<MouseEffectLoader>>      EFFECT_LOADERS = new CopyOnWriteArrayList<>();
-    private static final List<ModEntry<MouseCreativeTabLoader>> TAB_LOADERS    = new CopyOnWriteArrayList<>();
-    private static final List<ModEntry<MouseMenuLoader>>        MENU_LOADERS   = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseBlockLoader>>       BLOCK_LOADERS   = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseItemLoader>>        ITEM_LOADERS    = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseEntityLoader>>      ENTITY_LOADERS  = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseSoundLoader>>       SOUND_LOADERS   = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseEffectLoader>>      EFFECT_LOADERS  = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseCreativeTabLoader>> TAB_LOADERS     = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseMenuLoader>>        MENU_LOADERS    = new CopyOnWriteArrayList<>();
+    private static final List<ModEntry<MouseTriggerLoader>>     TRIGGER_LOADERS = new CopyOnWriteArrayList<>();
 
     private static final List<Consumer<RegisterEvent>> PENDING_BLOCK_ITEMS = new CopyOnWriteArrayList<>();
     private static final List<Consumer<RegisterEvent>> PENDING_POTIONS     = new CopyOnWriteArrayList<>();
@@ -42,6 +44,8 @@ public final class ForgeModLifecycleEvents {
     public static void queueEffects(String modId, Supplier<MouseEffectLoader> s)   { EFFECT_LOADERS.add(new ModEntry<>(modId, s)); }
     public static void queueTabs(String modId, Supplier<MouseCreativeTabLoader> s) { TAB_LOADERS.add(new ModEntry<>(modId, s)); }
     public static void queueMenus(String modId, Supplier<MouseMenuLoader> s)       { MENU_LOADERS.add(new ModEntry<>(modId, s)); }
+    public static void queueTriggers(String modId, Supplier<MouseTriggerLoader> s) { TRIGGER_LOADERS.add(new ModEntry<>(modId, s)); }
+
 
     private static void tryFinalizeTabs() {
         if (ITEM_LOADERS.isEmpty() && PENDING_BLOCK_ITEMS.isEmpty() && TAB_LOADERS.isEmpty()) {
@@ -129,6 +133,21 @@ public final class ForgeModLifecycleEvents {
             }
             MENU_LOADERS.clear();
         }
+    }
+
+    @SubscribeEvent
+    public void onCommonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            for (var entry : TRIGGER_LOADERS) {
+                MouseTriggerLoader loader = entry.supplier().get();
+                if (loader != null) {
+                    ForgeTriggerContext ctx = new ForgeTriggerContext(entry.modId());
+                    loader.create(ctx);
+                    MouseAutoRegister.triggers(ctx, loader);
+                }
+            }
+            TRIGGER_LOADERS.clear();
+        });
     }
 
     @SubscribeEvent

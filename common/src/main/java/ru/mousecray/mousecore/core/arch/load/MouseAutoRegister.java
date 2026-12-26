@@ -16,13 +16,14 @@ import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.level.block.Block;
 import ru.mousecray.mousecore.api.anno.SkipAutoLoad;
 import ru.mousecray.mousecore.api.arch.content.MouseCreativeTab;
+import ru.mousecray.mousecore.api.arch.content.MouseTrigger;
 import ru.mousecray.mousecore.api.arch.ctx.common.*;
 import ru.mousecray.mousecore.api.arch.loader.common.*;
 import ru.mousecray.mousecore.api.arch.net.MousePacketType;
+import ru.mousecray.mousecore.api.utils.MouseStrings;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.util.Locale;
 import java.util.function.Supplier;
 
 public final class MouseAutoRegister {
@@ -37,7 +38,7 @@ public final class MouseAutoRegister {
                 Block block = (Block) f.get(null);
                 if (block == null || ctx.isRegistered(block)) continue;
 
-                ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                ResourceLocation id = ctx.id(MouseStrings.toSnakeCase(f.getName()));
                 if (ctx.isRegistered(id)) continue;
 
                 ctx.createBlockAndItem(id, (Supplier<Block>) () -> block);
@@ -54,7 +55,7 @@ public final class MouseAutoRegister {
                 Item item = (Item) f.get(null);
                 if (item == null || ctx.isRegistered(item)) continue;
 
-                ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                ResourceLocation id = ctx.id(MouseStrings.toSnakeCase(f.getName()));
                 if (ctx.isRegistered(id)) continue;
 
                 ctx.createItem(id, (Supplier<Item>) () -> item);
@@ -71,7 +72,7 @@ public final class MouseAutoRegister {
                 EntityType type = (EntityType) f.get(null);
                 if (type == null || ctx.isRegistered(type)) continue;
 
-                ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                ResourceLocation id = ctx.id(MouseStrings.toSnakeCase(f.getName()));
                 if (ctx.isRegistered(id)) continue;
 
                 ctx.createEntityType(id, () -> type);
@@ -86,7 +87,7 @@ public final class MouseAutoRegister {
                 SoundEvent sound = (SoundEvent) f.get(null);
                 if (sound == null || ctx.isRegistered(sound)) continue;
 
-                ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                ResourceLocation id = ctx.id(MouseStrings.toSnakeCase(f.getName()));
                 if (ctx.isRegistered(id)) continue;
 
                 ctx.createSound(id, sound);
@@ -102,7 +103,7 @@ public final class MouseAutoRegister {
                     MobEffect effect = (MobEffect) f.get(null);
                     if (effect == null || ctx.isEffectRegistered(effect)) continue;
 
-                    ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                    ResourceLocation id = ctx.id(MouseStrings.toSnakeCase(f.getName()));
                     if (ctx.isEffectRegistered(id)) continue;
 
                     ctx.createEffect(id, effect);
@@ -110,7 +111,7 @@ public final class MouseAutoRegister {
                     Potion potion = (Potion) f.get(null);
                     if (potion == null || ctx.isPotionRegistered(potion)) continue;
 
-                    ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                    ResourceLocation id = ctx.id(MouseStrings.toSnakeCase(f.getName()));
                     if (ctx.isPotionRegistered(id)) continue;
 
                     ctx.createPotion(id, potion);
@@ -126,7 +127,7 @@ public final class MouseAutoRegister {
                 MouseCreativeTab tab = (MouseCreativeTab) f.get(null);
                 if (tab == null || ctx.isRegistered(tab)) continue;
 
-                ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                ResourceLocation id = ctx.id(MouseStrings.toSnakeCase(f.getName()));
                 if (ctx.isRegistered(id)) continue;
 
                 ctx.registerExisting(id, tab);
@@ -141,10 +142,26 @@ public final class MouseAutoRegister {
                 DamageType type = (DamageType) f.get(null);
                 if (type == null || ctx.isRegistered(type)) continue;
 
-                ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                ResourceLocation id = ctx.id(MouseStrings.toSnakeCase(f.getName()));
                 if (ctx.isRegistered(id)) continue;
 
                 ctx.createDamageType(id, type);
+            } catch (IllegalAccessException ignored) { }
+        }
+    }
+
+    @SuppressWarnings({ "rawtypes" })
+    public static void triggers(MouseTriggerContext ctx, MouseTriggerLoader loader) {
+        for (Field f : loader.getClass().getFields()) {
+            if (!isRegistrableField(f) || !MouseTrigger.class.isAssignableFrom(f.getType())) continue;
+            try {
+                MouseTrigger trigger = (MouseTrigger) f.get(null);
+                if (trigger == null || ctx.isRegistered(trigger)) continue;
+
+                ResourceLocation id = ctx.id(MouseStrings.toSnakeCase(f.getName()));
+                if (ctx.isRegistered(id)) continue;
+
+                ctx.createTrigger(id, trigger);
             } catch (IllegalAccessException ignored) { }
         }
     }
@@ -157,7 +174,7 @@ public final class MouseAutoRegister {
                 MousePacketType type = (MousePacketType) f.get(null);
                 if (type == null || ctx.isRegistered(type)) continue;
 
-                ResourceLocation id = ctx.id(toSnakeCase(f.getName()));
+                ResourceLocation id = ctx.id(MouseStrings.toSnakeCase(f.getName()));
                 if (ctx.isRegistered(id)) continue;
 
                 ctx.createPacket(id, type);
@@ -172,12 +189,5 @@ public final class MouseAutoRegister {
                 && Modifier.isPublic(mod)
                 && Modifier.isStatic(mod)
                 && Modifier.isFinal(mod);
-    }
-
-    public static String toSnakeCase(String name) {
-        if (name == null || name.isEmpty()) return "";
-        return name.replaceAll("([a-z0-9])([A-Z])", "$1_$2")
-                .replace("__", "_")
-                .toLowerCase(Locale.ROOT);
     }
 }
