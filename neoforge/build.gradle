@@ -1,0 +1,124 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.minecraftforge.gradle'
+    id 'java-library'
+    id 'idea'
+    id 'org.spongepowered.mixin' version '0.7.+'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+
+    def atFiles = []
+    def selfAt = file("${rootProject.projectDir}/common/src/main/resources/META-INF/accesstransformer.cfg")
+    if (selfAt.exists()) atFiles.add(selfAt)
+    if (gradle.parent != null) {
+        def parentAt = new File(gradle.parent.startParameter.projectDir, 'common/src/main/resources/META-INF/accesstransformer.cfg')
+        if (parentAt.exists() && parentAt.canonicalPath != selfAt.canonicalPath) atFiles.add(parentAt)
+    }
+    atFiles.sort { a, b -> a.canonicalPath <=> b.canonicalPath }
+    if (!atFiles.isEmpty()) {
+        accessTransformers.from(atFiles)
+    }
+
+    runs {
+        client {
+            taskName 'runNeoForgeClient'
+            workingDirectory project.file('run')
+            ideaModule "${project.name}.main"
+            property 'forge.logging.console.level', 'debug'
+            property 'eventbus.api.strictRuntimeChecks', 'true'
+            property 'neoforge.enabledGameTestNamespaces', mod_id
+
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${layout.buildDirectory.get().asFile}/createSrgToMcp/output.srg"
+            mods {
+                create(mod_id) {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        server {
+            taskName 'runNeoForgeServer'
+            workingDirectory project.file('run')
+            ideaModule "${project.name}.main"
+            property 'forge.logging.console.level', 'debug'
+            property 'eventbus.api.strictRuntimeChecks', 'true'
+            property 'neoforge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${layout.buildDirectory.get().asFile}/createSrgToMcp/output.srg"
+            mods {
+                create(mod_id) {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+repositories {
+    maven { name = 'NeoForge'; url = 'https://maven.neoforged.net/releases' }
+    maven { name = 'Forge'; url = 'https://maven.minecraftforge.net/' }
+    maven { name = 'Bawnorton'; url = 'https://maven.bawnorton.com/releases' }
+    mavenCentral()
+    mavenLocal()
+}
+
+dependencies {
+    minecraft "net.neoforged:forge:${minecraft_version}-${neoforge_version}"
+    annotationProcessor "org.spongepowered:mixin:${mixin_version}:processor"
+
+    implementation(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
+    implementation(jarJar("io.github.llamalad7:mixinextras-forge:${mixinextras_version}")) {
+        jarJar.ranged(it, "[${mixinextras_version},)")
+    }
+
+    implementation(jarJar('org.jetbrains.intellij.deps:trove4j:1.0.20200330')) {
+        jarJar.ranged(it, "[1.0.20200330,)")
+    }
+}
+
+mixin {
+    add(sourceSets.main, "${mod_id}.refmap.json")
+    config("${mod_id}.common.mixins.json")
+    config("${mod_id}.forge.mixins.json")
+}
+
+jarJar.enable()
+tasks.named('jarJar').configure {
+    archiveClassifier = 'runtime'
+    def licenseFile = rootProject.file('LICENSE')
+    if (licenseFile.exists()) {
+        from(licenseFile)
+    }
+    manifest.attributes('MixinConfigs': "${mod_id}.common.mixins.json,${mod_id}.forge.mixins.json")
+}
+
+reobf { jarJar {} }
+tasks.named('jarJar').configure { finalizedBy 'reobfJarJar' }
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+jar.finalizedBy('reobfJar')
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.incremental = false
+}
+
+tasks.named('compileJava', JavaCompile) {
+    outputs.files(
+            layout.buildDirectory.file('tmp/compileJava/compileJava-mappings.tsrg'),
+            layout.buildDirectory.file('tmp/compileJava/compileJava-refmap.json'),
+            layout.buildDirectory.file("tmp/compileJava/${mod_id}.refmap.json")
+    ).withPropertyName('mixinAnnotationOutputs')
+}
+
+idea.module { downloadJavadoc = downloadSources = true }
+
+layout.buildDirectory.set(file("build"))

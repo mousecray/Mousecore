@@ -24,8 +24,81 @@ if (project.hasProperty('official')) {
     if (newVersion != "") {
         propFile.text = newLines.join('\n') + '\n'
         project.ext.version = newVersion
-        println "========================================================="
-        println " Official Build: Auto-incremented version $oldVersion -> $newVersion "
-        println "========================================================="
     }
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    if (taskGraph.allTasks.any { it.name.contains('genIntellijRuns') }) {
+        allprojects {
+            tasks.withType(JavaCompile).configureEach {
+                enabled = false
+            }
+        }
+    }
+}
+
+tasks.register('genIntellijRuns') {
+    dependsOn ':forge:genIntellijRuns', ':neoforge:genIntellijRuns'
+}
+
+tasks.register('apiJar', Copy) {
+    dependsOn ':api:jar'
+    from project(':api').tasks.named('jar')
+    into layout.buildDirectory.dir('libs')
+}
+
+tasks.register('universalJar', Jar) {
+    dependsOn ':api:jar', ':common:processResources', ':forge:jarJar', ':fabric:remapJar', ':neoforge:jarJar', ':quilt:remapJar'
+    archiveBaseName = archive_name
+    archiveVersion = project.version
+    archiveClassifier = 'universal'
+    destinationDirectory = layout.buildDirectory.dir('libs')
+
+    from(project(':api').sourceSets.main.output)
+    from(project(':common').sourceSets.main.output.resourcesDir)
+
+    from(project(':fabric').sourceSets.main.output.resourcesDir) {
+        include 'fabric.mod.json', 'mousecore.fabric.mixins.json'
+    }
+    from(project(':quilt').sourceSets.main.output.resourcesDir) {
+        include 'quilt.mod.json'
+    }
+    from(project(':forge').sourceSets.main.output.resourcesDir) {
+        include 'META-INF/mods.toml', 'mousecore.forge.mixins.json'
+    }
+
+    from(project(':forge').tasks.named('jarJar').flatMap { it.archiveFile }) {
+        into 'META-INF/payloads'
+        rename { 'payload-forge.jar' }
+    }
+    from(project(':neoforge').tasks.named('jarJar').flatMap { it.archiveFile }) {
+        into 'META-INF/payloads'
+        rename { 'payload-neoforge.jar' }
+    }
+    from(project(':fabric').tasks.named('remapJar').flatMap { it.archiveFile }) {
+        into 'META-INF/payloads'
+        rename { 'payload-fabric.jar' }
+    }
+    from(project(':quilt').tasks.named('remapJar').flatMap { it.archiveFile }) {
+        into 'META-INF/payloads'
+        rename { 'payload-quilt.jar' }
+    }
+
+    manifest {
+        attributes([
+                'Specification-Title'   : mod_name,
+                'Specification-Vendor'  : mod_authors,
+                'Specification-Version' : project.version,
+                'Implementation-Title'  : rootProject.name,
+                'Implementation-Version': project.version,
+                'Implementation-Vendor' : mod_authors,
+                'Built-On-Minecraft'    : minecraft_version,
+                'FMLModType'            : 'GAMELIBRARY',
+                'MixinConfigs'          : "${mod_id}.common.mixins.json"
+        ])
+    }
+}
+
+tasks.register('buildAll') {
+    dependsOn 'apiJar', 'universalJar'
 }

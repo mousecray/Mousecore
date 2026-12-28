@@ -14,7 +14,7 @@ loom {
     }
 
     accessWidenerPath = project.rootProject.file("common/src/main/resources/META-INF/accesswidener.accesswidener")
-    
+
     runs {
         client {
             client()

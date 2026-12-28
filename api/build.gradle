@@ -1,0 +1,46 @@
+plugins {
+    id 'java-library'
+}
+
+base {
+    archivesName = "${archive_name}-api-${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+    withSourcesJar()
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    api 'org.jetbrains.intellij.deps:trove4j:1.0.20200330'
+    api 'com.google.code.gson:gson:2.10.1'
+    api 'org.apache.logging.log4j:log4j-api:2.20.0'
+    api 'org.apache.commons:commons-lang3:3.12.0'
+    api 'com.google.guava:guava:31.1-jre'
+    api 'org.jetbrains:annotations:24.0.1'
+    api 'com.google.code.findbugs:jsr305:3.0.2'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    archiveBaseName = "${archive_name}-api"
+    archiveVersion = project.version
+
+    manifest {
+        attributes([
+                'Specification-Title'   : "${mod_name} API",
+                'Specification-Vendor'  : mod_authors,
+                'Specification-Version' : project.version,
+                'Implementation-Title'  : project.name,
+                'Implementation-Version': project.version,
+                'Implementation-Vendor' : mod_authors
+        ])
+    }
+}

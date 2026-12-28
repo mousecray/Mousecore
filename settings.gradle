@@ -34,8 +34,18 @@ pluginManagement {
         }
 
         maven {
+            name = 'NeoForge'
+            url = uri('https://maven.neoforged.net/releases')
+        }
+
+        maven {
+            name = 'Quilt'
+            url = uri('https://maven.quiltmc.org/repository/release')
+        }
+
+        maven {
             name = 'ParchmentMC'
-            url = 'https://maven.parchmentmc.org'
+            url = uri('https://maven.parchmentmc.org')
         }
     }
 }
@@ -45,6 +55,9 @@ plugins {
 }
 
 rootProject.name = 'Mousecore'
+include("api")
 include("common")
-include("fabric")
 include("forge")
+include("neoforge")
+include("fabric")
+include("quilt")

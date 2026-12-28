@@ -12,6 +12,7 @@ configurations {
 }
 
 dependencies {
+    implementation project(':api')
     implementation(project(':common')) {
         exclude group: "net.minecraftforge", module: "forge"
     }

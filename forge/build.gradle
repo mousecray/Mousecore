@@ -29,6 +29,7 @@ minecraft {
 
     runs {
         client {
+            taskName 'runForgeClient'
             workingDirectory project.file('run')
             ideaModule "${project.name}.main"
             property 'forge.logging.console.level', 'debug'
@@ -45,6 +46,7 @@ minecraft {
         }
 
         server {
+            taskName 'runForgeServer'
             workingDirectory project.file('run')
             ideaModule "${project.name}.main"
             property 'forge.logging.console.level', 'debug'

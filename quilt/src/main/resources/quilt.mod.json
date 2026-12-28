@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "quilt_loader": {
+    "group": "${group}",
+    "id": "${mod_id}",
+    "version": "${version}",
+    "metadata": {
+      "name": "${mod_name}",
+      "description": "${description}",
+      "contributors": {
+        "${mod_authors}": "Owner"
+      },
+      "contact": {},
+      "license": "${license}"
+    },
+    "intermediate_mappings": "net.fabricmc:intermediary",
+    "entrypoints": {
+      "init": [
+        "ru.mousecray.mousecore.MousecoreFabric"
+      ],
+      "client_init": [
+        "ru.mousecray.mousecore.MousecoreFabric"
+      ]
+    },
+    "depends": [
+      {
+        "id": "quilt_loader",
+        "versions": ">=0.19.0"
+      },
+      {
+        "id": "minecraft",
+        "versions": "${minecraft_version}"
+      }
+    ]
+  },
+  "mixin": [
+    "mousecore.fabric.mixins.json"
+  ]
+}
