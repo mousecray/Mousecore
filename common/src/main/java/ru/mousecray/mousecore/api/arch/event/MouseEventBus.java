@@ -7,12 +7,13 @@
 
 package ru.mousecray.mousecore.api.arch.event;
 
+import org.apache.logging.log4j.LogManager;
+import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.LogPrefixes;
 import ru.mousecray.mousecore.api.log.MouseLogger;
 import ru.mousecray.mousecore.api.platform.PlatformHelper;
 import ru.mousecray.mousecore.api.utils.MouseReflection;
 import ru.mousecray.mousecore.api.utils.MouseSide;
-import ru.mousecray.mousecore.core.Mousecore;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -24,23 +25,20 @@ public final class MouseEventBus {
     private static final Map<Class<? extends MouseEvent>, List<RegisteredListener>> RAW           = new ConcurrentHashMap<>();
     private static final Map<Class<? extends MouseEvent>, RegisteredListener[]>     COMPILED      = new ConcurrentHashMap<>();
     private static final AtomicInteger                                              ORDER_COUNTER = new AtomicInteger();
+    private static final MouseLogger                                                LOGGER        = new MouseLogger(LogManager.getLogger("MouseEvents"), "[${value}]", ConsoleColor.BLUE);
 
     private MouseEventBus() { }
 
     public static synchronized <L extends MouseEventListener> void register(
-            String modId,
-            MouseSide side,
-            Class<L> listenerInterface,
-            L listener,
-            @Nullable Consumer<MouseEventOrder> orderConfigurer
+            String modId, MouseSide side, Class<L> listenerInterface,
+            L listener, @Nullable Consumer<MouseEventOrder> orderConfigurer
     ) {
-        MouseLogger logger = Mousecore.getInstance().getLogger();
         List<MouseReflection.ConsumerBinding<MouseEvent>> bindings = MouseReflection.scanOverriddenConsumers(
                 listenerInterface,
                 listener,
                 MouseEvent.class,
                 MouseEventListener.class,
-                logger
+                LOGGER
         );
         if (bindings.isEmpty()) return;
 
@@ -62,7 +60,7 @@ public final class MouseEventBus {
             );
             List<RegisteredListener> list = RAW.computeIfAbsent(eventClass, k -> new ArrayList<>());
             list.add(entry);
-            COMPILED.put(eventClass, sortListeners(eventClass, list, logger));
+            COMPILED.put(eventClass, sortListeners(eventClass, list, LOGGER));
         }
     }
 
@@ -90,11 +88,7 @@ public final class MouseEventBus {
         return event;
     }
 
-    private static RegisteredListener[] sortListeners(
-            Class<? extends MouseEvent> eventClass,
-            List<RegisteredListener> raw,
-            MouseLogger logger
-    ) {
+    private static RegisteredListener[] sortListeners(Class<? extends MouseEvent> eventClass, List<RegisteredListener> raw, MouseLogger logger) {
         int n = raw.size();
         if (n <= 1) return raw.toArray(new RegisteredListener[0]);
 

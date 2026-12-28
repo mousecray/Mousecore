@@ -14,28 +14,31 @@ import ru.mousecray.mousecore.api.arch.proxy.MouseProxy;
 import ru.mousecray.mousecore.api.log.ConsoleColor;
 import ru.mousecray.mousecore.api.log.MouseLogger;
 import ru.mousecray.mousecore.api.platform.PlatformHelper;
-import ru.mousecray.mousecore.core.arch.load.MouseLoadProgress;
-import ru.mousecray.mousecore.core.log.Log4jFileColorFilter;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public abstract class MousecoreMod<T extends MousecoreConfig> {
-    private static final Map<String, MousecoreMod> INSTANCES = new HashMap<>();
+    private static final     Map<String, MousecoreMod<?>> INSTANCES = new HashMap<>();
+    @Nullable private static Consumer<String>             loadStartHook;
+    @Nullable private static Consumer<String>             loadDoneHook;
 
-    private final   MouseLogger        logger;
-    private final   String             modId;
-    protected final MouseProxy         proxy;
-    private final   T                  config;
-    @Nullable
-    private final   MouseModuleManager moduleManager;
+    private final           MouseLogger        logger;
+    private final           String             modId;
+    protected final         MouseProxy         proxy;
+    private final           T                  config;
+    @Nullable private final MouseModuleManager moduleManager;
+
+    public static void setLoadHooks(@Nullable Consumer<String> startHook, @Nullable Consumer<String> doneHook) {
+        loadStartHook = startHook;
+        loadDoneHook = doneHook;
+    }
 
     protected MousecoreMod(String modId) {
         this.modId = modId;
-        MouseLoadProgress.setCurrentMod(modId);
-
-        Log4jFileColorFilter.install();
+        if (loadStartHook != null) loadStartHook.accept(modId);
 
         INSTANCES.put(modId, this);
 
@@ -99,7 +102,7 @@ public abstract class MousecoreMod<T extends MousecoreConfig> {
             }
         }
 
-        MouseLoadProgress.markModDone(modId);
+        if (loadDoneHook != null) loadDoneHook.accept(modId);
     }
 
     @Nullable protected abstract MouseModuleManager createModuleManager();
@@ -110,7 +113,7 @@ public abstract class MousecoreMod<T extends MousecoreConfig> {
     @Nullable public MouseModuleManager getModuleManager() { return moduleManager; }
     public MouseProxy getProxy()                           { return proxy; }
     public String getModId()                               { return modId; }
-    public static MousecoreMod get(String modId)           { return INSTANCES.get(modId); }
+    public static MousecoreMod<?> get(String modId)        { return INSTANCES.get(modId); }
     public MouseLogger getLogger()                         { return logger; }
     public T getConfig()                                   { return config; }
 

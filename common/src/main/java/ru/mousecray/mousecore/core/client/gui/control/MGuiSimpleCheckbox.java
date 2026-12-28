@@ -17,8 +17,8 @@ import ru.mousecray.mousecore.core.client.gui.dim.GuiVector;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-import static ru.mousecray.mousecore.api.utils.MouseStaticData.CONTROLS_TEXTURES;
-import static ru.mousecray.mousecore.api.utils.MouseStaticData.CONTROLS_TEXTURES_SIZE;
+import static ru.mousecray.mousecore.core.client.gui.MGuiStaticData.CONTROLS_TEXTURES;
+import static ru.mousecray.mousecore.core.client.gui.MGuiStaticData.CONTROLS_TEXTURES_SIZE;
 import static ru.mousecray.mousecore.core.client.gui.component.state.MGuiElementState.*;
 
 @ParametersAreNonnullByDefault

@@ -20,8 +20,9 @@ import ru.mousecray.mousecore.core.client.gui.misc.NumberMode;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Objects;
 
-import static ru.mousecray.mousecore.api.utils.MouseStaticData.CONTROLS_TEXTURES;
-import static ru.mousecray.mousecore.api.utils.MouseStaticData.CONTROLS_TEXTURES_SIZE;
+import static ru.mousecray.mousecore.core.client.gui.MGuiStaticData.CONTROLS_TEXTURES;
+import static ru.mousecray.mousecore.core.client.gui.MGuiStaticData.CONTROLS_TEXTURES_SIZE;
+
 
 @ParametersAreNonnullByDefault
 @MethodReturnsNonnullByDefault

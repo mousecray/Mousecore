@@ -5,7 +5,6 @@
 
 package ru.mousecray.mousecore.api.utils;
 
-import net.minecraft.util.Mth;
 import ru.mousecray.mousecore.api.anno.Bridge;
 
 import javax.annotation.Nullable;
@@ -82,10 +81,10 @@ public final class MouseMath {
     public static float normalize(float value, float min, float max) {
         if (max == min) return 0.0f;
         float normalized = (value - min) / (max - min);
-        return Mth.clamp(normalized, 0.0f, 1.0f);  // Constraint [0, 1]
+        return clamp(normalized, 0.0f, 1.0f); // Constraint [0, 1]
     }
 
-    @Bridge public static float clamp(float x, float min, float max) { return Mth.clamp(x, min, max); }
+    @Bridge public static float clamp(float x, float min, float max) { return x < min ? min : (Math.min(x, max)); }
     @Bridge public static int round(float x)                         { return Math.round(x); }
     @Bridge public static int min(int a, int b)                      { return Math.min(a, b); }
     @Bridge public static float min(float a, float b)                { return Math.min(a, b); }
